@@ -1142,6 +1142,7 @@ void Application::drawColliders() {
     for (int i = 0; i < static_cast<int>(sceneObjects.size()); ++i) {
         const auto& o = sceneObjects[i];
         if (o->bodyType == SceneObject::BodyType::None) continue;
+        if (!o->active) continue;
         if (o->meshIndex < 0 || o->meshIndex >= static_cast<int>(availableMeshes.size())) continue;
         // personnage : capsule debout (violette), comme celle que cree le Play
         if (o->bodyType == SceneObject::BodyType::Character) {

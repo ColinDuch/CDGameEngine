@@ -286,6 +286,8 @@ private:
 
     bool isPlaying = false;
     std::vector<ObjectSnapshot> playSnapshot;
+    size_t playObjectCount = 0;     // nombre d'objets au début du Play
+    uint32_t playNextObjectId = 1;  // les ids donnés en Play sont rendu au Stop
     ObjectSnapshot terrainSnapshot;
     glm::vec3 playCameraPos{0.0f};
     float playCameraYaw = 0.0f;

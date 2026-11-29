@@ -332,6 +332,8 @@ void ShadowMap::record(VkCommandBuffer cmd,
     for (size_t i = 0; i < objects.size(); ++i) {
         const auto& object = objects[i];
 
+        if (!object->active) continue;   // détruit en Play : pas d'ombre
+
         // cet objet a-t-il de quoi etre skinne ?
         const bool skinned = (skinnedPipeline != VK_NULL_HANDLE)
                            && (i < boneSets.size()) && (boneSets[i] != VK_NULL_HANDLE)

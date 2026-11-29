@@ -50,6 +50,7 @@ private:
     };
 
     bool openScript(const std::string& path, int objectIndex, std::string& err);
+    bool instanceActive(const Instance& in) const;  // son objet n'a pas été détruit
     void registerApi(lua_State* L);
 
     static SceneObject* objectAt(lua_State* L, int argIndex);
@@ -83,6 +84,8 @@ private:
     static int api_setCameraTarget(lua_State* L);
     static int api_setCameraDistance(lua_State* L);
     static int api_setCameraYaw(lua_State* L);
+    static int api_destroy(lua_State* L);
+    static int api_exists(lua_State* L);
 
     std::vector<Instance> instances;
     std::vector<std::shared_ptr<SceneObject>>& objects;

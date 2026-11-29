@@ -111,6 +111,7 @@ void Application::updateAnimations(float dt) {
         auto& obj = sceneObjects[i];
         int meshIdx = obj->meshIndex;
         if (meshIdx < 0 || meshIdx >= static_cast<int>(availableMeshes.size())) continue;
+        if (!obj->active) continue;
 
         const auto& mesh =availableMeshes[meshIdx];
         if (!mesh || !mesh->isSkinned()) continue;
@@ -967,6 +968,8 @@ void Application::createProjectHierarchy(const std::string& dir) {
 
 void Application::startPlay() {
     // Instantane de l'etat d'edition, pour pouvoir tout restaurer au Stop.
+    playObjectCount = sceneObjects.size();  // ce qui sera céé pendant le Play viendra après 
+    playNextObjectId = nextObjectId;
     playSnapshot.clear();
     for (const auto& obj : sceneObjects) {
         playSnapshot.push_back({ obj->position, obj->orientation, obj->scale });
@@ -1049,6 +1052,15 @@ void Application::stopPlay() {
     camera->setState(editorCamPos, editorCamYaw, editorCamPitch);   // la caméra de l'éditeur revient 
     window->setcursorLocked(false);     // la souris est rendue 
     for (auto& o : sceneObjects) o->hiddenInView = false;   // tout redevient visible
+
+    // les objets crées pendant le Play disparaissent, les objets détruits reviennent 
+    if (sceneObjects.size() > playObjectCount) sceneObjects.resize(playObjectCount);
+    for (auto& o : sceneObjects) o->active = true;
+    nextObjectId = playNextObjectId;
+    selectedObjects.erase(std::remove_if(selectedObjects.begin(), selectedObjects.end(), 
+        [&](int i) { return i >= static_cast<int>(sceneObjects.size()); }), selectedObjects.end());
+    if (selectedObjectIndex >= static_cast<int>(sceneObjects.size())) selectedObjectIndex = -1;
+    commandBuffer->setSceneObjects(sceneObjects);
 
     // Restauration : l'etat d'edition doit etre intact.
     for (size_t i = 0; i < sceneObjects.size() && i < playSnapshot.size(); ++i) {

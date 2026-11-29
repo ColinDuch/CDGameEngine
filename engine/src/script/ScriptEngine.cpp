@@ -126,6 +126,8 @@ void ScriptEngine::registerApi(lua_State* L) {
     reg("setCameraTarget", &ScriptEngine::api_setCameraTarget);
     reg("setCameraDistance", &ScriptEngine::api_setCameraDistance);
     reg("setCameraYaw", &ScriptEngine::api_setCameraYaw);
+    reg("destroy", &ScriptEngine::api_destroy);
+    reg("exists", &ScriptEngine::api_exists);
 
     lua_setglobal(L, "Engine");
 }
@@ -470,6 +472,31 @@ int ScriptEngine::api_setCameraYaw(lua_State* L) {
     return 0;
 }
 
+/*
+---------------------------------------------------------------------------
+Créer et détruire en jeu
+---------------------------------------------------------------------------
+*/
+// destroy(i) : l'objet disparait  (écran, physique, script) : il revient au Stop
+// Sa place reste occupée : les index des autres objets ne bougent pas.
+int ScriptEngine::api_destroy(lua_State* L) {
+    ScriptEngine* self = selfFromUpvalue(L);
+    SceneObject* o = objectAt(L, 1);
+    if (!o->active) return 0;       // déjà détruit
+    o->active = false;
+    if (self->physics) self->physics->removeBody(o->id);
+    return 0;
+}
+
+// exists(i) : faux si l'objet a été détruit (ou si l'index n'éxiste pas) 
+int ScriptEngine::api_exists(lua_State* L) {
+    ScriptEngine* self = selfFromUpvalue(L);
+    const lua_Integer i = luaL_checkinteger(L, 1);
+    const bool ok = i >= 0 && i < static_cast<lua_Integer>(self->objects.size()) && self->objects[i]->active;
+    lua_pushboolean(L, ok ? 1 : 0);
+    return 1;
+}
+
 
 /*
 ---------------------------------------------------------------------------
@@ -531,6 +558,11 @@ void ScriptEngine::loadProject(const std::string& projectDir, std::string& outSt
     if (!errors.empty()) outStatus += "\n" + errors;
 }
 
+bool ScriptEngine::instanceActive(const Instance& in) const {
+    if (in.objectIndex < 0) return true;    // script de scène
+    return in.objectIndex < static_cast<int>(objects.size()) && objects[in.objectIndex]->active;
+}
+
 /*
 ---------------------------------------------------------------------------
 Appels par frame
@@ -538,7 +570,7 @@ Appels par frame
 */
 void ScriptEngine::callStart(std::string& outError) {
     for (auto& in : instances) {
-        if (!in.ok) continue;
+        if (!in.ok || !instanceActive(in)) continue;
         lua_getglobal(in.L, "start");
         if (!lua_isfunction(in.L, -1)) { lua_pop(in.L, 1); continue; }
         if (lua_pcall(in.L, 0, 0, 0) != LUA_OK) {
@@ -551,7 +583,7 @@ void ScriptEngine::callStart(std::string& outError) {
 
 void ScriptEngine::callUpdate(float dt, std::string& outError) {
     for (auto& in : instances) {
-        if (!in.ok) continue;
+        if (!in.ok || !instanceActive(in)) continue;
         lua_getglobal(in.L, "update");
         if (!lua_isfunction(in.L, -1)) { lua_pop(in.L, 1); continue; }
         lua_pushnumber(in.L, dt);
@@ -565,7 +597,7 @@ void ScriptEngine::callUpdate(float dt, std::string& outError) {
 
 void ScriptEngine::callNotify(int objectIndex, const std::string& notifyName, std::string& outError) {
     for (auto& in : instances) {
-        if (!in.ok) continue;
+        if (!in.ok || !instanceActive(in)) continue;
         // -1 = script de scene (recois toutes les notifies)
         if (in.objectIndex != objectIndex && in.objectIndex != -1) continue;
 
