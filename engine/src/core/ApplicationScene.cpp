@@ -997,7 +997,7 @@ void Application::startPlay() {
     gameCamDist = gameCamera.distance;
     lookDelta = glm::vec2(0.0f);
     // la caméra de jeu : la souris est capturée pour regarder autour (Tab la libère)
-    if (gameCameraActive()) window->setcursorLocked(true);
+    if (gameCameraActive()) window->setCursorLocked(true);
 
     // le terrain affiche devient solide
     if (terrain && terrainVisible) {
@@ -1048,9 +1048,9 @@ void Application::stopPlay() {
     isPlaying = false;
     physics.endPlay();
 
-    gameCameraBeforPlay = gameCamera;   // réglage d'avant le play
+    gameCamera = gameCameraBeforPlay;   // réglage d'avant le play
     camera->setState(editorCamPos, editorCamYaw, editorCamPitch);   // la caméra de l'éditeur revient 
-    window->setcursorLocked(false);     // la souris est rendue 
+    window->setCursorLocked(false);     // la souris est rendue 
     for (auto& o : sceneObjects) o->hiddenInView = false;   // tout redevient visible
 
     // les objets crées pendant le Play disparaissent, les objets détruits reviennent 

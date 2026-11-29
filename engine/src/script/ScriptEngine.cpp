@@ -497,7 +497,6 @@ int ScriptEngine::api_exists(lua_State* L) {
     return 1;
 }
 
-
 /*
 ---------------------------------------------------------------------------
 Chargement : un etat Lua par script
