@@ -79,6 +79,10 @@ void ScriptEngine::unload() {
         if (in.L) lua_close(in.L);
     }
     instances.clear();
+    for (auto& in : pending) {
+        if (in.L) lua_close(in.L);
+    }
+    pending.clear();
 }
 
 /*
@@ -128,6 +132,7 @@ void ScriptEngine::registerApi(lua_State* L) {
     reg("setCameraYaw", &ScriptEngine::api_setCameraYaw);
     reg("destroy", &ScriptEngine::api_destroy);
     reg("exists", &ScriptEngine::api_exists);
+    reg("spawn", &ScriptEngine::api_spawn);
 
     lua_setglobal(L, "Engine");
 }
@@ -497,6 +502,24 @@ int ScriptEngine::api_exists(lua_State* L) {
     return 1;
 }
 
+// spawn("Balle", x, y, z) : fait apparaitre un prefab, rend l'index du nouvel objet(null si échec)
+int ScriptEngine::api_spawn(lua_State* L) {
+    ScriptEngine* self = selfFromUpvalue(L);
+    const char* name = luaL_checkstring(L, 1);
+    const glm::vec3 pos(static_cast<float>(luaL_checknumber(L, 2)), 
+                        static_cast<float>(luaL_checknumber(L, 3)),
+                        static_cast<float>(luaL_checknumber(L, 4)));
+
+    const int index = self->spawner ? self->spawner(name, pos) : -1;
+    if (index < 0) {
+        self->logText += Lang::fmt("Spawn: prefab '%s' unavailable", name) + "\n";
+        lua_pushnil(L);
+        return 1;
+    }
+    lua_pushinteger(L, index);
+    return 1;
+}
+
 /*
 ---------------------------------------------------------------------------
 Chargement : un etat Lua par script
@@ -521,12 +544,13 @@ bool ScriptEngine::openScript(const std::string& path, int objectIndex, std::str
     in.objectIndex = objectIndex;
     in.path = path;
     in.ok = true;
-    instances.push_back(in);
+    pending.push_back(in);      // pas instances : on est peut-être en train de la parcourir 
     return true;
 }
 
 void ScriptEngine::loadProject(const std::string& projectDir, std::string& outStatus) {
     unload();
+    projectRoot = projectDir;
     namespace fs = std::filesystem;
 
     int loaded = 0;
@@ -553,6 +577,7 @@ void ScriptEngine::loadProject(const std::string& projectDir, std::string& outSt
         else errors += rel + " : " + err + "\n";
     }
 
+    instances.swap(pending);    // personne ne parcourt instance ici : ils y vont directement 
     outStatus = Lang::fmt("%d script(s) loaded", loaded);
     if (!errors.empty()) outStatus += "\n" + errors;
 }
@@ -567,17 +592,46 @@ bool ScriptEngine::instanceActive(const Instance& in) const {
 Appels par frame
 ---------------------------------------------------------------------------
 */
+void ScriptEngine::startInstance(Instance& in, std::string& outError) {
+    if (!in.ok || !instanceActive(in)) return;
+    lua_getglobal(in.L, "start");
+    if (!lua_isfunction(in.L, -1)) { lua_pop(in.L, 1); return; }
+    if (lua_pcall(in.L, 0, 0, 0) != LUA_OK) {
+        outError += in.path + " (start) : " + luaError(in.L) + "\n";
+        lua_pop(in.L, 1);
+        in.ok = false;
+    }
+}
+
 void ScriptEngine::callStart(std::string& outError) {
-    for (auto& in : instances) {
-        if (!in.ok || !instanceActive(in)) continue;
-        lua_getglobal(in.L, "start");
-        if (!lua_isfunction(in.L, -1)) { lua_pop(in.L, 1); continue; }
-        if (lua_pcall(in.L, 0, 0, 0) != LUA_OK) {
-            outError += in.path + " (start) : " + luaError(in.L) + "\n";
-            lua_pop(in.L, 1);
-            in.ok = false;
+    for (auto& in : instances) startInstance(in, outError);
+    startPending(outError);
+}
+
+// les scripts d'un objet apparu en jeu : ouvert maintenant, démarre à la fin de la boucle en cours
+void ScriptEngine::startPending(std::string& outError) {
+    while (!pending.empty()) {
+        std::vector<Instance> fresh;
+        fresh.swap(pending);    // un start() peut lui-même faire apparaitre des objets
+        for (auto& in : fresh) {
+            startInstance(in, outError);
+            instances.push_back(in);
         }
     }
+}
+
+// le script d'un objet apparu en jeu : ouvert maintenant, démarre à la fin de la boucle en cours
+void  ScriptEngine::addObjectScript(int objectIndex, std::string& outError) {
+    if (objectIndex < 0 || objectIndex >= static_cast<int>(objects.size())) return;
+    const std::string& rel = objects[objectIndex]->scriptPath;
+    if (rel.empty() || projectRoot.empty()) return;
+
+    namespace fs = std::filesystem;
+    const fs::path p = fs::path(projectRoot) / rel;
+    if (!fs::exists(p)) { outError += rel + " : " + Lang::tr("not found") + "\n"; return; }
+
+    std::string err;
+    if (!openScript(p.string(), objectIndex, err)) outError += rel + " : " + err + "\n";
 }
 
 void ScriptEngine::callUpdate(float dt, std::string& outError) {
@@ -592,6 +646,7 @@ void ScriptEngine::callUpdate(float dt, std::string& outError) {
             in.ok = false;
         }
     }
+    startPending(outError);
 }
 
 void ScriptEngine::callNotify(int objectIndex, const std::string& notifyName, std::string& outError) {

@@ -966,6 +966,28 @@ void Application::createProjectHierarchy(const std::string& dir) {
     }
 }
 
+//le corps physique d'un objet en Play : au lancement, et pour ce qui apparait pendant le jeu
+void Application::addPhysicsBody(const SceneObject& o) {
+    if (o.bodyType == SceneObject::BodyType::None) return;
+    if (o.parent >= 0) return;      // un enfant suit son parent : pas encore géré
+    if (o.meshIndex < 0 || o.meshIndex >= static_cast<int>(availableMeshes.size())) return;
+
+    if (o.bodyType == SceneObject::BodyType::Character) {
+        float radius, height;
+        glm::vec3 feet;
+        characterCapsule(o, radius, height, feet);
+        physics.addCharacter(o.id, o.position, o.orientation, radius, height, feet);
+        return;
+    }
+
+    // pour l'instant en boite ajustée au mesh
+    const Mesh& mesh = *availableMeshes[o.meshIndex];
+    const glm::vec3 center = (mesh.getBoundsMin() + mesh.getBoundsMax()) * 0.5f * o.scale;
+    const glm::vec3 half = (mesh.getBoundsMax() - mesh.getBoundsMin()) * 0.5f * o.scale;
+    physics.addBox(o.id, o.position, o.orientation, center, half, 
+                   o.bodyType == SceneObject::BodyType::Dynamic, o.mass);
+}
+
 void Application::startPlay() {
     // Instantane de l'etat d'edition, pour pouvoir tout restaurer au Stop.
     playObjectCount = sceneObjects.size();  // ce qui sera céé pendant le Play viendra après 
@@ -1006,28 +1028,8 @@ void Application::startPlay() {
                         terrain->position, terrain->orientation, terrain->scale);
     }
 
-    // les objets dotes d un corps physique (Inspecteur), pour l instant en boite ajustee au mesh
-    for (const auto& o : sceneObjects) {
-        if (o->bodyType == SceneObject::BodyType::None) continue;
-        if (o->parent >= 0) continue;   // un enfant suit son parent : pas encore gere
-        if (o->meshIndex < 0 || o->meshIndex >= static_cast<int>(availableMeshes.size())) continue;
-
-        const Mesh& mesh = *availableMeshes[o->meshIndex];
-        const glm::vec3 center = (mesh.getBoundsMin() + mesh.getBoundsMax()) * 0.5f * o->scale;
-        const glm::vec3 half = (mesh.getBoundsMax() - mesh.getBoundsMin()) * 0.5f * o->scale;
-
-        if (o->bodyType == SceneObject::BodyType::Character) {
-            float radius, height;
-            glm::vec3 feet;
-            characterCapsule(*o, radius, height, feet);
-            physics.addCharacter(o->id, o->position, o->orientation, radius, height, feet);
-            continue;
-        }
-
-        physics.addBox(o->id, o->position, o->orientation, center, half,
-            o->bodyType == SceneObject::BodyType::Dynamic, o->mass);
-    
-    }
+    // les objets dotés d'un coups physique (inspecteur)
+    for (const auto& o : sceneObjects) addPhysicsBody(*o);
 
     for (auto& o : sceneObjects) o->stateMachine.reset();
 
@@ -1334,4 +1336,19 @@ int Application::instantiatePrefab(const std::string& name, const glm::vec3& pos
     sceneObjects.push_back(o);
     commandBuffer->setSceneObjects(sceneObjects);
     return static_cast<int>(sceneObjects.size()) - 1;
+}
+
+// un prefab qui apparait pendant le Play : l'objet, son corps physique, sa machine à états
+int Application::spawnPrefab(const std::string& name, const glm::vec3& position) {
+    if (!isPlaying) return -1;
+    const int index = instantiatePrefab(name, position);
+    if (index < 0) return -1;
+
+    SceneObject& o = *sceneObjects[index];
+    addPhysicsBody(o);
+    o.stateMachine.reset();
+    std::string err;
+    scripts->addObjectScript(index, err);
+    if (!err.empty()) scriptStatus += "\n" + err;
+    return index;
 }

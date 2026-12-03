@@ -492,3 +492,5 @@ Save the project before creating a prefab.=Enregistre le projet avant de créer 
 Prefab not saved: %s=Prefab non enregistré : %s
 Prefab created: %s=Prefab créé : %s
 Prefab unreadable: %s=Prefab illisible : %s
+
+spawn: prefab '%s' unavailable=spawn : prefab '%s' indisponible

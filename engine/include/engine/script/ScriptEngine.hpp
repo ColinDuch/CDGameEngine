@@ -3,6 +3,8 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include <glm/vec3.hpp>
+#include <functional>
 
 struct lua_State;
 struct GLFWwindow;
@@ -29,11 +31,16 @@ public:
     void setCamera(const Camera* c) { camera = c; }
     void setGameCamera(GameCamera* g, float* yaw) { gameCamera = g; gameCamYaw = yaw; }
 
+    // fait apparaitre un prefab en jeu : rend l'index du nouvel objet, -1 si échec
+    using SpawnFn = std::function<int(const std::string& prefab, const glm::vec3& position)>;
+    void setSpawner(SpawnFn fn) { spawner = std::move(fn); }
+
     void loadProject(const std::string& projectDir, std::string& outStatus);
     void callStart(std::string& outError);
     void callUpdate(float dt, std::string& outError);
     void unload();
     void callNotify(int objectIndex, const std::string& notifyName, std::string& outError);
+    void addObjectScript(int objectIndex, std::string& outError);   // objet apparu en jeu
 
     bool hasScript() const { return !instances.empty(); }
     int  scriptCount() const { return static_cast<int>(instances.size()); }
@@ -50,6 +57,8 @@ private:
     };
 
     bool openScript(const std::string& path, int objectIndex, std::string& err);
+    void startInstance(Instance& in, std::string& outError);
+    void startPending(std::string& outError);
     bool instanceActive(const Instance& in) const;  // son objet n'a pas été détruit
     void registerApi(lua_State* L);
 
@@ -86,8 +95,11 @@ private:
     static int api_setCameraYaw(lua_State* L);
     static int api_destroy(lua_State* L);
     static int api_exists(lua_State* L);
+    static int api_spawn(lua_State* L);
 
     std::vector<Instance> instances;
+    std::vector<Instance> pending;      // ouverts pendant une boucle : rejoigennt instance à la fin
+    std::string projectRoot;
     std::vector<std::shared_ptr<SceneObject>>& objects;
     GLFWwindow* windowHandle = nullptr;
     const GameInput* gameInput = nullptr;
@@ -95,5 +107,6 @@ private:
     const Camera* camera = nullptr;
     GameCamera* gameCamera = nullptr;
     float* gameCamYaw = nullptr;
+    SpawnFn spawner;
     std::string logText;
 };

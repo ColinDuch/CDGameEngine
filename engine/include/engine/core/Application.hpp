@@ -120,6 +120,7 @@ private:
     bool showColliders = true;
     // capsule d un personnage, deduite de son mesh: partagee par le play et l affichage
     void characterCapsule(const SceneObject& o, float& radius, float& height, glm::vec3& feet) const;
+    void addPhysicsBody(const SceneObject& o);  // son corps en Play, si il en a un
 
     bool askQuit = false;     // la popup doit s'ouvrir
     bool quitting = false;    // sortie confirmee
@@ -442,6 +443,7 @@ private:
     void refreshPrefabs();
     bool createPrefab(int objectIndex, const std::string& name);
     int instantiatePrefab(const std::string& name, const glm::vec3& position);  // index, -1 si échec
+    int spawnPrefab(const std::string& name, const glm::vec3& position);    // en Play : avec physique 
     bool showPrefabsPanel = true;
     void drawPrefabsPanel();
     std::string prefabNameBuf;  // saisie du nom d'un nouveau prefab
