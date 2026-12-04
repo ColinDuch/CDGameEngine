@@ -83,7 +83,7 @@ void ScriptEngine::unload() {
         if (in.L) lua_close(in.L);
     }
     pending.clear();
-    hudTexts.clear();
+    hudItems.clear();
 }
 
 /*
@@ -135,6 +135,7 @@ void ScriptEngine::registerApi(lua_State* L) {
     reg("exists", &ScriptEngine::api_exists);
     reg("spawn", &ScriptEngine::api_spawn);
     reg("hudText", &ScriptEngine::api_hudText);
+    reg("hudRect", &ScriptEngine::api_hudRect);
 
     lua_setglobal(L, "Engine");
 }
@@ -528,19 +529,44 @@ HUD : redessine à chaque image par update(), efface au début de la suivante
 ---------------------------------------------------------------------------
 */
 // hudText(x, y, "texte", taille, r, g, b, a) : pixels d'un écran 1920 x 1080, couleurs de 0 à 1
-// taille 32 et blanc opaque siu absents 
+// taille 32 et blanc opaque si absents. "center" ou "right" : x est le milieu ou le bord droit
 int ScriptEngine::api_hudText(lua_State* L) {
     ScriptEngine* self = selfFromUpvalue(L);
-    HudText t;
+    HudItem t;
+    t.kind = HudItem::Kind::Text;
     t.x = static_cast<float>(luaL_checknumber(L, 1));
     t.y = static_cast<float>(luaL_checknumber(L, 2));
     t.text = luaL_checkstring(L, 3);
-    t.size = static_cast<float>(luaL_optnumber(L, 4, 32.0));
+    t.size = luaL_optnumber(L, 4, 32.0);
     t.r = static_cast<float>(luaL_optnumber(L, 5, 1.0));
     t.g = static_cast<float>(luaL_optnumber(L, 6, 1.0));
     t.b = static_cast<float>(luaL_optnumber(L, 7, 1.0));
     t.a = static_cast<float>(luaL_optnumber(L, 8, 1.0));
-    self->hudTexts.push_back(t);
+
+    const std::string align = luaL_optstring(L, 9, "left");
+    if (align == "center") t.align = 0.5f;
+    else if (align == "right") t.align = 1.0f;
+
+    self->hudItems.push_back(t);
+    return 0;
+}
+
+// hudRect(x, y, largeur, hauteur, r, g, b, a, arrondi) : rectangle plein
+// blanc opaque et coins droits si absents
+int ScriptEngine::api_hudRect(lua_State* L) {
+    ScriptEngine* self = selfFromUpvalue(L);
+    HudItem t;
+    t.kind = HudItem::Kind::Rect;
+    t.x = static_cast<float>(luaL_checknumber(L, 1));
+    t.y = static_cast<float>(luaL_checknumber(L, 2));
+    t.w = std::max(0.0f, static_cast<float>(luaL_checknumber(L, 3)));   // une barre vide : largeur 0
+    t.h = std::max(0.0f, static_cast<float>(luaL_checknumber(L, 4)));
+    t.r = static_cast<float>(luaL_optnumber(L, 5, 1.0));
+    t.g = static_cast<float>(luaL_optnumber(L, 6, 1.0));
+    t.b = static_cast<float>(luaL_optnumber(L, 7, 1.0));
+    t.a = static_cast<float>(luaL_optnumber(L, 8, 1.0));
+    t.rounding = std::max(0.0f, static_cast<float>(luaL_optnumber(L, 9, 0.0)));
+    self->hudItems.push_back(t);
     return 0;
 }
 
@@ -659,7 +685,7 @@ void  ScriptEngine::addObjectScript(int objectIndex, std::string& outError) {
 }
 
 void ScriptEngine::callUpdate(float dt, std::string& outError) {
-    hudTexts.clear();       // chaque immage, les scripts redessinent leur HUD
+    hudItems.clear();       // chaque image, les scripts redessinent leur HUD
     for (auto& in : instances) {
         if (!in.ok || !instanceActive(in)) continue;
         lua_getglobal(in.L, "update");

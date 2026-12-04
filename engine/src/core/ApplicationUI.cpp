@@ -1419,13 +1419,25 @@ void Application::drawHud() {
     const float sx = vp->WorkSize.x / 1920.0f;
     const float sy = vp->WorkSize.y / 1080.0f;
     ImDrawList* dl = ImGui::GetBackgroundDrawList();
+    
+    for (const auto& it : scripts->getHudItems()) {
+        const ImVec2 pos(vp->WorkPos.x + it.x * sx, vp->WorkPos.y + it.y * sy);
+        const ImU32 color = ImGui::ColorConvertFloat4ToU32(ImVec4(it.r, it.g, it.b, it.a));
 
-    for (const auto& t : scripts->getHudTexts()) {
-        const ImVec2 pos(vp->WorkPos.x + t.x * sx, vp->WorkPos.y + t.y * sy);
-        const float size = t.size * sy;
-        const float shadow = std::max(1.0f, size * 0.05f);      // ombre portée : lisible sur un ciel clair
-        dl->AddText(font, size, ImVec2(pos.x + shadow, pos.y + shadow), 
-                    ImGui::ColorConvertFloat4ToU32(ImVec4(0.0f, 0.0f, 0.0f, t.a * 0.6f)), t.text.c_str());
-        dl->AddText(font, size, pos, ImGui::ColorConvertFloat4ToU32(ImVec4(t.r, t.g, t.b, t.a)), t.text.c_str());
+        if (it.kind == ScriptEngine::HudItem::Kind::Rect) {
+            if (it.w <= 0.0f || it.h <= 0.0f) continue;
+            const ImVec2 end(pos.x + it.w * sx, pos.y + it.h * sy);
+            dl->AddRectFilled(pos, end, color, it.rounding * sy);
+            continue;
+        }
+
+        const float size = it.size * sy;
+        ImVec2 p = pos;
+        if (it.align > 0.0f) p.x -= font->CalcTextSizeA(size, FLT_MAX, 0.0f, it.text.c_str()).x * it.align;
+
+        const float shadow= std::max(1.0f, size * 0.05f);       // ombre portée : lisible sur un ciel clair
+        dl->AddText(font, size, ImVec2(p.x + shadow, p.y + shadow), 
+                    ImGui::ColorConvertFloat4ToU32(ImVec4(0.0f, 0.0f, 0.0f, it.a * 0.6f)), it.text.c_str());
+                    dl->AddText(font, size, p, color, it.text.c_str());
     }
 }
