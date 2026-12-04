@@ -5,6 +5,7 @@
 #include <imgui_impl_vulkan.h>
 #include <stdexcept>
 #include <array>
+#include <filesystem>
 
 ImGuiLayer::ImGuiLayer(GLFWwindow* window, VkInstance instance, VkPhysicalDevice physicalDevice,
                         VkDevice device, uint32_t graphicsQueueFamily, VkQueue graphicsQueue,
@@ -43,6 +44,12 @@ ImGuiLayer::ImGuiLayer(GLFWwindow* window, VkInstance instance, VkPhysicalDevice
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
     
     ImGui::StyleColorsClassic();
+
+    // la police de l'éditeur d'abord (elle reste celle par défaut), puis celle du HUD
+    io.Fonts->AddFontDefault();
+    const char* hudFontPath = "engine/third_party/imgui/misc/fonts/Roboto-Medium.ttf";
+    if (std::filesystem::exists(hudFontPath)) hudFont = io.Fonts->AddFontFromFileTTF(hudFontPath);
+    if (!hudFont) hudFont = io.Fonts->AddFontDefaultVector();   // intégrée : marche partout 
 
     ImGui_ImplGlfw_InitForVulkan(window, true);
 

@@ -297,6 +297,7 @@ private:
     void startPlay();
     void stopPlay();
     void updateGameplay(float deltaTime);
+    void drawHud();     // les textes des scripts, par dessus le jeu
 
     std::unique_ptr<ScriptEngine> scripts;
 

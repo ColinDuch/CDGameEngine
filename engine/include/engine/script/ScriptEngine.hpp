@@ -46,6 +46,15 @@ public:
     int  scriptCount() const { return static_cast<int>(instances.size()); }
 
     const std::string& getLog() const { return logText; }
+
+    // HUD : ce que les scripts affichent à cette image, en pixels d'un écran 1920 x 1080
+    struct HudText {
+        float x = 0.0f, y = 0.0f, size = 32.0f;
+        float r = 1.0f, g = 1.0f, b = 1.0f, a = 1.0f;
+        std::string text;
+    };
+    const std::vector<HudText>& getHudTexts() const { return hudTexts; }
+
     void clearLog() { logText.clear(); }
 
 private:
@@ -96,6 +105,7 @@ private:
     static int api_destroy(lua_State* L);
     static int api_exists(lua_State* L);
     static int api_spawn(lua_State* L);
+    static int api_hudText(lua_State* L);
 
     std::vector<Instance> instances;
     std::vector<Instance> pending;      // ouverts pendant une boucle : rejoigennt instance à la fin
@@ -109,4 +119,5 @@ private:
     float* gameCamYaw = nullptr;
     SpawnFn spawner;
     std::string logText;
+    std::vector<HudText> hudTexts;
 };

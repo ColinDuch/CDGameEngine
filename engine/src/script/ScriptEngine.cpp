@@ -83,6 +83,7 @@ void ScriptEngine::unload() {
         if (in.L) lua_close(in.L);
     }
     pending.clear();
+    hudTexts.clear();
 }
 
 /*
@@ -133,6 +134,7 @@ void ScriptEngine::registerApi(lua_State* L) {
     reg("destroy", &ScriptEngine::api_destroy);
     reg("exists", &ScriptEngine::api_exists);
     reg("spawn", &ScriptEngine::api_spawn);
+    reg("hudText", &ScriptEngine::api_hudText);
 
     lua_setglobal(L, "Engine");
 }
@@ -522,6 +524,28 @@ int ScriptEngine::api_spawn(lua_State* L) {
 
 /*
 ---------------------------------------------------------------------------
+HUD : redessine à chaque image par update(), efface au début de la suivante 
+---------------------------------------------------------------------------
+*/
+// hudText(x, y, "texte", taille, r, g, b, a) : pixels d'un écran 1920 x 1080, couleurs de 0 à 1
+// taille 32 et blanc opaque siu absents 
+int ScriptEngine::api_hudText(lua_State* L) {
+    ScriptEngine* self = selfFromUpvalue(L);
+    HudText t;
+    t.x = static_cast<float>(luaL_checknumber(L, 1));
+    t.y = static_cast<float>(luaL_checknumber(L, 2));
+    t.text = luaL_checkstring(L, 3);
+    t.size = static_cast<float>(luaL_optnumber(L, 4, 32.0));
+    t.r = static_cast<float>(luaL_optnumber(L, 5, 1.0));
+    t.g = static_cast<float>(luaL_optnumber(L, 6, 1.0));
+    t.b = static_cast<float>(luaL_optnumber(L, 7, 1.0));
+    t.a = static_cast<float>(luaL_optnumber(L, 8, 1.0));
+    self->hudTexts.push_back(t);
+    return 0;
+}
+
+/*
+---------------------------------------------------------------------------
 Chargement : un etat Lua par script
 ---------------------------------------------------------------------------
 */
@@ -635,6 +659,7 @@ void  ScriptEngine::addObjectScript(int objectIndex, std::string& outError) {
 }
 
 void ScriptEngine::callUpdate(float dt, std::string& outError) {
+    hudTexts.clear();       // chaque immage, les scripts redessinent leur HUD
     for (auto& in : instances) {
         if (!in.ok || !instanceActive(in)) continue;
         lua_getglobal(in.L, "update");

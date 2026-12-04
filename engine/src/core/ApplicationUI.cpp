@@ -846,6 +846,7 @@ void Application::buildUI() {
     drawFileDialogs();
     drawFpsCounter();
     drawQuitPopup();
+    drawHud();
 }
 
 void Application::drawLightPanel() {
@@ -1396,4 +1397,24 @@ void Application::drawPrefabsPanel() {
         ImGui::EndPopup();
     }
     ImGui::End();
+}
+
+// le HUD des scripts : un écran de 1920 x 1080, étiré à la taille de la fenêtre.
+// Dessine derrière les paneaux de l'éditeur, devant la scène 
+void Application::drawHud() {
+    if (!isPlaying || !scripts) return;
+    ImFont* font = imguiLayer->getHudFont();
+    const ImGuiViewport* vp = ImGui::GetMainViewport();
+    const float sx = vp->WorkSize.x / 1920.0f;
+    const float sy = vp->WorkSize.y / 1080.0f;
+    ImDrawList* dl = ImGui::GetBackgroundDrawList();
+
+    for (const auto& t : scripts->getHudTexts()) {
+        const ImVec2 pos(vp->WorkPos.x + t.x * sx, vp->WorkPos.y + t.y * sy);
+        const float size = t.size * sy;
+        const float shadow = std::max(1.0f, size * 0.05f);      // ombre portée : lisible sur un ciel clair
+        dl->AddText(font, size, ImVec2(pos.x + shadow, pos.y + shadow), 
+                    ImGui::ColorConvertFloat4ToU32(ImVec4(0.0f, 0.0f, 0.0f, t.a * 0.6f)), t.text.c_str());
+        dl->AddText(font, size, pos, ImGui::ColorConvertFloat4ToU32(ImVec4(t.r, t.g, t.b, t.a)), t.text.c_str());
+    }
 }
