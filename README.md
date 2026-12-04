@@ -36,6 +36,26 @@ Moteur de jeu vidéo 3D en **C++ / Vulkan** avec éditeur intégré, développé
 - **Actions de jeu entièrement configurables** : nom libre, deux touches, un bouton et un stick ou une gâchette par action ; assignation à la volée (« appuie sur une touche… »), clic droit pour effacer
 - **Manettes** prises en charge (Xbox, PlayStation, Switch et compatibles) via le mapping standard de GLFW
 - Axes analogiques : le stick donne une valeur progressive, pas du tout-ou-rien ; un même script fonctionne au clavier et à la manette
+- **Combinaisons** : une touche ou un bouton à maintenir en plus de l'entrée principale (`Maj` + `E`, `RT` + `Y`…)
+- **Séquences** façon jeu de combat : une suite d'étapes à enchaîner dans un délai réglable, chaque étape pouvant demander plusieurs actions à la fois ; une séquence réussie absorbe l'appui de sa dernière étape (le coup spécial part, pas aussi le coup normal)
+
+### Physique
+
+- Moteur **Jolt Physics**, simulé à pas fixe (60 Hz) pendant le Play
+- Corps **Statique**, **Dynamique** (avec sa masse) ou **Personnage**, choisis dans l'Inspecteur
+- Formes **Boîte** ou **Sphère**, ajustées automatiquement au mesh et à son échelle
+- **Personnage** : capsule debout déduite du modèle, déplacée par le script, qui monte les pentes et les marches et reste au sol
+- **Terrain solide** en Play (heightfield), sans configuration
+- **Lancer de rayon** depuis Lua : distance, point, normale et objet touché
+- Formes physiques affichées en **fil de fer** dans l'éditeur (vert : dynamique, bleu : statique, violet : personnage, orange : ignoré)
+
+### Caméra de jeu
+
+- Modes **troisième personne**, **première personne** et **vue de dessus**, ou caméra de l'éditeur
+- Cible, distance, hauteur et inclinaison réglables dans le panneau Caméra, pilotables depuis Lua
+- **Bras à ressort** : un obstacle entre la cible et la caméra la ramène devant lui
+- À la première personne, le corps du personnage est caché mais garde son ombre
+- Souris capturée pendant le Play pour regarder autour (`Tab` la libère), plus les actions `look_*` (flèches, stick droit)
 
 ### Matériaux
 
@@ -74,7 +94,9 @@ Moteur de jeu vidéo 3D en **C++ / Vulkan** avec éditeur intégré, développé
 
 - Mode **Play / Stop** avec restauration de l'état d'édition
 - **Scripting Lua** : un script de scène et un script par objet, chacun dans son propre état Lua
-- API `Engine` : transformations, actions de jeu (clavier et manette), journal et pilotage de la machine à états d'animation (voir [Scripting](#scripting))
+- API `Engine` : transformations, actions de jeu, physique, caméra, création et destruction d'objets, machine à états d'animation (voir [Scripting](#scripting))
+- **Prefabs** : un objet enregistré comme modèle réutilisable, à placer dans l'éditeur ou à faire apparaître en jeu avec `Engine.spawn` (voir [Prefabs](#prefabs))
+- Les objets créés ou détruits pendant le Play reviennent à leur état d'édition au Stop
 - Erreurs explicites dans la Console : paramètre ou action inconnus signalés avec le numéro de ligne
 - Callbacks `start`, `update(dt)` et `onNotify(name, objectIndex)`
 
@@ -93,7 +115,7 @@ Moteur de jeu vidéo 3D en **C++ / Vulkan** avec éditeur intégré, développé
 - Une sauvegarde = un **dossier de projet** créé à l'emplacement et au nom de votre choix
 - Projet autonome : modèles, textures, matériaux et animations copiés dedans, chemins relatifs dans le `scene.json`
 - Le relief du terrain est stocké à part en binaire (`terrain.bin`)
-- Machines à états dans `assets/anims/*.animsm` et actions de jeu dans `input.json`, en JSON lisible
+- Machines à états dans `assets/anims/*.animsm`, prefabs dans `assets/prefabs/*.prefab` et actions de jeu dans `input.json`, en JSON lisible
 - Enregistrement atomique (fichier temporaire puis renommage) : un plantage pendant la sauvegarde ne laisse jamais de fichier à moitié écrit
 - Ouverture directe d'un projet en argument de ligne de commande
 
@@ -123,7 +145,7 @@ Optionnel : `clang`, pour le script d'analyse des avertissements (voir plus bas)
 
 ### Dépendances gérées automatiquement (rien à installer)
 
-- **GLFW** et **GLM** sont téléchargés et compilés par CMake (via `FetchContent`) — c'est pour ça que `git` est requis.
+- **GLFW**, **GLM** et **Jolt Physics** sont téléchargés et compilés par CMake (via `FetchContent`) — c'est pour ça que `git` est requis. La toute première configuration prend donc un peu plus de temps.
 - **ImGui** (branche docking), **ImGuizmo**, **ImGuiFileDialog** et **stb_image** sont embarqués dans `engine/third_party/`.
 
 ## Compilation et lancement
@@ -186,7 +208,8 @@ MonNiveau/
 │   ├── models/       # géométrie cuite en .emesh
 │   ├── textures/
 │   ├── materiaux/
-│   └── anims/        # fichiers d'animation et machines à états (.animsm)
+│   ├── anims/        # fichiers d'animation et machines à états (.animsm)
+│   └── prefabs/      # modèles d'objets réutilisables (.prefab)
 ├── code/
 │   └── main.lua      # script de scène (start / update)
 ├── scene.json
@@ -286,13 +309,78 @@ Chaque machine est enregistrée dans `assets/anims/<nom>.animsm`, un JSON lisibl
 
 ## Contrôles du jeu
 
-Le panneau **Options → Fenêtres → Contrôles du jeu** définit les actions que les scripts utilisent. Un nouveau projet reçoit `move_forward`, `move_backward`, `move_left`, `move_right`, `jump`, `sprint`, `interact`, `attack` et `pause`, mais ce ne sont que des valeurs de départ : on peut en ajouter, les renommer ou les supprimer librement.
+Le panneau **Options → Fenêtres → Contrôles du jeu** définit les actions que les scripts utilisent. Un nouveau projet reçoit `move_forward`, `move_backward`, `move_left`, `move_right`, `jump`, `sprint`, `interact`, `attack`, `pause` et les quatre actions `look_*` de la caméra, mais ce ne sont que des valeurs de départ : on peut en ajouter, les renommer ou les supprimer librement.
 
 Chaque action accepte une touche, une seconde touche, un bouton de manette et un stick ou une gâchette. **Clic** sur une liaison pour l'assigner, **clic droit** pour l'effacer. Les touches désignent une **position** sur le clavier : la touche `W` par défaut est le `Z` d'un clavier AZERTY.
+
+Une action peut aussi demander une **combinaison** : une touche ou un bouton à maintenir en plus de l'entrée principale. Les **séquences**, définies dans le même panneau, enchaînent plusieurs étapes dans un délai réglable (0,35 s par défaut) ; le script les teste avec `Engine.wasSequenceDone("nom")`.
 
 Le script n'utilise que le **nom** de l'action, si bien qu'il fonctionne au clavier comme à la manette sans modification. Renommer une action impose donc de mettre à jour les scripts qui l'utilisent ; un nom inconnu est signalé dans la Console.
 
 Les actions sont enregistrées dans `input.json`. `Échap` sert à annuler une assignation et ne peut donc pas être capturé : il est déjà affecté à `pause` par défaut.
+
+## Physique
+
+Dans l'Inspecteur, la rubrique **Physique** donne un corps à l'objet :
+
+| Type | Comportement |
+|---|---|
+| Aucun | Décor sans collision (par défaut) |
+| Statique | Solide, ne bouge jamais : sol, murs, rochers |
+| Dynamique | Tombe, roule et entre en collision ; sa **masse** se règle en kg |
+| Personnage | Capsule debout, déplacée par le script avec `Engine.move` et `Engine.jump` |
+
+Les corps statiques et dynamiques ont une **forme** : **Boîte** ou **Sphère**. Les deux s'ajustent au mesh et à l'échelle de l'objet ; une sphère prend la plus grande dimension comme rayon. La capsule d'un personnage est déduite de son modèle.
+
+Le terrain devient solide au Play. Les objets **enfants** n'ont pas encore de physique : ils sont signalés en orange et ignorés. Les formes s'affichent en fil de fer, ce qui se désactive dans **Paramètres → Afficher les collisions**.
+
+## Caméra de jeu
+
+La rubrique **Caméra de jeu** du panneau Caméra choisit ce que voit le joueur pendant le Play :
+
+- **Caméra de l'éditeur** : rien ne change, pratique pour observer une scène ;
+- **Troisième personne** : la caméra suit la cible à la distance et à la hauteur choisies ;
+- **Première personne** : la caméra est dans les yeux de la cible, dont le corps est caché ;
+- **Vue de dessus** : angle fixe, la caméra suit la cible de haut.
+
+Sans cible, la caméra de l'éditeur reste active. La souris tourne la caméra et `Tab` la libère pour accéder à l'interface ; les actions `look_left`, `look_right`, `look_up` et `look_down` font de même au clavier et au stick droit. Pour déplacer un personnage par rapport à ce que voit le joueur, le script lit l'orientation de la caméra avec `Engine.getCameraYaw()`. Les réglages modifiés par un script pendant le Play sont rétablis au Stop.
+
+## Prefabs
+
+Un prefab est un objet enregistré comme modèle : une caisse, une balle, un ennemi, avec ses réglages, sa physique, sa machine à états et son script.
+
+- **Créer** : sélectionner l'objet, puis **Créer un prefab** dans l'Inspecteur. Le projet est enregistré d'abord, et le prefab est écrit dans `assets/prefabs/<nom>.prefab`.
+- **Placer** : double-clic sur son nom dans le panneau **Prefabs** ; il apparaît au centre de la vue.
+- **Mettre à jour** : modifier un objet issu du prefab, puis **Mettre à jour le prefab** dans l'Inspecteur.
+- **Supprimer** : clic droit sur son nom dans le panneau Prefabs. Les objets déjà placés restent dans la scène.
+- **En jeu** : `Engine.spawn("Balle", x, y, z)` le fait apparaître avec son corps physique et son script. Son `start()` est appelé tout de suite, son `update(dt)` à partir de l'image suivante.
+
+Pour l'instant, un objet placé est une **copie** : mettre à jour le prefab ne change pas les objets déjà dans la scène, et un prefab ne contient qu'un objet, sans ses enfants.
+
+```lua
+-- code/main.lua : une balle à chaque appui sur l'action "attack"
+function update(dt)
+    if Engine.wasActionPressed("attack") then
+        Engine.spawn("Balle", 0, 0, 5)
+    end
+end
+```
+
+```lua
+-- code/balle.lua, le script du prefab : part en avant et disparaît après 3 secondes
+local life = 0
+
+function start()
+    Engine.setVelocity(self, 0, 8, 4)
+end
+
+function update(dt)
+    life = life + dt
+    if life > 3 then Engine.destroy(self) end
+end
+```
+
+Chaque script a son propre état Lua : chaque balle a donc son propre compteur `life`. Attention à un `start()` qui ferait apparaître son propre prefab : il tournerait en boucle.
 
 ## Scripting
 
@@ -305,15 +393,20 @@ end
 
 function update(dt)
     -- -1..1 : progressif au stick, tout-ou-rien au clavier
-    local dx = Engine.getAxis("move_left", "move_right")
-    local dy = Engine.getAxis("move_backward", "move_forward")
+    local ix = Engine.getAxis("move_left", "move_right")
+    local iy = Engine.getAxis("move_backward", "move_forward")
 
-    local x, y, z = Engine.getPosition(self)
-    Engine.setPosition(self, x + dx * 3 * dt, y + dy * 3 * dt, z)
+    -- relatif à la caméra : "avancer" va là où regarde le joueur
+    local yaw = math.rad(Engine.getCameraYaw())
+    local fx, fy = math.cos(yaw), math.sin(yaw)    -- devant
+    local rx, ry = fy, -fx                         -- à droite
+    local speed = 5
+    Engine.move(self, (fx * iy + rx * ix) * speed, (fy * iy + ry * ix) * speed)   -- objet de type Personnage
 
-    Engine.setFloat(self, "speed", math.sqrt(dx * dx + dy * dy) * 5)
+    Engine.setFloat(self, "speed", math.sqrt(ix * ix + iy * iy) * speed)
 
-    if Engine.wasActionPressed("jump") then
+    if Engine.wasActionPressed("jump") and Engine.isGrounded(self) then
+        Engine.jump(self, 5)
         Engine.setTrigger(self, "jump")   -- la machine doit avoir un trigger "jump"
     end
 end
@@ -343,6 +436,40 @@ end
 | `Engine.setFloat(i, "nom", valeur)` | Paramètre flottant de la machine à états |
 | `Engine.setTrigger(i, "nom")` | Déclenche un trigger de la machine à états |
 | `Engine.getAnimState(i)` | Nom de l'état d'animation courant (`nil` si aucun) |
+| `Engine.wasSequenceDone("nom")` | Vrai à l'image où la séquence est réussie |
+
+**Physique**
+
+| Fonction | Rôle |
+|---|---|
+| `Engine.move(i, vx, vy)` | Vitesse horizontale voulue d'un personnage, en m/s (axes du monde) ; la gravité reste gérée par la physique |
+| `Engine.jump(i, vitesse)` | Saut d'un personnage, s'il est au sol |
+| `Engine.isGrounded(i)` | Le personnage est posé sur un sol praticable |
+| `Engine.getVelocity(i)` | Vitesse `vx, vy, vz` en m/s (zéro sans physique) |
+| `Engine.addForce(i, fx, fy, fz)` | Force en newtons, à redonner à chaque image (propulseur, vent) |
+| `Engine.addImpulse(i, ix, iy, iz)` | Coup instantané : la vitesse gagnée vaut l'impulsion divisée par la masse |
+| `Engine.setVelocity(i, vx, vy, vz)` | Impose la vitesse d'un corps dynamique |
+| `Engine.raycast(ox, oy, oz, dx, dy, dz, max)` | `false` si rien n'est touché, sinon `true, distance, x, y, z, nx, ny, nz, objet` (`-1` pour le terrain) ; 100 m si `max` est omis |
+
+**Caméra**
+
+| Fonction | Rôle |
+|---|---|
+| `Engine.getCameraYaw()` | Orientation horizontale de la caméra en degrés (0 = vers +X, 90 = vers +Y) |
+| `Engine.setCameraYaw(degrés)` | Oriente la caméra, par exemple derrière le personnage |
+| `Engine.setCameraMode("third_person")` | `"editor"`, `"third_person"`, `"first_person"` ou `"top_down"` |
+| `Engine.setCameraTarget(i)` | Objet suivi par la caméra |
+| `Engine.setCameraDistance(mètres)` | Distance de la caméra à sa cible |
+
+**Objets**
+
+| Fonction | Rôle |
+|---|---|
+| `Engine.spawn("nom", x, y, z)` | Fait apparaître un prefab ; rend l'index du nouvel objet, `nil` si le prefab n'existe pas |
+| `Engine.destroy(i)` | Fait disparaître l'objet : affichage, physique et script ; il revient au Stop |
+| `Engine.exists(i)` | `false` si l'objet a été détruit ou si l'index n'existe pas |
+
+Un objet détruit garde sa place dans la liste : les index des autres objets ne changent jamais pendant le Play.
 
 Les scripts sont rechargés à chaque **Play** : il suffit de faire Stop puis Play pour tester une modification. Les erreurs s'affichent dans la Console de script ; un script en erreur est désactivé jusqu'au prochain Play.
 
@@ -358,7 +485,7 @@ Le format est volontairement simple — une ligne `texte_anglais=traduction`, `#
 CDGameEngine/
 ├── engine/
 │   ├── include/
-│   ├── src/          # core, renderer, scene, script, ui
+│   ├── src/          # core, physics, renderer, scene, script, ui
 │   └── third_party/  # ImGui, ImGuizmo, ImGuiFileDialog, stb_image
 ├── game/             # exécutable
 ├── shaders/          # sources GLSL + .spv générés
@@ -371,16 +498,16 @@ CDGameEngine/
 
 ## Feuille de route
 
-1. **Physique et collisions** avec Jolt Physics, puis un contrôleur de personnage — le prochain grand chantier
-2. **Modes de caméra de jeu** : troisième personne, première personne, vue de dessus
-3. **Navigateur d'assets** : dossiers, groupes et onglets par type (modèles, matériaux, animations)
-4. **Lumières** ponctuelles et projecteurs
-5. **Sons**
-6. **Végétation** au pinceau, **effets** et particules, **HUD** en jeu
-7. **Cinématiques**
-8. **Fenêtre de démarrage** dédiée, et à plus long terme les jeux 2D
+1. **HUD et menus** : textes, barres de vie, écran titre et pause
+2. **Sons** : effets et musique, déclenchés depuis Lua
+3. **Niveaux et sauvegarde** : changer de scène en jeu, enregistrer la partie
+4. **Export du jeu** : un exécutable autonome, sans l'éditeur
+5. **Prefabs liés** : instances mises à jour avec leur prefab, prefabs avec enfants
+6. **Navigateur d'assets** : dossiers, groupes et onglets par type
+7. **Lumières** ponctuelles et projecteurs, **végétation** au pinceau, **effets** et particules
+8. **Cinématiques**, puis une **fenêtre de démarrage** dédiée et, à plus long terme, les jeux 2D
 
-Plus tard : le déplacement issu de l'animation (root motion) et les cascaded shadow maps pour les grands terrains.
+Physique, plus tard : zones de déclenchement et événements de collision dans Lua, formes issues du mesh, matériaux physiques (rebond, friction), physique des objets enfants. Aussi : le déplacement issu de l'animation (root motion), les cascaded shadow maps pour les grands terrains, et une barre de chargement pour les gros projets.
 
 ## Licence
 
@@ -389,7 +516,7 @@ Le code du moteur est distribué sous **Mozilla Public License 2.0** (voir `LICE
 ## Notes
 
 - `build/`, `build-release/`, `build-clang/`, les `.spv`, `logs/`, `imgui.ini` et `preferences.txt` sont régénérables ou personnels : ils ne sont pas versionnés (voir `.gitignore`).
-- GLFW et GLM étant récupérés par CMake, une connexion Internet est nécessaire à la première configuration.
+- GLFW, GLM et Jolt Physics étant récupérés par CMake, une connexion Internet est nécessaire à la première configuration.
 - Les assets fournis avec un moteur doivent être librement redistribuables. Le contenu créé par Epic (mannequin d'Unreal, MetaHumans, Megascans) est licencié pour un usage avec Unreal Engine uniquement et n'a donc pas sa place ici.
 - Le personnage de test provient de Mixamo et appartient à Adobe. Il sert uniquement à tester les fonctionnalités et doit être remplacé avant toute distribution.
 
