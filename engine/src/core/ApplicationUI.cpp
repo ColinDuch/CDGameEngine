@@ -40,6 +40,7 @@ void Application::drawMenuBar() {
         ImGui::Separator();
         if (isPlaying) {
             if (ImGui::MenuItem(Lang::tr("Stop"))) stopPlay();
+            if (maximizeOnPlay) ImGui::MenuItem(Lang::tr("Show editor"), nullptr, &showEditorInPlay);
             ImGui::TextDisabled("%s", Lang::tr("  [PLAY MODE]"));
         } else {
             if (ImGui::MenuItem(Lang::tr("Play"))) startPlay();
@@ -326,6 +327,10 @@ void Application::drawSettingsPanel() {
         ImGui::SetTooltip("%s", Lang::tr("Two fingers: orbit. Shift + two fingers: pan. Ctrl + two fingers: zoom. Alt + click and drag works too, with or without this mode."));
     }
 
+    if (ImGui::Checkbox(Lang::tr("Maximize on Play"), &maximizeOnPlay)) savePrefs();
+    if (ImGui::IsItemHovered()) {
+        ImGui::SetTooltip("%s", Lang::tr("In Play, hides the editor panels, the grid and the collisions: only the game and its HUD remain."));
+    }
     ImGui::Checkbox(Lang::tr("Frustum culling"), &frustumCullingEnabled);
     ImGui::TextDisabled(Lang::tr("Culled: %d / %d"), culledCount, static_cast<int>(sceneObjects.size()));
     ImGui::Checkbox(Lang::tr("Show collisions"), &showColliders);
@@ -700,7 +705,13 @@ void Application::buildUI() {
 
     drawMenuBar();
 
-    if (editorMode == EditorMode::Scene) {
+    // en Play, la vue jeu :seuls la barre de menus (Stop) et le HUD restent
+    const bool gameView = isPlaying && maximizeOnPlay && !showEditorInPlay;
+    commandBuffer->setGridVisible(gridVisible && !gameView);
+
+    if (gameView) {
+        // rien : pas de panneaux, pas de fil de fer
+    } else if (editorMode == EditorMode::Scene) {
         drawAssetsPanel();
         drawHierarchyPanel();
         drawInspectorPanel();

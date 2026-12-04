@@ -408,6 +408,7 @@ void Application::loadPrefs() {
                 try { languageIndex = std::stoi(line.substr(9)); } catch (...) { languageIndex = 0; }
             }
             if (line.rfind("trackpad=", 0) == 0) trackpadMode = line.substr(9) == "1";
+            if (line.rfind("maximizeplay=", 0) == 0) maximizeOnPlay = line.substr(13) == "1";
         }
     }
     if (languageIndex != 0 && languageIndex != 1) languageIndex = 0;
@@ -419,6 +420,7 @@ void Application::savePrefs() {
     if (!f) return;
     f << "language=" << languageIndex << "\n";
     f << "trackpad=" << (trackpadMode ? 1 : 0) << "\n";
+    f << "maximizeplay=" << (maximizeOnPlay ? 1 : 0) << "\n";
     input.writeTo(f);
 }
 
@@ -1008,6 +1010,7 @@ void Application::startPlay() {
     selectedObjectIndex = -1;
 
     isPlaying = true;
+    showEditorInPlay = false;   // chaque Play commence en vue jeu
     physics.beginPlay();
 
     // la caméra de l'éditeur est mise de coté ; la caméra de jeu part dans la même direction

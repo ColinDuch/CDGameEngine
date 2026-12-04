@@ -386,6 +386,8 @@ private:
     bool deselectKeyWas = false;
     bool orbitAroundSelection = true;
     bool trackpadMode = false;      // deux doigts = orbite, Maj = deplacement, Ctrl = zoom
+    bool maximizeOnPlay = true;     // en Play : le jeu, son HUD et la barre des menus seulement
+    bool showEditorInPlay = false;  // panneaux réaffichés pendant ce Play (barre des menus)
 
     GameCamera gameCamera;
     GameCamera gameCameraBeforPlay; // réglages rendus au Stop (les scripts peuvent les changer)
