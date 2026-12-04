@@ -26,10 +26,14 @@ class PhysicsWorld {
         void endPlay();     // au stop
         void step(float dt);    // a chaque image penbant le play
 
-        // boite ratachee a un objet de la scene (par son id stable)
-        // center et halfExtent : dans le repere de l objet, echelle deja appliquee
-        void addBox(uint32_t objectId, const glm::vec3& position, const glm::quat& rotation, const glm::vec3& center, const glm::vec3& halfExtent,
-            bool dynamic, float mass = 1.0f);
+        // forme d'un corps : nouvelles formes toujours à la fin
+        enum class Shape { Box, Sphere };
+
+        // corps rataché à un objet dans la scène (par son id stable)
+        // center et halfExtent : dans le repère de l'objet, échelle déjà appliquée
+        // une sphère prend la plus grande demi-taille comme rayon
+        void addBody(uint32_t objectId, Shape shape, const glm::vec3& position, const glm::quat& rotation,
+                     const glm::vec3& center, const glm::vec3& halfExtent, bool dynamic, float mass = 1.0f);
         
         // personnag : capsule debout, deplacee par le moteur (pas par les forces)
         // footOffset : position des pieds dans le repere de l objet, echelle appliquee

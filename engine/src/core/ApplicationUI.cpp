@@ -446,6 +446,14 @@ void Application::drawInspectorPanel() {
             if (ImGui::IsItemHovered()) {
                 ImGui::SetTooltip("%s", Lang::tr("None: no collision. Static: solid, never moves. Dynamic: falls and collides. Character: walks and stays upright."));
             }
+            if (selected->bodyType == SceneObject::BodyType::Static || selected->bodyType == SceneObject::BodyType::Dynamic) {
+                const char* shapes[] = { Lang::tr("Box"), Lang::tr("Sphere") };
+                int shape = static_cast<int>(selected->collider);
+                if (ImGui::Combo(Lang::tr("Shape"), &shape, shapes, 2)) {
+                    pushUndo();
+                    selected->collider = static_cast<SceneObject::Collider>(shape);
+                }
+            }
             if (selected->bodyType == SceneObject::BodyType::Dynamic) {
                 ImGui::DragFloat(Lang::tr("Mass (kg)"),  & selected->mass, 0.1f, 0.01f, 100000.0f, "%.2f");
                 if (ImGui::IsItemActivated()) pushUndo();

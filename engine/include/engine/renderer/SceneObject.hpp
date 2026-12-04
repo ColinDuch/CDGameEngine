@@ -61,6 +61,8 @@ public:
     enum class BodyType { None, Static, Dynamic, Character }; // nouveaux types : toujours a la fin
     BodyType bodyType = BodyType::None;     // aucun corps par default : decor sans collision
     float mass = 1.0f;      // kg, pour un corps dynamique 
+    enum class Collider { Box, Sphere };    // forme du corps (pas du personnage) : nouvelles à la fin
+    Collider collider = Collider::Box;
     // caché à l'écran pendant le play (caméra à la première personne) ; son ombre reste 
     bool hiddenInView = false;
 
@@ -82,6 +84,13 @@ public:
         if (n == "dynamic") return BodyType::Dynamic;
         if (n == "character") return BodyType::Character;
         return BodyType::None;
+    }
+
+    static const char* colliderName(Collider c) {
+        return c == Collider::Sphere ? "sphere" : "box";
+    }
+    static Collider colliderFromName(const std::string& n) {
+        return n == "sphere" ? Collider::Sphere : Collider::Box;
     }
 
     int animClip = -1;

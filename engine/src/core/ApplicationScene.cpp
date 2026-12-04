@@ -980,12 +980,13 @@ void Application::addPhysicsBody(const SceneObject& o) {
         return;
     }
 
-    // pour l'instant en boite ajustée au mesh
+    // boîte ou sphère ajustée au mesh
     const Mesh& mesh = *availableMeshes[o.meshIndex];
     const glm::vec3 center = (mesh.getBoundsMin() + mesh.getBoundsMax()) * 0.5f * o.scale;
     const glm::vec3 half = (mesh.getBoundsMax() - mesh.getBoundsMin()) * 0.5f * o.scale;
-    physics.addBox(o.id, o.position, o.orientation, center, half, 
-                   o.bodyType == SceneObject::BodyType::Dynamic, o.mass);
+    const auto shape = (o.collider == SceneObject::Collider::Sphere) ? PhysicsWorld::Shape::Sphere : PhysicsWorld::Shape::Box;
+    physics.addBody(o.id, shape, o.position, o.orientation, center, half,
+                    o.bodyType == SceneObject::BodyType::Dynamic, o.mass);
 }
 
 void Application::startPlay() {

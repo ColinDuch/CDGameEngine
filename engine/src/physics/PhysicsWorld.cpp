@@ -2,21 +2,27 @@
 
 #include <Jolt/Jolt.h>
 #include <Jolt/RegisterTypes.h>
+
 #include <Jolt/Core/Factory.h>
 #include <Jolt/Core/TempAllocator.h>
 #include <Jolt/Core/JobSystemThreadPool.h>
+
 #include <Jolt/Physics/PhysicsSettings.h>
 #include <Jolt/Physics/PhysicsSystem.h>
-#include <Jolt/Physics/Body/BodyCreationSettings.h>
+
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
+#include <Jolt/Physics/Collision/Shape/SphereShape.h>
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
 #include <Jolt/Physics/Collision/Shape/HeightFieldShape.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
-#include <Jolt/Physics/Character/CharacterVirtual.h>
 #include <Jolt/Physics/Collision/RayCast.h>
 #include <Jolt/Physics/Collision/CastResult.h>
+
+#include <Jolt/Physics/Character/CharacterVirtual.h>
+
 #include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/Body/BodyFilter.h>
+#include <Jolt/Physics/Body/BodyCreationSettings.h>
 
 #include <algorithm>
 #include <thread>
@@ -160,16 +166,19 @@ void PhysicsWorld::step(float dt) {
     }
 }
 
-void PhysicsWorld::addBox(uint32_t objectId, const glm::vec3& position, const glm::quat& rotation, const glm::vec3& center, 
-    const glm::vec3& halfExtent, bool dynamic, float mass) {
+void PhysicsWorld::addBody(uint32_t objectId, Shape shape, const glm::vec3& position, const glm::quat& rotation,
+                           const glm::vec3& center, const glm::vec3& halfExtent, bool dynamic, float mass) {
     removeBody(objectId);   // un seul corps par objet : l ancien est remplace
     // une boite plate (un plan) n a pas d epaisseur : on lui en donne un minimum
     const glm::vec3 half = glm::max(glm::abs(halfExtent), glm::vec3(0.01f));
     const float radius = std::min(JPH::cDefaultConvexRadius, std::min(half.x, std::min(half.y, half.z)));
 
     // la boite est centree sur le mesh, pas forcement sur l origine de l objet (ex: pieds du personnage)
-    JPH::RotatedTranslatedShapeSettings shape(toJolt(center), JPH::Quat::sIdentity(), new JPH::BoxShapeSettings(toJolt(half), radius));
-    JPH::ShapeSettings::ShapeResult result = shape.Create();
+    JPH::ShapeSettings* inner = nullptr;
+    if (shape == Shape::Sphere) inner = new JPH::SphereShapeSettings(std::max(half.x, std::max(half.y, half.z)));
+    else inner = new JPH::BoxShapeSettings(toJolt(half), radius);
+    JPH::RotatedTranslatedShapeSettings placed(toJolt(center), JPH::Quat::sIdentity(), inner);
+    JPH::ShapeSettings::ShapeResult result = placed.Create();
     if (result.HasError()) {
         std::cerr << "[physics] forme invalide : " << result.GetError().c_str() << std::endl;
         return;

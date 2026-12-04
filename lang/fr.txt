@@ -494,3 +494,7 @@ Prefab created: %s=Prefab créé : %s
 Prefab unreadable: %s=Prefab illisible : %s
 
 spawn: prefab '%s' unavailable=spawn : prefab '%s' indisponible
+
+Box=Boîte
+Sphere=Sphère
+Shape=Forme
