@@ -416,6 +416,7 @@ void Application::duplicateSelection() {
         copy->id = newObjectId();   // une copie est un nouvel objet
         copy->bodyType = src->bodyType;
         copy->mass = src->mass;
+        copy->collider = src->collider;
         copy->prefab = src->prefab;
         copy->materialIndex = src->materialIndex;
         copy->metallic = src->metallic;
@@ -924,6 +925,7 @@ Application::Snapshot Application::captureState() {
         os.id = o->id;
         os.bodyType = o->bodyType;
         os.mass = o->mass;
+        os.collider = o->collider;
         os.prefab = o->prefab;
         os.position = o->position;
         os.orientation = o->orientation;
@@ -979,6 +981,7 @@ void Application::applySnapshot(const Snapshot& s) {
         varObj->id = claimObjectId(os.id);
         varObj->bodyType = os.bodyType;
         varObj->mass = os.mass;
+        varObj->collider = os.collider;
         varObj->prefab = os.prefab;
         varObj->position = os.position;
         varObj->orientation = os.orientation;
@@ -1180,6 +1183,33 @@ void Application::drawColliders() {
                 const float a = 1.5707963f * s;
                 const glm::vec3 p(std::cos(a) * r, std::sin(a) * r, 0.0f);
                 line3D(c0 + p, c1 + p, color, thick);
+            }
+            continue;
+        }
+
+        // sphere : trois grands cercles, comme celle que cree le Play
+        if (o->collider == SceneObject::Collider::Sphere) {
+            const bool sel = std::find(selectedObjects.begin(), selectedObjects.end(), i) != selectedObjects.end();
+            ImU32 color = (o->bodyType == SceneObject::BodyType::Dynamic) ? IM_COL32(80, 230, 120, sel ? 255 : 150)
+                                                                          : IM_COL32(90, 160, 255, sel ? 255 : 150);
+            if (o->parent >= 0) color = IM_COL32(255, 170, 60, sel ? 255 : 150);
+            const float thick = sel ? 2.0f : 1.0f;
+
+            const Mesh& m = *availableMeshes[o->meshIndex];
+            const glm::vec3 half = glm::abs((m.getBoundsMax() - m.getBoundsMin()) * 0.5f * o->scale);
+            const float r = std::max(half.x, std::max(half.y, half.z));
+            const glm::vec3 c = o->position + o->orientation * ((m.getBoundsMin() + m.getBoundsMax()) * 0.5f * o->scale);
+            const glm::vec3 ax = o->orientation * glm::vec3(r, 0.0f, 0.0f);
+            const glm::vec3 ay = o->orientation * glm::vec3(0.0f, r, 0.0f);
+            const glm::vec3 az = o->orientation * glm::vec3(0.0f, 0.0f, r);
+
+            constexpr int SEG = 32;
+            for (int s = 0; s < SEG; ++s) {
+                const float a0 = 6.2831853f * s / SEG, a1 = 6.2831853f * (s + 1) / SEG;
+                const float c0 = std::cos(a0), s0 = std::sin(a0), c1 = std::cos(a1), s1 = std::sin(a1);
+                line3D(c + ax * c0 + ay * s0, c + ax * c1 + ay * s1, color, thick);    // equateur
+                line3D(c + ax * c0 + az * s0, c + ax * c1 + az * s1, color, thick);
+                line3D(c + ay * c0 + az * s0, c + ay * c1 + az * s1, color, thick);
             }
             continue;
         }

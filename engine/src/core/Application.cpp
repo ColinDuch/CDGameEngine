@@ -287,6 +287,7 @@ void Application::initScene() {
     scripts->setGameInput(&gameInput);
     scripts->setPhysics(&physics);
     scripts->setCamera(camera.get());
+    scripts->setGameCamera(&gameCamera, &gameCamYaw);
     scripts->setSpawner([this](const std::string& name, const glm::vec3& position) {
         return spawnPrefab(name, position);
     });

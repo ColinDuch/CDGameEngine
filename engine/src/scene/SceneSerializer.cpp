@@ -370,6 +370,7 @@ void SceneSerializer::writeObject(JsonWriter& w, const SceneObject& obj,
     w.key("id"); w.value(static_cast<double>(obj.id));
     w.key("body"); w.value(std::string(SceneObject::bodyTypeName(obj.bodyType)));
     w.key("mass"); w.value(static_cast<double>(obj.mass));
+    w.key("collider"); w.value(std::string(SceneObject::colliderName(obj.collider)));
     w.key("animClip"); w.value(clipName);
     w.key("animSpeed"); w.value(static_cast<double>(obj.animSpeed));
     w.key("animLoop"); w.value(static_cast<double>(obj.animLoop ? 1 : 0));
@@ -397,6 +398,7 @@ SceneObjectData SceneSerializer::readObject(const JsonValue& o) {
     data.id = (o.has("id") && o["id"].isNumber()) ? static_cast<uint32_t>(o["id"].asDouble()) : 0;
     data.bodyType = SceneObject::bodyTypeFromName(o.has("body") && o["body"].isString() ? o["body"].asString() : "");
     data.mass = (o.has("mass") && o["mass"].isNumber()) ? static_cast<float>(o["mass"].asDouble()) : 1.0f;
+    data.collider = SceneObject::colliderFromName(o.has("collider") && o["collider"].isString() ? o["collider"].asString() : "");
     data.animClipName = o.has("animClip") ? o["animClip"].asString() : std::string("");
     data.animSpeed = o.has("animSpeed") ? static_cast<float>(o["animSpeed"].asDouble()) : 1.0f;
     data.animLoop = o.has("animLoop") ? (o["animLoop"].asDouble() != 0.0) : true;

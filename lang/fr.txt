@@ -498,3 +498,13 @@ spawn: prefab '%s' unavailable=spawn : prefab '%s' indisponible
 Box=Boîte
 Sphere=Sphère
 Shape=Forme
+
+Double-click: place it at the center of the view. Right-click: delete.=Double-clic : le placer au centre de la vue. Clic droit : supprimer.
+Delete prefab=Supprimer le prefab
+Delete prefab?=Supprimer le prefab ?
+Delete the prefab '%s'?=Supprimer le prefab « %s » ?
+Objects already placed stay in the scene. Ctrl+Z cannot undo this.=Les objets déjà placés restent dans la scène. Ctrl+Z ne peut pas l'annuler.
+Prefab not deleted: %s=Prefab non supprimé : %s
+Prefab deleted: %s=Prefab supprimé : %s
+Update prefab=Mettre à jour le prefab
+Replaces the prefab with this object. Objects already placed do not change.=Remplace le prefab par cet objet. Les objets déjà placés ne changent pas.

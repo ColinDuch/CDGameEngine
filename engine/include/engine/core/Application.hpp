@@ -312,6 +312,7 @@ private:
         uint32_t id = 0;
         SceneObject::BodyType bodyType = SceneObject::BodyType::None;
         float mass = 1.0f;
+        SceneObject::Collider collider = SceneObject::Collider::Box;
         std::string prefab;
         int meshIndex = 0;
         glm::vec3 position{0.0f};
@@ -442,6 +443,8 @@ private:
     std::vector<std::string> prefabNames;   // les prefabs du projet, triés 
     void refreshPrefabs();
     bool createPrefab(int objectIndex, const std::string& name);
+    bool deletePrefab(const std::string& name);
+    std::string prefabToDelete;     // en attente de confirmation
     int instantiatePrefab(const std::string& name, const glm::vec3& position);  // index, -1 si échec
     int spawnPrefab(const std::string& name, const glm::vec3& position);    // en Play : avec physique 
     bool showPrefabsPanel = true;

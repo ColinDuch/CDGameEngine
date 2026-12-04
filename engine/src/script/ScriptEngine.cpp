@@ -512,7 +512,7 @@ int ScriptEngine::api_spawn(lua_State* L) {
 
     const int index = self->spawner ? self->spawner(name, pos) : -1;
     if (index < 0) {
-        self->logText += Lang::fmt("Spawn: prefab '%s' unavailable", name) + "\n";
+        self->logText += Lang::fmt("spawn: prefab '%s' unavailable", name) + "\n";
         lua_pushnil(L);
         return 1;
     }

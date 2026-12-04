@@ -367,6 +367,15 @@ void Application::drawInspectorPanel() {
             prefabNameBuf = selected->prefab.empty() ? selected->name : selected->prefab;
             ImGui::OpenPopup("###createprefab");
         }
+        const bool prefabExists = !selected->prefab.empty() &&
+            std::find(prefabNames.begin(), prefabNames.end(), selected->prefab) != prefabNames.end();
+        if (!isPlaying && prefabExists) {
+            ImGui::SameLine();
+            if (ImGui::Button(Lang::tr("Update prefab"))) createPrefab(selectedObjectIndex, selected->prefab);
+            if (ImGui::IsItemHovered()) {
+                ImGui::SetTooltip("%s", Lang::tr("Replaces the prefab with this object. Objects already placed do not change."));
+            }
+        }
         const std::string prefabTitle = std::string(Lang::tr("Create prefab")) + "###createprefab";
         if (ImGui::BeginPopupModal(prefabTitle.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
             ImGui::InputText(Lang::tr("Name"), &prefabNameBuf);
@@ -1350,14 +1359,41 @@ void Application::drawPrefabsPanel() {
         return;
     }
 
-    ImGui::TextDisabled("%s", Lang::tr("Double-click: place it at the center of the view."));
+    ImGui::TextDisabled("%s", Lang::tr("Double-click: place it at the center of the view. Right-click: delete."));
+    bool openDelete = false;
     for (const auto& name : prefabNames) {
         ImGui::Selectable(name.c_str(), false, ImGuiSelectableFlags_AllowDoubleClick);
         if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) && !isPlaying) {
             pushUndo();
             const int index = instantiatePrefab(name, orbitTarget);   // la ou regarde la camera
             if (index >= 0) selectObject(index, false, false);
+                }
+        if (!isPlaying && ImGui::BeginPopupContextItem()) {     // clic droit sur le nom
+            if (ImGui::MenuItem(Lang::tr("Delete prefab"))) {
+                prefabToDelete = name;
+                openDelete = true;
+            }
+            ImGui::EndPopup();
         }
+    }
+
+    // confirmation, hors de la boucle : la liste change quand on supprime
+    if (openDelete) ImGui::OpenPopup("###deleteprefab");
+    const std::string title = std::string(Lang::tr("Delete prefab?")) + "###deleteprefab";
+    if (ImGui::BeginPopupModal(title.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::TextUnformatted(Lang::fmt("Delete the prefab '%s'?", prefabToDelete.c_str()).c_str());
+        ImGui::TextDisabled("%s", Lang::tr("Objects already placed stay in the scene. Ctrl+Z cannot undo this."));
+        if (ImGui::Button(Lang::tr("Remove"))) {
+            deletePrefab(prefabToDelete);
+            prefabToDelete.clear();
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(Lang::tr("Cancel"))) {
+            prefabToDelete.clear();
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
     }
     ImGui::End();
 }

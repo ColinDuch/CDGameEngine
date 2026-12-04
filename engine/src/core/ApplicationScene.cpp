@@ -1240,6 +1240,7 @@ std::shared_ptr<SceneObject> Application::createObject(const SceneObjectData& d,
     o->id = keepId ? claimObjectId(d.id) : newObjectId();
     o->bodyType = d.bodyType;
     o->mass = d.mass;
+    o->collider = d.collider;
     o->name = d.name.empty() ? ("Object " + std::to_string(sceneObjects.size())) : d.name;
     o->metallic = d.metallic;
     o->roughness = d.roughness;
@@ -1314,6 +1315,23 @@ bool Application::createPrefab(int objectIndex, const std::string& wanted) {
     }
     refreshPrefabs();
     sceneMessage = Lang::fmt("Prefab created: %s", name.c_str());
+    return true;
+}
+
+// supprime le fichier du prefab. Les objets déjà placés restent (ce sont des copies) : ils oublient juste leur origine
+bool Application::deletePrefab(const std::string& name) {
+    namespace fs = std::filesystem;
+    const fs::path file = fs::path(currentProjectDir) / "assets" / "prefabs" / (name + ".prefab");
+    std::error_code ec;
+    if (currentProjectDir.empty() || !fs::remove(file, ec)) {
+        sceneMessage = Lang::fmt("Prefab not deleted: %s", name.c_str());
+        return false;
+    }
+    for (auto& o : sceneObjects) {
+        if (o->prefab == name) o->prefab.clear();
+    }
+    refreshPrefabs();
+    sceneMessage = Lang::fmt("Prefab deleted: %s", name.c_str());
     return true;
 }
 
