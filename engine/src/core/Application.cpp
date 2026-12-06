@@ -34,6 +34,7 @@ Application::Application() {
 
 Application::~Application() {
     vkDeviceWaitIdle(vulkanDevice->getHandle());
+    clearHudImages();       // avant ImGui, qui les a enregistrées
 
     if (materialLayout != VK_NULL_HANDLE) {
         vkDestroyDescriptorSetLayout(vulkanDevice->getHandle(), materialLayout, nullptr);

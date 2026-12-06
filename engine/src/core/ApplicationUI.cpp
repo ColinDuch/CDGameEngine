@@ -26,6 +26,8 @@
 #include <algorithm>
 #include <misc/cpp/imgui_stdlib.h>
 #include <cctype>
+#include <imgui_impl_vulkan.h>
+#include <engine/renderer/TextureCache.hpp>
 
 void Application::drawMenuBar() {
     if (ImGui::BeginMainMenuBar()) {
@@ -1424,6 +1426,19 @@ void Application::drawHud() {
         const ImVec2 pos(vp->WorkPos.x + it.x * sx, vp->WorkPos.y + it.y * sy);
         const ImU32 color = ImGui::ColorConvertFloat4ToU32(ImVec4(it.r, it.g, it.b, it.a));
 
+        if (it.kind == ScriptEngine::HudItem::Kind::Image) {
+            if (it.w <= 0.0f || it.h <=0.0f) continue;
+            const ImVec2 end(pos.x + it.w * sx, pos.y + it.h * sy);
+            const HudImage& img = hudImage(it.text);
+            if (img.set == VK_NULL_HANDLE) {
+                dl->AddRectFilled(pos, end, IM_COL32(255, 0, 255, 255));    // introuvable : magenta, comme les textures
+            } else {
+                const ImTextureID id = static_cast<ImTextureID>(reinterpret_cast<uintptr_t>(img.set));
+                dl->AddImage(id, pos, end, ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f), color);
+            }
+            continue;
+        }
+
         if (it.kind == ScriptEngine::HudItem::Kind::Rect) {
             if (it.w <= 0.0f || it.h <= 0.0f) continue;
             const ImVec2 end(pos.x + it.w * sx, pos.y + it.h * sy);
@@ -1440,4 +1455,30 @@ void Application::drawHud() {
                     ImGui::ColorConvertFloat4ToU32(ImVec4(0.0f, 0.0f, 0.0f, it.a * 0.6f)), it.text.c_str());
                     dl->AddText(font, size, p, color, it.text.c_str());
     }
+}
+
+// une image du HUD, chargée une seule fois. Introuvable : on s'en souvient pour ne pas réessayer à chaque image
+const Application::HudImage& Application::hudImage(const std::string& rel) {
+    auto it = hudImages.find(rel);
+    if (it != hudImages.end()) return it->second;
+
+    HudImage img;
+    try {
+        img.texture = TextureCache::get(vulkanContext, projectPath(rel));
+        img.set = ImGui_ImplVulkan_AddTexture(img.texture->getImageView(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    } catch (const std::exception& e) {
+        img = HudImage{};
+        std::cerr << "[hud] " << rel << " : " << e.what() << std::endl;
+    }
+    return hudImages.emplace(rel, img).first->second;
+}
+
+// au stop et à la dermeture : le gpu doit d'abord avoir fini de les dessiner
+void Application::clearHudImages() {
+    if (hudImages.empty()) return;
+    vkDeviceWaitIdle(vulkanDevice->getHandle());
+    for (auto& [rel, img] : hudImages) {
+        if (img.set != VK_NULL_HANDLE) ImGui_ImplVulkan_RemoveTexture(img.set);
+    }
+    hudImages.clear();
 }

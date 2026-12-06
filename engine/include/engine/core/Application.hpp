@@ -50,6 +50,7 @@
 #include <memory>
 #include <vector>
 #include <string>
+#include <unordered_map>
 
 class Application {
 public:
@@ -298,6 +299,15 @@ private:
     void stopPlay();
     void updateGameplay(float deltaTime);
     void drawHud();     // les textes des scripts, par dessus le jeu
+
+    // images de HUD : chargées à la première demande, libérées au Stop
+    struct HudImage {
+        std::shared_ptr<Texture> texture;       // nullptr : fichier introuvable
+        VkDescriptorSet set = VK_NULL_HANDLE;   // ce que ImGui dessine
+    };
+    std::unordered_map<std::string, HudImage> hudImages;
+    const HudImage& hudImage(const std::string& rel);
+    void clearHudImages();
 
     std::unique_ptr<ScriptEngine> scripts;
 

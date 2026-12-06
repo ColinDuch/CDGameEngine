@@ -1053,6 +1053,7 @@ void Application::startPlay() {
 void Application::stopPlay() {
     isPlaying = false;
     physics.endPlay();
+    clearHudImages();
 
     gameCamera = gameCameraBeforPlay;   // réglage d'avant le play
     camera->setState(editorCamPos, editorCamYaw, editorCamPitch);   // la caméra de l'éditeur revient 

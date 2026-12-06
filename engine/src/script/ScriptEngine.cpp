@@ -136,6 +136,7 @@ void ScriptEngine::registerApi(lua_State* L) {
     reg("spawn", &ScriptEngine::api_spawn);
     reg("hudText", &ScriptEngine::api_hudText);
     reg("hudRect", &ScriptEngine::api_hudRect);
+    reg("hudImage", &ScriptEngine::api_hudImage);
 
     lua_setglobal(L, "Engine");
 }
@@ -566,6 +567,25 @@ int ScriptEngine::api_hudRect(lua_State* L) {
     t.b = static_cast<float>(luaL_optnumber(L, 7, 1.0));
     t.a = static_cast<float>(luaL_optnumber(L, 8, 1.0));
     t.rounding = std::max(0.0f, static_cast<float>(luaL_optnumber(L, 9, 0.0)));
+    self->hudItems.push_back(t);
+    return 0;
+}
+
+// hudImage(x, y, largeur, hauteur, "asset/ui/coeur.png", r, g, b, a) : chemin relatif au projet
+// la couleur teinte l'image (blanc opaque si absente : l'image telle quelle) 
+int ScriptEngine::api_hudImage(lua_State* L) {
+    ScriptEngine* self = selfFromUpvalue(L);
+    HudItem t;
+    t.kind = HudItem::Kind::Image;
+    t.x = static_cast<float>(luaL_checknumber(L, 1));
+    t.y = static_cast<float>(luaL_checknumber(L, 2));
+    t.w = std::max(0.0f, static_cast<float>(luaL_checknumber(L, 3)));
+    t.h = std::max(0.0f, static_cast<float>(luaL_checknumber(L, 4)));
+    t.text = luaL_checkstring(L, 5);
+    t.r = static_cast<float>(luaL_optnumber(L, 6, 1.0));
+    t.g = static_cast<float>(luaL_optnumber(L, 7, 1.0));
+    t.b = static_cast<float>(luaL_optnumber(L, 8, 1.0));
+    t.a = static_cast<float>(luaL_optnumber(L, 9, 1.0));
     self->hudItems.push_back(t);
     return 0;
 }
