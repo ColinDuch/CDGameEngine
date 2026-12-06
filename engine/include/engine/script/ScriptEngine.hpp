@@ -31,6 +31,17 @@ public:
     void setCamera(const Camera* c) { camera = c; }
     void setGameCamera(GameCamera* g, float* yaw) { gameCamera = g; gameCamYaw = yaw; }
 
+    // vitesse du temps (0 = pause), damnde d'arrêt du Play et souris : possédées par l'app
+    using CursorFn = std::function<void(bool visible)>;
+    void setPlayControl(float* scale, bool* stop, CursorFn cursor) {
+        timeScale = scale; stopRequest = stop; cursorFn = std::move(cursor);
+    }
+
+    // la souris dans les coordonnées du HUD (1920 x 1080), donnée avant chaque update()
+    void setHudMouse(float x, float y, bool down, bool clicked) {
+        hudMouseX = x; hudMouseY = y;   hudMouseDown = down; hudMouseClicked = clicked;
+    }
+
     // fait apparaitre un prefab en jeu : rend l'index du nouvel objet, -1 si échec
     using SpawnFn = std::function<int(const std::string& prefab, const glm::vec3& position)>;
     void setSpawner(SpawnFn fn) { spawner = std::move(fn); }
@@ -116,6 +127,11 @@ private:
     static int api_hudText(lua_State* L);
     static int api_hudRect(lua_State* L);
     static int api_hudImage(lua_State* L);
+    static int api_hudButton(lua_State* L);
+    static int api_setTimeScale(lua_State* L);
+    static int api_getTimeScale(lua_State* L);
+    static int api_setCursorVisible(lua_State* L);
+    static int api_quit(lua_State* L);
 
     std::vector<Instance> instances;
     std::vector<Instance> pending;      // ouverts pendant une boucle : rejoigennt instance à la fin
@@ -128,6 +144,12 @@ private:
     GameCamera* gameCamera = nullptr;
     float* gameCamYaw = nullptr;
     SpawnFn spawner;
+    float* timeScale = nullptr;
+    bool* stopRequest = nullptr;
+    CursorFn cursorFn;
+    float hudMouseX = -1.0f, hudMouseY = -1.0f;     // -1 : souris capturée, pas sur le HUD
+    bool hudMouseDown = false;
+    bool hudMouseClicked = false;
     std::string logText;
     std::vector<HudItem> hudItems;
 };

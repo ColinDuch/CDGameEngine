@@ -289,6 +289,9 @@ void Application::initScene() {
     scripts->setPhysics(&physics);
     scripts->setCamera(camera.get());
     scripts->setGameCamera(&gameCamera, &gameCamYaw);
+    scripts->setPlayControl(&timeScale, &stopRequested, [this](bool visible) {
+        window->setCursorLocked(!visible);
+    });
     scripts->setSpawner([this](const std::string& name, const glm::vec3& position) {
         return spawnPrefab(name, position);
     });
@@ -397,14 +400,16 @@ void Application::regenerateGrid() {
 void Application::drawFrame() {
     float deltaTime = calculateDeltaTime();
     updateCamera(deltaTime);
-    if (isPlaying) updateGameplay(deltaTime);
+    const float gameDt = isPlaying ? deltaTime * timeScale : deltaTime;     // le temps du jeu, 0 en pause
+    if (isPlaying) updateGameplay(gameDt);
+    if (isPlaying && stopRequested) stopPlay();     // Engine.quit : après les scripts, jamais pendant
     if (isPlaying) {
-        physics.step(deltaTime);    // apres les scripts, avant les animations
+        physics.step(gameDt);       // après les scripts, avant les animations
         // les objets suivent leurs corps physique
         for (auto& o : sceneObjects) physics.getTransform(o->id, o->position, o->orientation);
         updateGameCamera(deltaTime); // après la physique : elle suit la position finale
     }
-    updateAnimations(deltaTime);
+    updateAnimations(gameDt);
     updateUniformBuffer();
 
     VkDevice device = vulkanDevice->getHandle();

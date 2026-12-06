@@ -137,6 +137,11 @@ void ScriptEngine::registerApi(lua_State* L) {
     reg("hudText", &ScriptEngine::api_hudText);
     reg("hudRect", &ScriptEngine::api_hudRect);
     reg("hudImage", &ScriptEngine::api_hudImage);
+    reg("hudButton", &ScriptEngine::api_hudButton);
+    reg("setTimeScale", &ScriptEngine::api_setTimeScale);
+    reg("getTimeScale", &ScriptEngine::api_getTimeScale);
+    reg("setCursorVisible", &ScriptEngine::api_setCursorVisible);
+    reg("quit", &ScriptEngine::api_quit);
 
     lua_setglobal(L, "Engine");
 }
@@ -587,6 +592,85 @@ int ScriptEngine::api_hudImage(lua_State* L) {
     t.b = static_cast<float>(luaL_optnumber(L, 8, 1.0));
     t.a = static_cast<float>(luaL_optnumber(L, 9, 1.0));
     self->hudItems.push_back(t);
+    return 0;
+}
+
+// hudButton(x, y, largeur, hauteur, "Texte", taille) : dessine un bouton.
+// Rend deux booléens : clique à cette image, survole. Taille du texte : moitié de la hauteur si absente
+int ScriptEngine::api_hudButton(lua_State* L) {
+    ScriptEngine* self = selfFromUpvalue(L);
+    const float x = static_cast<float>(luaL_checknumber(L, 1));
+    const float y = static_cast<float>(luaL_checknumber(L, 2));
+    const float w = std::max(0.0f, static_cast<float>(luaL_checknumber(L, 3)));
+    const float h = std::max(0.0f, static_cast<float>(luaL_checknumber(L, 4)));
+    const char* label = luaL_checkstring(L, 5);
+    const float size = static_cast<float>(luaL_optnumber(L, 6, h * 0.5f));
+
+    const bool hover = self->hudMouseX >= x && self->hudMouseX <= x + w
+                    && self->hudMouseY >= y && self->hudMouseY <= y + h;
+    const bool pressed = hover && self->hudMouseDown;
+
+    if (hover) {        // liseré clair autour du bouton survolé
+        HudItem border;
+        border.kind = HudItem::Kind::Rect;
+        border.x = x - 3.0f; border.y = y - 3.0f; border.w = w + 6.0f; border.h = h + 6.0f;
+        border.rounding = h * 0.2f + 3.0f;
+        border.a = 0.85f;
+        self->hudItems.push_back(border);
+    }
+
+    HudItem bg;
+    bg.kind = HudItem::Kind::Rect;
+    bg.x = x; bg.y = y; bg.w = w; bg.h = h;
+    bg.rounding = h * 0.2f;
+    const float shade = pressed ? 0.06f : (hover ? 0.28f : 0.12f);      // enfoncé, survolé, au repos
+    bg.r = shade; bg.b = shade * 1.15f; bg.a = 0.85f;
+    self->hudItems.push_back(bg);
+
+    HudItem text;
+    text.kind = HudItem::Kind::Text;
+    text.x = x + w * 0.5f;
+    text.y = y + (h - size) * 0.5f;
+    text.size = size;
+    text.align = 0.5f;
+    text.text = label;
+    self->hudItems.push_back(text);
+
+    lua_pushboolean(L, (hover && self->hudMouseClicked) ? 1 : 0);
+    lua_pushboolean(L, hover ? 1 : 0);
+    return 2;
+}
+
+/*
+---------------------------------------------------------------------------
+Déroulement du jeu : pause, ralenti, souris, fin du Play
+---------------------------------------------------------------------------
+*/
+// setTimeScale(s) : 1 normal, 0.3 ralenti, 0 pause. le dt d'update(), la physique et les animations suivent ;
+// update() est toujours appelé (avec dt = 0 en pause) pour lire les touches et dessiner le HUD
+int ScriptEngine::api_setTimeScale(lua_State* L) {
+    ScriptEngine* self = selfFromUpvalue(L);
+    if (self->timeScale) *self->timeScale = std::max(0.0f, static_cast<float>(luaL_checknumber(L, 1)));
+    return 0;
+}
+
+int ScriptEngine::api_getTimeScale(lua_State* L) {
+    ScriptEngine* self = selfFromUpvalue(L);
+    lua_pushnumber(L, self->timeScale ? *self->timeScale : 1.0f);
+    return 1;
+}
+
+// setCursorVisible(true) : la souris est libre pour cliquer sur les boutons, la caméra ne tourne plus
+int ScriptEngine::api_setCursorVisible(lua_State* L) {
+    ScriptEngine* self = selfFromUpvalue(L);
+    if (self->cursorFn) self->cursorFn(lua_toboolean(L, 1) != 0);
+    return 0;
+}
+
+// quit() : fin du jeu. Dans l'éditeur, comme stop, à la fin de l'image (jamais au milieu des scripts)
+int ScriptEngine::api_quit(lua_State* L) {
+    ScriptEngine* self = selfFromUpvalue(L);
+    if (self->stopRequest) *self->stopRequest = true;
     return 0;
 }
 

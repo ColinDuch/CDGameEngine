@@ -299,6 +299,8 @@ private:
     void stopPlay();
     void updateGameplay(float deltaTime);
     void drawHud();     // les textes des scripts, par dessus le jeu
+    float timeScale = 1.0f;     // Engine.setTimeScale : 0 = pause
+    bool stopRequested = false;   // Engine.quit : Stop à la fin de l'image
 
     // images de HUD : chargées à la première demande, libérées au Stop
     struct HudImage {

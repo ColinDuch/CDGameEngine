@@ -1011,6 +1011,8 @@ void Application::startPlay() {
 
     isPlaying = true;
     showEditorInPlay = false;   // chaque Play commence en vue jeu
+    timeScale = 1.0f;
+    stopRequested = false;
     physics.beginPlay();
 
     // la caméra de l'éditeur est mise de coté ; la caméra de jeu part dans la même direction
@@ -1087,6 +1089,16 @@ void Application::stopPlay() {
 
 void Application::updateGameplay(float deltaTime) {
     if (scripts && scripts->hasScript()) {
+        // la souris pour les boutons du HUD : seulement libre, et pas sur un panneau de l'éditeur
+        const ImGuiIO& io = ImGui::GetIO();
+        const ImGuiViewport* vp = ImGui::GetMainViewport();
+        if (!window->isCursorLocked() && !io.WantCaptureMouse && vp->WorkSize.x > 0.0f && vp->WorkSize.y > 0.0f) {
+            scripts->setHudMouse((io.MousePos.x - vp->WorkPos.x) * 1920.0f / vp->WorkSize.x, 
+                                 (io.MousePos.y - vp->WorkPos.y) * 1080.0f / vp->WorkSize.y,
+                                 io.MouseDown[0], ImGui::IsMouseClicked(ImGuiMouseButton_Left));
+        } else {
+            scripts->setHudMouse(-1.0f, -1.0f, false, false);
+        }
         std::string err;
         scripts->callUpdate(deltaTime, err);
         if (!err.empty()) scriptStatus = err;
