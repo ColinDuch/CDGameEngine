@@ -298,6 +298,8 @@ private:
     void startPlay();
     void stopPlay();
     void updateGameplay(float deltaTime);
+    void readHudNav(int& move, bool& accept);   // flèches / croix / stick, Entrée / A
+    bool navUpWas = false, navDownWas = false, navAcceptWas = false;
     void drawHud();     // les textes des scripts, par dessus le jeu
     float timeScale = 1.0f;     // Engine.setTimeScale : 0 = pause
     bool stopRequested = false;   // Engine.quit : Stop à la fin de l'image

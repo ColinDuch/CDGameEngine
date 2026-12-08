@@ -42,6 +42,9 @@ public:
         hudMouseX = x; hudMouseY = y;   hudMouseDown = down; hudMouseClicked = clicked;
     }
 
+    // navigation des boutons au clavier et à la manette : -1 monter, 1 descendre, accept = valider
+    void setHudNav(int move, bool accept) { navMove = move; navAccept = accept; }
+
     // fait apparaitre un prefab en jeu : rend l'index du nouvel objet, -1 si échec
     using SpawnFn = std::function<int(const std::string& prefab, const glm::vec3& position)>;
     void setSpawner(SpawnFn fn) { spawner = std::move(fn); }
@@ -150,6 +153,10 @@ private:
     float hudMouseX = -1.0f, hudMouseY = -1.0f;     // -1 : souris capturée, pas sur le HUD
     bool hudMouseDown = false;
     bool hudMouseClicked = false;
+    int navMove = 0;            // donné avant update(), appliqué au début de callUpdate
+    bool navAccept = false;
+    int navFocus = -1;          // bouton choisi au clavier ou à la manette, -1 : aucun
+    int buttonCount = 0;        // boutons dessinés à cette image, dans l'ordre des appels
     std::string logText;
     std::vector<HudItem> hudItems;
 };

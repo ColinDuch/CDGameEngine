@@ -1087,6 +1087,28 @@ void Application::stopPlay() {
 
 }
 
+// navigation des menus du HUD, touches fixes comme dans la plupart des jeux :
+// flèches haut / bas, croix et stick gauche pour choisir ; Entrée et A (croix sur Playstation) pour valider.
+// un appui = un pas : on ne compte que l'image ou la touche s'enfonce
+void Application::readHudNav(int& move, bool& accept) {
+    GLFWwindow* w = window->getHandle();
+    bool up = glfwGetKey(w, GLFW_KEY_UP) == GLFW_PRESS;
+    bool down = glfwGetKey(w, GLFW_KEY_DOWN) == GLFW_PRESS;
+    bool ok = glfwGetKey(w, GLFW_KEY_ENTER) == GLFW_PRESS || glfwGetKey(w, GLFW_KEY_KP_ENTER) == GLFW_PRESS;
+
+    if (const GLFWgamepadstate* pad = input.gamepadState()) {
+        up = up || pad->buttons[GLFW_GAMEPAD_BUTTON_DPAD_UP] == GLFW_PRESS || pad->axes[GLFW_GAMEPAD_AXIS_LEFT_Y] < -0.5f;
+        down = down || pad->buttons[GLFW_GAMEPAD_BUTTON_DPAD_DOWN] == GLFW_PRESS || pad->axes[GLFW_GAMEPAD_AXIS_LEFT_Y] > 0.5f;
+        ok = ok || pad->buttons[GLFW_GAMEPAD_BUTTON_A] == GLFW_PRESS;
+    }
+
+    move = (up && !navUpWas) ? -1 : ((down && !navDownWas) ? 1 : 0);
+    accept = ok && !navAcceptWas;
+    navUpWas = up;
+    navDownWas = down;
+    navAcceptWas = ok;
+}
+
 void Application::updateGameplay(float deltaTime) {
     if (scripts && scripts->hasScript()) {
         // la souris pour les boutons du HUD : seulement libre, et pas sur un panneau de l'éditeur
@@ -1099,6 +1121,10 @@ void Application::updateGameplay(float deltaTime) {
         } else {
             scripts->setHudMouse(-1.0f, -1.0f, false, false);
         }
+        int navMove = 0;
+        bool navAccept = false;
+        readHudNav(navMove, navAccept);
+        scripts->setHudNav(navMove, navAccept);
         std::string err;
         scripts->callUpdate(deltaTime, err);
         if (!err.empty()) scriptStatus = err;

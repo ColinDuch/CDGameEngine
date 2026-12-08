@@ -606,9 +606,13 @@ int ScriptEngine::api_hudButton(lua_State* L) {
     const char* label = luaL_checkstring(L, 5);
     const float size = static_cast<float>(luaL_optnumber(L, 6, h * 0.5f));
 
-    const bool hover = self->hudMouseX >= x && self->hudMouseX <= x + w
-                    && self->hudMouseY >= y && self->hudMouseY <= y + h;
-    const bool pressed = hover && self->hudMouseDown;
+    const bool mouseOver = self->hudMouseX >= x && self->hudMouseX <= x + w
+                         && self->hudMouseY >= y && self->hudMouseY <= y + h;
+    const int me = self->buttonCount++;
+    if (mouseOver) self->navFocus = me;     // la souris et la manette partagent le même choix
+    const bool hover = mouseOver || me == self->navFocus;
+    const bool pressed = mouseOver && self->hudMouseDown;
+    const bool clicked = (mouseOver && self->hudMouseClicked) || (me == self->navFocus && self->navAccept);
 
     if (hover) {        // liseré clair autour du bouton survolé
         HudItem border;
@@ -636,7 +640,7 @@ int ScriptEngine::api_hudButton(lua_State* L) {
     text.text = label;
     self->hudItems.push_back(text);
 
-    lua_pushboolean(L, (hover && self->hudMouseClicked) ? 1 : 0);
+    lua_pushboolean(L, clicked ? 1 : 0);
     lua_pushboolean(L, hover ? 1 : 0);
     return 2;
 }
@@ -790,6 +794,13 @@ void  ScriptEngine::addObjectScript(int objectIndex, std::string& outError) {
 
 void ScriptEngine::callUpdate(float dt, std::string& outError) {
     hudItems.clear();       // chaque image, les scripts redessinent leur HUD
+    // les boutons de l'image précedente : la flèche passe au suivant, en boucle
+    if (buttonCount == 0) navFocus = -1;    // plus de menu : on oublie le choix
+    else if (navFocus >= buttonCount) navFocus = buttonCount -1;
+    if (navMove != 0 && buttonCount > 0) {
+        navFocus = (navFocus < 0) ? 0 : (navFocus + navMove + buttonCount) % buttonCount;
+    }
+    buttonCount = 0;
     for (auto& in : instances) {
         if (!in.ok || !instanceActive(in)) continue;
         lua_getglobal(in.L, "update");
