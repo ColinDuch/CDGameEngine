@@ -17,9 +17,20 @@
 
 struct AudioSystem::Impl {
     ma_engine engine{};
+    ma_sound_group musicGroup{};
+    ma_sound_group effectsGroup{};
     bool ready = false;
+
+    // des listes : un ma_sound ne doit jamais changer d'adresse
     std::list<ma_sound> voices;     // une liste : un ma_sound ne doit jamais changer
+    std::list<ma_sound> musics;     // la musique courante (la dernière) et celles qui s'effacent
+    ma_sound* music = nullptr;      // la musique cournate, nullptr si aucune 
+    std::string musicPath;
 };
+
+namespace {
+    ma_uint64 toMs(float seconds) { return static_cast<ma_uint64>(std::max(0.0f, seconds) * 1000.0f); }
+}
 
 AudioSystem::AudioSystem() : impl(std::make_unique<Impl>()) {
     if (ma_engine_init(nullptr, &impl->engine) != MA_SUCCESS) {
@@ -27,12 +38,16 @@ AudioSystem::AudioSystem() : impl(std::make_unique<Impl>()) {
         std::cerr << "[audio] " << error << std::endl;
         return;
     }
+    ma_sound_group_init(&impl->engine, 0, nullptr, &impl->musicGroup);
+    ma_sound_group_init(&impl->engine, 0, nullptr, &impl->effectsGroup);
     impl->ready = true;
 }
 
 AudioSystem::~AudioSystem() {
     if (!impl->ready) return;
     stopAll();
+    ma_sound_group_uninit(&impl->effectsGroup);     // les sons d'abord, puis les groupes, puis le moteur
+    ma_sound_group_uninit(&impl->musicGroup);
     ma_engine_uninit(&impl->engine);
 }
 
@@ -44,7 +59,8 @@ bool AudioSystem::playSound(const std::string& path, float volume, float pitch) 
     impl->voices.emplace_back();
     ma_sound& s = impl->voices.back();
     // DECODE : le fichier est décodé une fois en mémoire et partagé par tous ceux qui le jouent
-    if  (ma_sound_init_from_file(&impl->engine, path.c_str(), MA_SOUND_FLAG_DECODE, nullptr, nullptr, &s) != MA_SUCCESS) {
+    if  (ma_sound_init_from_file(&impl->engine, path.c_str(), MA_SOUND_FLAG_DECODE, 
+                                 &impl->effectsGroup, nullptr, &s) != MA_SUCCESS) {
         impl->voices.pop_back();
         return false;
     }
@@ -55,9 +71,71 @@ bool AudioSystem::playSound(const std::string& path, float volume, float pitch) 
     return true;
 }
 
+bool AudioSystem::playMusic(const std::string& path, float volume, float fadeSeconds) {
+    if (!impl->ready) return true;
+
+    // déjà en cours : on ajoute seulement le volume (un script peut l'appeler à chaque image)
+    if (impl->music && impl->musicPath == path) {
+        ma_sound_set_volume(impl->music, std::max(0.0f, volume));
+        return true;
+    }
+
+    impl->musics.emplace_back();
+    ma_sound& m = impl->musics.back();
+    // STREAM : lue petit à petit pendant qu'elle joue, une musique de 5 min ne prend pas 50 Mo
+    if (ma_sound_init_from_file(&impl->engine, path.c_str(), MA_SOUND_FLAG_STREAM,
+                                &impl->musicGroup, nullptr, &m) != MA_SUCCESS) {
+        impl->musics.pop_back();
+        return false;
+    }
+
+    stopMusic(fadeSeconds);     // l'ancienne s'efface pendant que la nouvelle monte
+
+    ma_sound_set_looping(&m, MA_TRUE);
+    ma_sound_set_volume(&m, std::max(0.0f, volume));
+    ma_sound_set_spatialization_enabled(&m, MA_FALSE);
+    ma_sound_set_fade_in_milliseconds(&m, 0.0f, 1.0f, toMs(fadeSeconds));
+    ma_sound_start(&m);
+    impl->music = &m;
+    impl->musicPath = path;
+    return true;
+}
+
+void AudioSystem::stopMusic(float fadeSeconds) {
+    if (!impl->ready || !impl->music) return;
+    // elle reste dans la liste le temps de s'effacer : update() la libérera une fois arrétée
+    ma_sound_stop_with_fade_in_milliseconds(impl->music, toMs(fadeSeconds));
+    impl->music = nullptr;
+    impl->musicPath.clear();
+}
+
+void AudioSystem::setVolume(Group g, float volume) {
+    if (!impl->ready) return;
+    volume = std::clamp(volume, 0.0f, 1.0f);
+    switch (g) {
+        case Group::Master:  ma_engine_set_volume(&impl->engine, volume); break;
+        case Group::Music:   ma_sound_group_set_volume(&impl->musicGroup, volume); break;
+        case Group::Effects: ma_sound_group_set_volume(&impl->effectsGroup, volume); break;
+    }
+}
+
+float AudioSystem::getVolume(Group g) const {
+    if (!impl->ready) return 1.0f;
+    switch (g) {
+        case Group::Master:  return ma_engine_get_volume(&impl->engine);
+        case Group::Music:   return ma_sound_group_get_volume(&impl->musicGroup);
+        case Group::Effects: return ma_sound_group_get_volume(&impl->effectsGroup);
+    }
+    return 1.0f;
+}
+
 void AudioSystem::stopAll() {
     for (auto& s : impl->voices) ma_sound_uninit(&s);
     impl->voices.clear();
+    for (auto& m : impl->musics) ma_sound_uninit(&m);
+    impl->musics.clear();
+    impl->music = nullptr;
+    impl->musicPath.clear();
 }
 
 void AudioSystem::update() {
@@ -65,6 +143,15 @@ void AudioSystem::update() {
         if (ma_sound_at_end(&*it)) {
             ma_sound_uninit(&*it);
             it = impl->voices.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    // les musiques remplacées, une fois leur fondu termnié
+    for (auto it = impl->musics.begin(); it != impl->musics.end(); ) {
+        if (&*it != impl->music && !ma_sound_is_playing(&*it)) {
+            ma_sound_uninit(&*it);
+            it = impl->musics.erase(it);
         } else {
             ++it;
         }

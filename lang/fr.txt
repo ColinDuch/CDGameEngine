@@ -522,3 +522,5 @@ Submit and present=Envoi et affichage
 Objects: %d   drawn: %d   culled: %d=Objets : %d   dessinés : %d   écartés : %d
 
 playSound: cannot read '%s'=playSound : impossible de lire « %s »
+
+playMusic: cannot read '%s'=playMusic : impossible de lire « %s »

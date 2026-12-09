@@ -146,6 +146,10 @@ void ScriptEngine::registerApi(lua_State* L) {
     reg("setCursorVisible", &ScriptEngine::api_setCursorVisible);
     reg("quit", &ScriptEngine::api_quit);
     reg("playSound", &ScriptEngine::api_playSound);
+    reg("playMusic", &ScriptEngine::api_playMusic);
+    reg("stopMusic", &ScriptEngine::api_stopMusic);
+    reg("setVolume", &ScriptEngine::api_setVolume);
+    reg("getVolume", &ScriptEngine::api_getVolume);
 
     lua_setglobal(L, "Engine");
 }
@@ -701,6 +705,57 @@ int ScriptEngine::api_playSound(lua_State* L) {
         self->logText += Lang::fmt("playSound: cannot read '%s'", rel.c_str()) + "\n";
     }
     return 0;
+}
+
+// playMusic("assets/musiques/theme.wav", volume, fondu) : en boucle, fondu en secondes (1 si absent).
+// La musique précédente s'efface pendant que la nouvelle monte ; redemander la même  ne la relance pas
+int ScriptEngine::api_playMusic(lua_State* L) {
+    ScriptEngine* self = selfFromUpvalue(L);
+    const std::string rel = luaL_checkstring(L, 1);
+    const float volume = static_cast<float>(luaL_optnumber(L, 2, 1.0));
+    const float fade = static_cast<float>(luaL_optnumber(L, 3, 1.0));
+    if (!self->audio) return 0;
+
+    const std::string path = (std::filesystem::path(self->projectRoot) / rel).string();
+    if (!self->audio->playMusic(path, volume, fade) && self->reportedSounds.insert(rel).second) {
+        self->logText += Lang::fmt("playMusic: cannot read '%S'", rel.c_str()) + "\n"; 
+    }
+    return 0;
+}
+
+// stopMusic(fondu) : la musique s'efface en "fondu" secondes (1 si absent, 0 : coupure nette)
+int ScriptEngine::api_stopMusic(lua_State* L) {
+    ScriptEngine* self = selfFromUpvalue(L);
+    if (self->audio) self->audio->stopMusic(static_cast<float>(luaL_optnumber(L, 1, 1.0)));
+    return 0;
+}
+
+namespace {
+    // "master", "music" ou encore "effects" : erreur lua claire sinon
+    AudioSystem::Group volumeGroup(lua_State* L, int arg) {
+        const std::string g = luaL_checkstring(L, arg);
+        if (g == "master")  return AudioSystem::Group::Master;
+        if (g == "music")   return AudioSystem::Group::Music;
+        if (g == "effects") return AudioSystem::Group::Effects;
+        luaL_error(L, "volume : '%s' inconnu (master, music ou effects)", g.c_str());
+        return AudioSystem::Group::Master;
+    }
+}
+
+// setVolume("music", 0.5) : de 0 à 1. Les volumes se multiplient : master agit sur tout
+int ScriptEngine::api_setVolume(lua_State* L) {
+    ScriptEngine* self = selfFromUpvalue(L);
+    const AudioSystem::Group g = volumeGroup(L, 1);
+    const float v = static_cast<float>(luaL_checknumber(L, 2));
+    if (self->audio) self->audio->setVolume(g, v);
+    return 0;
+}
+
+int ScriptEngine::api_getVolume(lua_State* L) {
+    ScriptEngine* self = selfFromUpvalue(L);
+    const AudioSystem::Group g = volumeGroup(L, 1);
+    lua_pushnumber(L, self->audio ? self->audio->getVolume(g) : 1.0f);
+    return 1;
 }
 
 /*

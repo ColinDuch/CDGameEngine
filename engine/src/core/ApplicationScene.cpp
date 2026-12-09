@@ -1057,6 +1057,9 @@ void Application::stopPlay() {
     physics.endPlay();
     clearHudImages();
     audio->stopAll();
+    for (auto g : {AudioSystem::Group::Master, AudioSystem::Group::Music, AudioSystem::Group::Effects }) {
+        audio->setVolume(g, 1.0f);      // les réglages du jeu ne sont plus pris en compte au Stop
+    }
 
     gameCamera = gameCameraBeforPlay;   // réglage d'avant le play
     camera->setState(editorCamPos, editorCamYaw, editorCamPitch);   // la caméra de l'éditeur revient 

@@ -139,6 +139,10 @@ private:
     static int api_setCursorVisible(lua_State* L);
     static int api_quit(lua_State* L);
     static int api_playSound(lua_State* L);
+    static int api_playMusic(lua_State* L);
+    static int api_stopMusic(lua_State* L);
+    static int api_setVolume(lua_State* L);
+    static int api_getVolume(lua_State* L);
 
     std::vector<Instance> instances;
     std::vector<Instance> pending;      // ouverts pendant une boucle : rejoigennt instance à la fin
