@@ -68,6 +68,16 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(JoltPhysics)
 
+
+# --- miniaudio : le son, en un seul en-tete (domaine public ou MIT-0) ---
+FetchContent_Declare(
+    miniaudio
+    GIT_REPOSITORY https://github.com/mackron/miniaudio.git
+    GIT_TAG 0.11.21
+    GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(miniaudio)   # pas de CMakeLists chez lui : on prend juste les fichiers
+
 set(IMGUI_DIR ${CMAKE_SOURCE_DIR}/engine/third_party/imgui)
 set(IMGUIZMO_DIR ${CMAKE_SOURCE_DIR}/engine/third_party/ImGuizmo/src)
 set(IMGUIFILEDIALOG_DIR ${CMAKE_SOURCE_DIR}/engine/third_party/ImGuiFileDialog)

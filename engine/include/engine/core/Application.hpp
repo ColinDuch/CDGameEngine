@@ -7,6 +7,8 @@
 #include <engine/core/GameCamera.hpp>
 #include <engine/core/FrameProfiler.hpp>
 
+#include <engine/audio/AudioSystem.hpp>
+
 #include <engine/physics/PhysicsWorld.hpp>
 
 #include <engine/renderer/VulkanInstance.hpp>
@@ -318,6 +320,7 @@ private:
     void clearHudImages();
 
     std::unique_ptr<ScriptEngine> scripts;
+    std::unique_ptr<AudioSystem> audio;     // effets sonores et musique 
 
     std::string scriptStatus;
 

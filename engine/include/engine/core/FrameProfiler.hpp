@@ -15,7 +15,7 @@ class FrameProfiler {
         static const char* name(int s) {
             static const char* names[Count] = {
                 "Input and camera", "Scripts", "Physics", "Animations",
-                "Waiting for GPU", "Interface", "Command recording", "Submit and present" };
+                "Waiting for the GPU", "Interface", "Command recording", "Submit and present" };
             return names[s];
         }
 

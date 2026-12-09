@@ -895,7 +895,6 @@ void Application::drawLightPanel() {
 }
 
 void Application::drawFpsCounter() {
-    if (!showFpsCounter) return;
     if (!showFpsCounter && !showProfiler) return;
 
     ImGuiIO& io = ImGui::GetIO();

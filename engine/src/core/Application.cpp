@@ -287,6 +287,8 @@ void Application::initScene() {
     scripts->setWindow(window->getHandle());
     scripts->setGameInput(&gameInput);
     scripts->setPhysics(&physics);
+    audio = std::make_unique<AudioSystem>();
+    scripts->setAudio(audio.get());
     scripts->setCamera(camera.get());
     scripts->setGameCamera(&gameCamera, &gameCamYaw);
     scripts->setPlayControl(&timeScale, &stopRequested, [this](bool visible) {
@@ -409,6 +411,7 @@ void Application::drawFrame() {
     const float gameDt = isPlaying ? deltaTime * timeScale : deltaTime;     // le temps du jeu, 0 en pause
     if (isPlaying) updateGameplay(gameDt);
     if (isPlaying && stopRequested) stopPlay();     // Engine.quit : après les scripts, jamais pendant
+    audio->update();        // libére les sons terminés 
 
     profiler.mark(FrameProfiler::Scripts);
 

@@ -5,12 +5,14 @@
 #include <vector>
 #include <glm/vec3.hpp>
 #include <functional>
+#include <set>
 
 struct lua_State;
 struct GLFWwindow;
 class SceneObject;
 class GameInput;
 class PhysicsWorld;
+class AudioSystem;
 class Camera;
 struct GameCamera;
 
@@ -28,6 +30,7 @@ public:
     void setWindow(GLFWwindow* w) { windowHandle = w; }
     void setGameInput(const GameInput* g) { gameInput = g; }
     void setPhysics(PhysicsWorld* p) { physics = p; }
+    void setAudio(AudioSystem* a) { audio = a; }
     void setCamera(const Camera* c) { camera = c; }
     void setGameCamera(GameCamera* g, float* yaw) { gameCamera = g; gameCamYaw = yaw; }
 
@@ -135,6 +138,7 @@ private:
     static int api_getTimeScale(lua_State* L);
     static int api_setCursorVisible(lua_State* L);
     static int api_quit(lua_State* L);
+    static int api_playSound(lua_State* L);
 
     std::vector<Instance> instances;
     std::vector<Instance> pending;      // ouverts pendant une boucle : rejoigennt instance à la fin
@@ -143,6 +147,8 @@ private:
     GLFWwindow* windowHandle = nullptr;
     const GameInput* gameInput = nullptr;
     PhysicsWorld* physics = nullptr;
+    AudioSystem* audio = nullptr;
+    std::set<std::string> reportedSounds;   // sons introuvables déjà signalés : une ligne, pas une par image
     const Camera* camera = nullptr;
     GameCamera* gameCamera = nullptr;
     float* gameCamYaw = nullptr;

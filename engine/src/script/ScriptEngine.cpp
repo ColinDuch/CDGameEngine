@@ -3,6 +3,8 @@
 
 #include <engine/script/ScriptEngine.hpp>
 
+#include <engine/audio/AudioSystem.hpp>
+
 #include <engine/core/Localization.hpp>
 #include <engine/core/GameInput.hpp>
 #include <engine/core/GameCamera.hpp>
@@ -84,6 +86,7 @@ void ScriptEngine::unload() {
     }
     pending.clear();
     hudItems.clear();
+    reportedSounds.clear();
 }
 
 /*
@@ -142,6 +145,7 @@ void ScriptEngine::registerApi(lua_State* L) {
     reg("getTimeScale", &ScriptEngine::api_getTimeScale);
     reg("setCursorVisible", &ScriptEngine::api_setCursorVisible);
     reg("quit", &ScriptEngine::api_quit);
+    reg("playSound", &ScriptEngine::api_playSound);
 
     lua_setglobal(L, "Engine");
 }
@@ -628,7 +632,7 @@ int ScriptEngine::api_hudButton(lua_State* L) {
     bg.x = x; bg.y = y; bg.w = w; bg.h = h;
     bg.rounding = h * 0.2f;
     const float shade = pressed ? 0.06f : (hover ? 0.28f : 0.12f);      // enfoncé, survolé, au repos
-    bg.r = shade; bg.b = shade * 1.15f; bg.a = 0.85f;
+    bg.r = shade; bg.g = shade; bg.b = shade * 1.15f; bg.a = 0.85f;
     self->hudItems.push_back(bg);
 
     HudItem text;
@@ -675,6 +679,27 @@ int ScriptEngine::api_setCursorVisible(lua_State* L) {
 int ScriptEngine::api_quit(lua_State* L) {
     ScriptEngine* self = selfFromUpvalue(L);
     if (self->stopRequest) *self->stopRequest = true;
+    return 0;
+}
+
+/*
+--------------------------------------------------------------------------
+Son
+--------------------------------------------------------------------------
+*/
+// playSound("assets/sons/saut.wav", volume, hauteur) : chemin relatif au projet. WAV, MP3, FLAC ou encore OGG
+// volume 1 et hauteur 1 si absensts ; une hauteur de 1.2 joue plus aigu (et plus vite)
+int ScriptEngine::api_playSound(lua_State* L) {
+    ScriptEngine* self = selfFromUpvalue(L);
+    const std::string rel = luaL_checkstring(L, 1);
+    const float volume = static_cast<float>(luaL_optnumber(L, 2, 1.0));
+    const float pitch = static_cast<float>(luaL_optnumber(L, 3, 1.0));
+    if (!self->audio) return 0;
+
+    const std::string path = (std::filesystem::path(self->projectRoot) / rel).string();
+    if (!self->audio->playSound(path, volume, pitch) && self->reportedSounds.insert(rel).second) {
+        self->logText += Lang::fmt("playSound: cannot read '%s'", rel.c_str()) + "\n";
+    }
     return 0;
 }
 

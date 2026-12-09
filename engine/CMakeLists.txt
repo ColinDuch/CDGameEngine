@@ -10,6 +10,8 @@ add_library(engine STATIC
     src/core/GameInput.cpp
     src/core/ApplicationGameInput.cpp
 
+    src/audio/AudioSystem.cpp
+
     src/ui/ImGuiLayer.cpp
 
     src/script/ScriptEngine.cpp
@@ -72,6 +74,10 @@ target_include_directories(engine PUBLIC ${LUA_INCLUDE_DIR})
 target_link_libraries(engine PUBLIC ${LUA_LIBRARIES})
 target_link_libraries(engine PRIVATE Jolt)    # seul le moteur voit Jolt, pas le jeu
 
+# miniaudio : seul AudioSystem.cpp l'inclut. dl : il charge le pilote son (PipeWire, PulseAudio, ALSA) a l'execution
+target_include_directories(engine PRIVATE ${miniaudio_SOURCE_DIR})
+target_link_libraries(engine PRIVATE ${CMAKE_DL_LIBS})
+
 target_compile_features(engine PUBLIC cxx_std_20)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
@@ -83,4 +89,6 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
         -Wparentheses              # priorites douteuses, ternaires suspectes
         -Wmisleading-indentation   # un if sans accolades qui ment sur sa portee
     )
+    # miniaudio est du code externe : on ne veut pas ses avertissements
+    set_source_files_properties(src/audio/AudioSystem.cpp PROPERTIES COMPILE_OPTIONS "-w")
 endif()
