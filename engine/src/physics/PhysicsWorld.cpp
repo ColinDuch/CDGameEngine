@@ -74,6 +74,9 @@ namespace {
 
     constexpr float FIXED_STEP = 1.0f / 60.0f;  // la physique avance par pas fixes
     constexpr uint32_t TERRAIN_ID = 0xFFFFFFFF;     // cle du terrain : aucun objet n a cet id
+    constexpr uint32_t MAX_BODIES = 65536;
+    constexpr uint32_t MAX_BODY_PAIRS = 131072;
+    constexpr uint32_t MAX_CONTACTS = 32768;
 
     // glm <-> Jolt : memes conventions, seul l ordre du quaternion differe
     JPH::Vec3 toJolt(const glm::vec3& v) { return JPH::Vec3(v.x, v.y, v.z); }
@@ -81,7 +84,8 @@ namespace {
 }
 
 struct PhysicsWorld::Impl {
-    JPH::TempAllocatorImpl tempAllocator{ 10 * 1024 * 1024 };   //10 Mo de memoire de travail
+    // 32 Mo de memoire de travail par pas ; si une scene enorme en demande plus, malloc prend le relais au lieu de planter
+    JPH::TempAllocatorImplWithMallocFallback tempAllocator{ 32 * 1024 * 1024 };
     JPH::JobSystemThreadPool jobs{
         JPH::cMaxPhysicsJobs, JPH::cMaxPhysicsBarriers,
         static_cast<int>(std::max(1u, std::thread::hardware_concurrency()) - 1)
@@ -105,9 +109,12 @@ struct PhysicsWorld::Impl {
         float jump = 0.0f;      // saut demande, applique au prochain pas
     };
     std::unordered_map<uint32_t, Character> characters;
+    bool reportedFull = false;      // "trop de corps" : une ligne par Play, pas une par objet
 
     Impl() {
-        system.Init(10240, 0, 65536, 10240, broadPhaseLayers, objectVsBroadPhase, objectVsObject);
+        // corps, paires proches, contacts. Au-dela, Jolt ignore les contacts en trop : les objets traversent le sol.
+        // Une contrainte de contact pese 480 octets : 32768 contacts = 15 Mo de memoire de travail par pas
+        system.Init(MAX_BODIES, 0, MAX_BODY_PAIRS, MAX_CONTACTS, broadPhaseLayers, objectVsBroadPhase, objectVsObject);
         system.SetGravity(JPH::Vec3(0.0f, 0.0f, -9.81f));       // monde en Z-up
     }
 };
@@ -138,6 +145,7 @@ void PhysicsWorld::beginPlay() {
     impl->accumulator = 0.0f;
     impl->steps = 0;
     impl->simulated = 0.0f;
+    impl->reportedFull = false;
 }
 
 void PhysicsWorld::endPlay() {
@@ -200,7 +208,8 @@ void PhysicsWorld::addBody(uint32_t objectId, Shape shape, const glm::vec3& posi
     const JPH::BodyID id = bodiesApi.CreateAndAddBody(settings, dynamic ? JPH::EActivation::Activate : JPH::EActivation::DontActivate);
 
     if (id.IsInvalid()) {
-        std::cerr << "[physics] trop de corps" << std::endl;
+        if (!impl->reportedFull) std::cerr << "[physics] trop de corps (" << MAX_BODIES << " au plus)" << std::endl;
+        impl->reportedFull = true;
         return;
     }
     impl->bodies[objectId] = id;
