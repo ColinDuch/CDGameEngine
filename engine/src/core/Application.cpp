@@ -399,18 +399,32 @@ void Application::regenerateGrid() {
 }
 void Application::drawFrame() {
     float deltaTime = calculateDeltaTime();
+
+    profiler.begin();
+    
     updateCamera(deltaTime);
+
+    profiler.mark(FrameProfiler::Input);
+
     const float gameDt = isPlaying ? deltaTime * timeScale : deltaTime;     // le temps du jeu, 0 en pause
     if (isPlaying) updateGameplay(gameDt);
     if (isPlaying && stopRequested) stopPlay();     // Engine.quit : après les scripts, jamais pendant
+
+    profiler.mark(FrameProfiler::Scripts);
+
     if (isPlaying) {
         physics.step(gameDt);       // après les scripts, avant les animations
         // les objets suivent leurs corps physique
         for (auto& o : sceneObjects) physics.getTransform(o->id, o->position, o->orientation);
         updateGameCamera(deltaTime); // après la physique : elle suit la position finale
     }
+
+    profiler.mark(FrameProfiler::Physics);
+    
     updateAnimations(gameDt);
     updateUniformBuffer();
+
+    profiler.mark(FrameProfiler::Animations);
 
     VkDevice device = vulkanDevice->getHandle();
     VkFence fence = syncObjects->getInFlightFence();
@@ -430,6 +444,8 @@ void Application::drawFrame() {
 
     vkResetFences(device, 1, &fence);
 
+    profiler.mark(FrameProfiler::GpuWait);
+
     buildUI();
 
     bool preview = (editorMode == EditorMode::Material);
@@ -448,9 +464,13 @@ void Application::drawFrame() {
     }
     commandBuffer->setPreviewTransparent(previewTransp);
 
+    profiler.mark(FrameProfiler::Interface);
+
     commandBuffer->recordFrame(imageIndex, [this](VkCommandBuffer cmd) {
         imguiLayer->render(cmd);
     });
+
+    profiler.mark(FrameProfiler::Recording);
 
     VkSemaphore waitSemaphores[] = { syncObjects->getImageAvailableSemaphore() };
     VkPipelineStageFlags waitStages[] = { VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT };
@@ -483,6 +503,9 @@ void Application::drawFrame() {
     presentInfo.pImageIndices = &imageIndex;
 
     result = vkQueuePresentKHR(vulkanDevice->getPresentQueue(), &presentInfo);
+
+    profiler.mark(FrameProfiler::Submit);
+    profiler.endFrame();
 
     if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR || window->wasResized()) {
         window->resetResizedFlag();

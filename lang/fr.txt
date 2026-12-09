@@ -512,3 +512,11 @@ Replaces the prefab with this object. Objects already placed do not change.=Remp
 Maximize on Play=Agrandir en Play
 In Play, hides the editor panels, the grid and the collisions: only the game and its HUD remain.=En Play, cache les panneaux de l'éditeur, la grille et les collisions : il ne reste que le jeu et son HUD.
 Show editor=Afficher l'éditeur
+
+Profiler=Profileur
+Input and camera=Entrées et caméra
+Waiting for the GPU=Attente du GPU
+Interface=Interface
+Command recording=Enregistrement des commandes
+Submit and present=Envoi et affichage
+Objects: %d   drawn: %d   culled: %d=Objets : %d   dessinés : %d   écartés : %d

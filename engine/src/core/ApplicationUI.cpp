@@ -66,6 +66,7 @@ void Application::drawMenuBar() {
                 ImGui::MenuItem(Lang::tr("Sun gizmo"), nullptr, &showSunGizmo);
                 ImGui::MenuItem(Lang::tr("Camera"), nullptr, &showCameraPanel);
                 ImGui::MenuItem(Lang::tr("FPS counter"), nullptr, &showFpsCounter);
+                ImGui::MenuItem(Lang::tr("Profiler"), nullptr, &showProfiler);
                 ImGui::MenuItem(Lang::tr("World axes"), nullptr, &showAxisGizmo);
                 ImGui::MenuItem(Lang::tr("Script console"), nullptr, &showScriptConsole);
                 ImGui::MenuItem(Lang::tr("Animation"), nullptr, &showAnimationPanel);
@@ -846,6 +847,8 @@ void Application::buildUI() {
 
     commandBuffer->setDrawOrder(opaqueOrder, transparentOrder);
 
+    drawnCount = static_cast<int>(opaqueOrder.size() + transparentOrder.size());
+
     commandBuffer->setSkinned(skinnedPipeline->getHandle(), skinnedPipeline->getLayout());
     
     // Le ciel est a l'infini : on retire la TRANSLATION de la vue avant d'inverser.
@@ -893,6 +896,7 @@ void Application::drawLightPanel() {
 
 void Application::drawFpsCounter() {
     if (!showFpsCounter) return;
+    if (!showFpsCounter && !showProfiler) return;
 
     ImGuiIO& io = ImGui::GetIO();
 
@@ -915,6 +919,21 @@ void Application::drawFpsCounter() {
     if (ImGui::Begin("FPS Overlay", nullptr, flags)) {
         ImGui::Text(Lang::tr("%.1f FPS"), io.Framerate);
         ImGui::Text(Lang::tr("%.2f ms/frame"), 1000.0f / io.Framerate);
+
+        // détail par étape : ce qui coute vraiment, en millisecondes (les FPS trompent)
+        if (showProfiler) {
+            ImGui::Separator();
+            const double total = std::max(profiler.total(), 0.001);
+            for (int s = 0; s < FrameProfiler::Count; ++s) {
+                const double ms = profiler.average(s);
+                const double share = ms / total;
+                const ImVec4 color = share > 0.3 ? ImVec4(1.0f, 0.55f, 0.3f, 1.0f) : ImVec4(0.85f, 0.85f, 0.85f, 1.0f);
+                ImGui::TextColored(color, "%6.2f ms %3.0f%%  %s", ms, 100.0 * share, Lang::tr(FrameProfiler::name(s)));
+            }
+            ImGui::Separator();
+            ImGui::Text(Lang::tr("Objects: %d   drawn: %d   culled: %d"),
+                        static_cast<int>(sceneObjects.size()), drawnCount, culledCount);
+        }
     }
     ImGui::End();
 }

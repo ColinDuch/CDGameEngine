@@ -5,6 +5,7 @@
 #include <engine/core/InputMap.hpp>
 #include <engine/core/GameInput.hpp>
 #include <engine/core/GameCamera.hpp>
+#include <engine/core/FrameProfiler.hpp>
 
 #include <engine/physics/PhysicsWorld.hpp>
 
@@ -245,6 +246,9 @@ private:
     std::string sceneMessage;
     bool requestOpenConfirm = false;
     bool showFpsCounter = true;
+    bool showProfiler = false;  // détail des étapes sous le compteur FPS
+    FrameProfiler profiler;
+    int drawnCount = 0;         // objets envoyés au dessin à cette image
     bool showScriptConsole = true;
 
     glm::vec3 lightDirection{-0.5f, -1.0f, -0.3f};
