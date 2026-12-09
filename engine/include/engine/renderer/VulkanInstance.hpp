@@ -3,6 +3,7 @@
 #define GLFW_INCLUDE_VULKAN
 #include <GLFW/glfw3.h>
 #include <vector>
+#include <cstdlib>
 
 class VulkanInstance {
 public:
@@ -27,7 +28,8 @@ private:
     VkDebugUtilsMessengerEXT debugMessenger;
 
 #ifdef NDEBUG
-    bool enableValidationLayers = false;
+    // build optimise : validation seulement sur demande (CDGE_VALIDATION=1 ./run.sh), elle ralentit chaque commande
+    bool enableValidationLayers = std::getenv("CDGE_VALIDATION") != nullptr;
 #else
     bool enableValidationLayers = true;
 #endif
