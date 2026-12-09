@@ -5,10 +5,10 @@
 #include <unordered_map>
 
 namespace {
-    // weak_ptr : la table n'empeche jamais la liberation.
+    // weak_ptr : la table n'empêche jamais la libération.
     std::unordered_map<std::string, std::weak_ptr<Texture>> entries;
 
-    // Cles reservees aux textures procedurales (un '#' ne peut pas etre un chemin).
+    // Clés réservées aux textures procédurales (un '#' ne peut pas être un chemin).
     const char* kChecker    = "#checker256";
     const char* kFlatNormal = "#flatnormal";
 }
@@ -18,7 +18,7 @@ std::shared_ptr<Texture> TextureCache::get(const VulkanContext& ctx,
     auto it = entries.find(filepath);
     if (it != entries.end()) {
         if (auto existing = it->second.lock()) return existing;
-        entries.erase(it);          // entree morte : on recharge
+        entries.erase(it);          // entrée morte : on recharge
     }
 
     auto tex = std::make_shared<Texture>(ctx, filepath);

@@ -34,7 +34,7 @@ public:
     void setCursorLocked(bool locked) {if (locked != cursorLocked) toggleCursorLock(); }
 
     double getScrollDelta();
-    double getScrollDeltaX();   // defilement horizontal (pave tactile a deux doigts)
+    double getScrollDeltaX();   // défilement horizontal (pavé tactile à deux doigts)
 
     void cancelClose() { glfwSetWindowShouldClose(window, GLFW_FALSE); exitRequested = false; }
 

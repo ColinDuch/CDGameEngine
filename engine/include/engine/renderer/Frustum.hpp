@@ -8,7 +8,7 @@
 struct Frustum {
     std::array<glm::vec4, 6> planes;
 
-    // vp = projection * view (la projection deja Vulkan-flippee du moteur).
+    // vp = projection * view (la projection déjà Vulkan-flippée du moteur).
     static Frustum fromMatrix(const glm::mat4& vp) {
         Frustum f;
         // Lignes de la matrice (glm est column-major : m[colonne][ligne]).
@@ -31,11 +31,11 @@ struct Frustum {
         return f;
     }
 
-    // Test d'une boite alignee sur les axes du MONDE.
-    // Rejette uniquement ce qui est franchement dehors (pas de faux negatif).
+    // Test d'une boîte alignée sur les axes du MONDE.
+    // Rejette uniquement ce qui est franchement dehors (pas de faux négatif).
     bool intersectsAABB(const glm::vec3& mn, const glm::vec3& mx) const {
         for (const auto& p : planes) {
-            // Sommet de la boite le plus "avance" dans la direction du plan.
+            // Sommet de la boîte le plus "avancé" dans la direction du plan.
             glm::vec3 farthestCorner(p.x >= 0.0f ? mx.x : mn.x,
                         p.y >= 0.0f ? mx.y : mn.y,
                         p.z >= 0.0f ? mx.z : mn.z);

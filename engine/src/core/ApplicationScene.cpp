@@ -54,8 +54,8 @@ void Application::saveAnimMachines() {
         }
     }
 
-    // machines supprimees ou renommees : on efface leur ancien fichier,
-    // sauf si une machine actuelle porte ce nom (suppression anulee par ctrl+z)
+    // machines supprimées ou renommées : on efface leur ancien fichier,
+    // sauf si une machine actuelle porte ce nom (suppression annulée par Ctrl+Z)
     for (const auto& f : pendingMachineDeletes) {
         bool used = false;
         for (const auto& sm : animMachines) {
@@ -70,7 +70,7 @@ void Application::saveAnimMachines() {
 void Application::loadAnimMachines() {
     namespace fs = std::filesystem;
     animMachines.clear();
-    pendingMachineDeletes.clear();  // un autre projet : rien a supprimer 
+    pendingMachineDeletes.clear();  // un autre projet : rien à supprimer 
 
     const fs::path dir = fs::path(currentProjectDir) / "assets" / "anims";
     std::error_code ec;
@@ -91,7 +91,7 @@ void Application::loadAnimMachines() {
         }
     }
 
-    // directory_iterator ne garantit aucun ordre : on trie pour un resultat stable
+    // directory_iterator ne garantit aucun ordre : on trie pour un résultat stable
     std::sort(animMachines.begin(), animMachines.end(), [](const auto& a, const auto& b) { return a->name < b->name; }); 
 }
 
@@ -138,7 +138,7 @@ void Application::updateAnimations(float dt) {
             }
             obj->animJustEnded = obj->animLoop ? (obj->animTime < obj->animLastTime) : (c.duration > 0.0f && obj->animTime >= c.duration - 1e-4f);
 
-            // --- notifies on declanche ceux franchis depuis l image precedente 
+            // --- notifications : on déclenche celles franchies depuis l'image précédente 
             if (isPlaying && obj->animPlaying && !c.notifies.empty()) {
                 float from = obj->animLastTime;
                 float to = obj->animTime;
@@ -304,8 +304,8 @@ void Application::saveScene() {
         for (size_t i = 0; i < availableMeshes.size(); ++i) {
             if (!availableMeshes[i]->getBuiltinName().empty()) continue ;
             const std::string src = availableMeshes[i]->getModelPath();
-            if (MeshCache::isCacheFile(src)) continue;   // deja cuit
-            if (availableMeshes[i]->isSkinned()) continue; // idem pas de cuisson
+            if (MeshCache::isCacheFile(src)) continue;   // déjà cuit
+            if (availableMeshes[i]->isSkinned()) continue; // idem : pas de cuisson
 
             bool used = false;
             for (const auto& o : sceneObjects) {
@@ -331,7 +331,7 @@ void Application::saveScene() {
                 sm.normalPath  = bakeTexture(sm.normalPath);
             }
 
-            // Le cache ne doit JAMAIS faire echouer l'enregistrement de la scene.
+            // Le cache ne doit JAMAIS faire échouer l'enregistrement de la scène.
             try {
                 MeshCache::save(dst.string(), data);
                 availableMeshes[i]->setModelPath(dst.string());
@@ -350,7 +350,7 @@ void Application::saveScene() {
         }
         copyAsset(terrain->getTexturePath(), "textures");
 
-        // Copie des 4 materiaux du terrain
+        // Copie des 4 matériaux du terrain
         for (int i = 0; i < 4; ++i) {
             td.layerMaterial[i] = terrain->layerMaterial[i];
         }
@@ -436,15 +436,15 @@ void Application::loadScene() {
 
         auto resolve = [&](const std::string& p) { return projectPath(p); };
 
-        // 1. Vider la scene actuelle.
+        // 1. Vider la scène actuelle.
         clearScene();
 
-        // 2. Restaurer la camera.
+        // 2. Restaurer la caméra.
         camera->setState(scene.cameraPosition, scene.cameraYaw, scene.cameraPitch);
 
         timer.mark("scene.json");
 
-        // --- Materiaux partages (avant les objets, qui les referencent) ---
+        // --- Matériaux partagés (avant les objets, qui les référencent) ---
         materials.clear();
         for (const auto& md : scene.materials) {
             int idx = createMaterial(md.name);
@@ -469,10 +469,10 @@ void Application::loadScene() {
         refreshMaterialSets();
         selectedMaterial = materials.empty() ? -1 : 0;
 
-        // --- Machines a etats (avant les objets, qui les referencent) ---
+        // --- Machines à états (avant les objets, qui les référencent) ---
         loadAnimMachines();
 
-        // --- Actions de jeu : input.json, sinon celles par defaut ---
+        // --- Actions de jeu : input.json, sinon celles par défaut ---
         gameInput.resetDefaults();
         const fs::path inputFile = fs::path(currentProjectDir) / "input.json";
         std::error_code inputEc;
@@ -487,10 +487,10 @@ void Application::loadScene() {
 
         timer.mark("materiaux, machines, actions");
 
-        // Un mesh cassé fait sauter un objet : les index se decalent, il faut une table.
+        // Un mesh cassé fait sauter un objet : les index se décalent, il faut une table.
         std::vector<int> indexMap(scene.objects.size(), -1);
 
-        // 3. Recreer chaque objet : un Mesh depuis les chemins, puis un SceneObject.
+        // 3. Recréer chaque objet : un Mesh depuis les chemins, puis un SceneObject.
         for (size_t oi = 0; oi < scene.objects.size(); ++oi) {
             auto newObject = createObject(scene.objects[oi], true);
             if (!newObject) continue;   // modèle introuvable : on saute cet objet, le reste se charge 
@@ -500,7 +500,7 @@ void Application::loadScene() {
 
         timer.mark("modeles");
 
-        // animations du projet d abord les clips ensuite l etat de lecture
+        // animations du projet : d'abord les clips, ensuite l'état de lecture
         loadAnimations.clear();
         for (const auto& ref : scene.animations) {
             std::string full = resolve(ref.file);
@@ -518,7 +518,7 @@ void Application::loadScene() {
             }
         }
 
-        // clips supprimes dans l editeur : retires une fois tout charge 
+        // clips supprimés dans l'éditeur : retirés une fois tout chargé 
         removedClips = scene.removedClips;
         for (const auto& rc : removedClips) {
             for (size_t m = 0; m < availableMeshes.size() && m < meshNames.size(); ++m) {
@@ -548,7 +548,7 @@ void Application::loadScene() {
             }
         }
 
-        // les clips existent maintenant on peut les toruver par noms
+        // les clips existent maintenant : on peut les trouver par nom
         for (size_t oi = 0; oi < scene.objects.size(); ++oi) {
             int k = indexMap[oi];
             if (k < 0) continue;
@@ -608,7 +608,7 @@ void Application::loadScene() {
                 terrain->getVertexBufferHandle(), terrain->getIndexBufferHandle(),
                 terrain->getIndexCount(), terrain->getLayerSet(),terrain->getShadowIndexBufferHandle(), terrain->getShadowIndexCount());
 
-            // Reflete dans l'UI
+            // Reflété dans l'UI
             terrainResX = td.resX;   terrainResY = td.resY;
             terrainSizeX = td.sizeX; terrainSizeY = td.sizeY;
             terrainUvTiling = td.uvTiling;
@@ -620,7 +620,7 @@ void Application::loadScene() {
 
         timer.mark("terrain");
 
-        // --- Environnement / eclairage ---
+        // --- Environnement / éclairage ---
         {
             const EnvironmentData& ed = scene.environment;
             exposure = ed.exposure;
@@ -642,7 +642,7 @@ void Application::loadScene() {
             }
         }
 
-        gameCamera = scene.gameCamera;   // après les objets : sa cible est un id d'objet*
+        gameCamera = scene.gameCamera;   // après les objets : sa cible est un id d'objet
         refreshPrefabs();
 
         timer.mark("environnement");
@@ -750,7 +750,7 @@ void Application::exportScene(const std::string& path) {
 
 void Application::importObjModel(const std::string& path) {
     try {
-        // Cree le mesh depuis le fichier .obj, sans texture (-> damier/magenta automatique).
+        // Crée le mesh depuis le fichier .obj, sans texture (-> damier/magenta automatique).
         auto newMesh = std::make_shared<Mesh>(
             vulkanContext,
             path, "",
@@ -767,7 +767,7 @@ void Application::importObjModel(const std::string& path) {
 
         int newMeshIndex = static_cast<int>(availableMeshes.size() - 1);
 
-        // Instancie un objet dans la scene avec ce mesh.
+        // Instancie un objet dans la scène avec ce mesh.
         auto newObject = std::make_shared<SceneObject>(availableMeshes[newMeshIndex]);
         newObject->position = glm::vec3(0.0f);
         newObject->meshIndex = newMeshIndex;
@@ -805,7 +805,7 @@ void Application::drawFileDialogs() {
             commandBuffer->setTerrain(
                 terrain->getVertexBufferHandle(), terrain->getIndexBufferHandle(),
                 terrain->getIndexCount(), terrain->getLayerSet(),terrain->getShadowIndexBufferHandle(), terrain->getShadowIndexCount());
-            commandBuffer->setTerrainRenderMode(0);   // texture chargee -> mode texture
+            commandBuffer->setTerrainRenderMode(0);   // texture chargée -> mode texture
         }
         ImGuiFileDialog::Instance()->Close();
     }
@@ -828,7 +828,7 @@ void Application::drawFileDialogs() {
             pendingProjectParent = ImGuiFileDialog::Instance()->GetCurrentPath();
             askProjectName = true;            // le flux continue avec la saisie du nom
         } else {
-            projectFlowBusy = false;          // annule -> la modale revient
+            projectFlowBusy = false;          // annulé -> la modale revient
         }
         ImGuiFileDialog::Instance()->Close();
     }
@@ -904,7 +904,7 @@ void Application::drawFileDialogs() {
                     auto newClips = Model::loadAnimations(varPath, availableMeshes[meshIdx]->getSkeleton());
                     availableMeshes[meshIdx]->addClips(newClips);
 
-                    // recharger un fichier fait revenir ses clips, meme s ils avaient ete supprimes
+                    // recharger un fichier fait revenir ses clips, même s'ils avaient été supprimés
                     for (const auto& c : newClips) {
                         removedClips.erase(std::remove_if(removedClips.begin(), removedClips.end(),
                         [&](const RemovedClipData& rc) { return rc.meshName == meshNames[meshIdx] 
@@ -968,7 +968,7 @@ void Application::createProjectHierarchy(const std::string& dir) {
     }
 }
 
-//le corps physique d'un objet en Play : au lancement, et pour ce qui apparait pendant le jeu
+// le corps physique d'un objet en Play : au lancement, et pour ce qui apparaît pendant le jeu
 void Application::addPhysicsBody(const SceneObject& o) {
     if (o.bodyType == SceneObject::BodyType::None) return;
     if (o.parent >= 0) return;      // un enfant suit son parent : pas encore géré
@@ -992,8 +992,8 @@ void Application::addPhysicsBody(const SceneObject& o) {
 }
 
 void Application::startPlay() {
-    // Instantane de l'etat d'edition, pour pouvoir tout restaurer au Stop.
-    playObjectCount = sceneObjects.size();  // ce qui sera céé pendant le Play viendra après 
+    // Instantané de l'état d'édition, pour pouvoir tout restaurer au Stop.
+    playObjectCount = sceneObjects.size();  // ce qui sera créé pendant le Play viendra après 
     playNextObjectId = nextObjectId;
     playSnapshot.clear();
     for (const auto& obj : sceneObjects) {
@@ -1005,7 +1005,7 @@ void Application::startPlay() {
     playCameraYaw   = camera->getYaw();
     playCameraPitch = camera->getPitch();
 
-    sculptEnabled = false;      // pas d'outils d'edition pendant le jeu
+    sculptEnabled = false;      // pas d'outils d'édition pendant le jeu
     terrainSelected = false;
     selectedObjectIndex = -1;
 
@@ -1015,7 +1015,7 @@ void Application::startPlay() {
     stopRequested = false;
     physics.beginPlay();
 
-    // la caméra de l'éditeur est mise de coté ; la caméra de jeu part dans la même direction
+    // la caméra de l'éditeur est mise de côté ; la caméra de jeu part dans la même direction
     gameCameraBeforPlay = gameCamera;
     editorCamPos = camera->getPosition();
     editorCamYaw = camera->getYaw();
@@ -1027,14 +1027,14 @@ void Application::startPlay() {
     // la caméra de jeu : la souris est capturée pour regarder autour (Tab la libère)
     if (gameCameraActive()) window->setCursorLocked(true);
 
-    // le terrain affiche devient solide
+    // le terrain affiché devient solide
     if (terrain && terrainVisible) {
         physics.addTerrain(terrain->heights(), terrain->getResX(), terrain->getResY(),
                         terrain->getSizeX(), terrain->getSizeY(),
                         terrain->position, terrain->orientation, terrain->scale);
     }
 
-    // les objets dotés d'un coups physique (inspecteur)
+    // les objets dotés d'un corps physique (inspecteur)
     for (const auto& o : sceneObjects) addPhysicsBody(*o);
 
     for (auto& o : sceneObjects) o->stateMachine.reset();
@@ -1061,12 +1061,12 @@ void Application::stopPlay() {
         audio->setVolume(g, 1.0f);      // les réglages du jeu ne sont plus pris en compte au Stop
     }
 
-    gameCamera = gameCameraBeforPlay;   // réglage d'avant le play
+    gameCamera = gameCameraBeforPlay;   // réglages d'avant le Play
     camera->setState(editorCamPos, editorCamYaw, editorCamPitch);   // la caméra de l'éditeur revient 
     window->setCursorLocked(false);     // la souris est rendue 
     for (auto& o : sceneObjects) o->hiddenInView = false;   // tout redevient visible
 
-    // les objets crées pendant le Play disparaissent, les objets détruits reviennent 
+    // les objets créés pendant le Play disparaissent, les objets détruits reviennent 
     if (sceneObjects.size() > playObjectCount) sceneObjects.resize(playObjectCount);
     for (auto& o : sceneObjects) o->active = true;
     nextObjectId = playNextObjectId;
@@ -1075,7 +1075,7 @@ void Application::stopPlay() {
     if (selectedObjectIndex >= static_cast<int>(sceneObjects.size())) selectedObjectIndex = -1;
     commandBuffer->setSceneObjects(sceneObjects);
 
-    // Restauration : l'etat d'edition doit etre intact.
+    // Restauration : l'état d'édition doit être intact.
     for (size_t i = 0; i < sceneObjects.size() && i < playSnapshot.size(); ++i) {
         sceneObjects[i]->position    = playSnapshot[i].position;
         sceneObjects[i]->orientation = playSnapshot[i].orientation;
@@ -1093,16 +1093,17 @@ void Application::stopPlay() {
 
 // navigation des menus du HUD, touches fixes comme dans la plupart des jeux :
 // flèches haut / bas, croix et stick gauche pour choisir ; Entrée et A (croix sur Playstation) pour valider.
-// un appui = un pas : on ne compte que l'image ou la touche s'enfonce
+// un appui = un pas : on ne compte que l'image où la touche s'enfonce
 void Application::readHudNav(int& move, bool& accept) {
+    constexpr float STICK_THRESHOLD = 0.5f;     // le stick compte comme une flèche une fois poussé à plus de la moitié 
     GLFWwindow* w = window->getHandle();
     bool up = glfwGetKey(w, GLFW_KEY_UP) == GLFW_PRESS;
     bool down = glfwGetKey(w, GLFW_KEY_DOWN) == GLFW_PRESS;
     bool ok = glfwGetKey(w, GLFW_KEY_ENTER) == GLFW_PRESS || glfwGetKey(w, GLFW_KEY_KP_ENTER) == GLFW_PRESS;
 
     if (const GLFWgamepadstate* pad = input.gamepadState()) {
-        up = up || pad->buttons[GLFW_GAMEPAD_BUTTON_DPAD_UP] == GLFW_PRESS || pad->axes[GLFW_GAMEPAD_AXIS_LEFT_Y] < -0.5f;
-        down = down || pad->buttons[GLFW_GAMEPAD_BUTTON_DPAD_DOWN] == GLFW_PRESS || pad->axes[GLFW_GAMEPAD_AXIS_LEFT_Y] > 0.5f;
+        up = up || pad->buttons[GLFW_GAMEPAD_BUTTON_DPAD_UP] == GLFW_PRESS || pad->axes[GLFW_GAMEPAD_AXIS_LEFT_Y] < -STICK_THRESHOLD;
+        down = down || pad->buttons[GLFW_GAMEPAD_BUTTON_DPAD_DOWN] == GLFW_PRESS || pad->axes[GLFW_GAMEPAD_AXIS_LEFT_Y] > STICK_THRESHOLD;
         ok = ok || pad->buttons[GLFW_GAMEPAD_BUTTON_A] == GLFW_PRESS;
     }
 
@@ -1119,8 +1120,8 @@ void Application::updateGameplay(float deltaTime) {
         const ImGuiIO& io = ImGui::GetIO();
         const ImGuiViewport* vp = ImGui::GetMainViewport();
         if (!window->isCursorLocked() && !io.WantCaptureMouse && vp->WorkSize.x > 0.0f && vp->WorkSize.y > 0.0f) {
-            scripts->setHudMouse((io.MousePos.x - vp->WorkPos.x) * 1920.0f / vp->WorkSize.x, 
-                                 (io.MousePos.y - vp->WorkPos.y) * 1080.0f / vp->WorkSize.y,
+            scripts->setHudMouse((io.MousePos.x - vp->WorkPos.x) * ScriptEngine::HUD_WIDTH / vp->WorkSize.x, 
+                                 (io.MousePos.y - vp->WorkPos.y) * ScriptEngine::HUD_HEIGHT / vp->WorkSize.y,
                                  io.MouseDown[0], ImGui::IsMouseClicked(ImGuiMouseButton_Left));
         } else {
             scripts->setHudMouse(-1.0f, -1.0f, false, false);
@@ -1155,7 +1156,7 @@ void Application::drawStartupPanel() {
             ImGuiFileDialog::Instance()->OpenDialog("SaveProjectDlg",
                 Lang::tr("Choose the project location"), nullptr, config);
             projectFlowBusy = true;
-            ImGui::CloseCurrentPopup();       // libere le selecteur
+            ImGui::CloseCurrentPopup();       // libère le sélecteur
         }
         ImGui::SameLine();
         if (ImGui::Button(Lang::tr("Open a project..."), ImVec2(190, 0))) {
@@ -1175,15 +1176,15 @@ void Application::deleteClip(int meshIdx, int clipIdx) {
     auto& clips = availableMeshes[meshIdx]->getClipsMutable();
     if (clipIdx < 0 || clipIdx >= static_cast<int>(clips.size())) return;
 
-    // le clip peut venir du modele lui-meme ou d un fichier qui en contient d autres :
+    // le clip peut venir du modèle lui-même ou d'un fichier qui en contient d'autres :
     // on le note pour le retirer aussi aux prochains chargements 
     removedClips.push_back({ meshNames[meshIdx], clips[clipIdx].name });
     sceneMessage = Lang::fmt("Clip removed: %s", clips[clipIdx].name.c_str());
     clips.erase(clips.begin() + clipIdx);
 
-    // les objets de ce mesh designent leurs clips par index : ceux d apres se decalent 
+    // les objets de ce mesh désignent leurs clips par index : ceux d'après se décalent 
     auto fix = [clipIdx](int& c) {
-        if (c == clipIdx) c = -1;   // il jouait ce clip : retour a la pose de reference
+        if (c == clipIdx) c = -1;   // il jouait ce clip : retour à la pose de référence
         else if (c > clipIdx) --c;
     };
     for (auto& o : sceneObjects) {
@@ -1192,7 +1193,7 @@ void Application::deleteClip(int meshIdx, int clipIdx) {
         fix(o->animPrevClip);
     }
 
-    // l historique d annulation garde les anciens index de clips : il ne serait plus juste
+    // l'historique d'annulation garde les anciens index de clips : il ne serait plus juste
     undoStack.clear();
     redoStack.clear();
 }
@@ -1212,9 +1213,9 @@ void Application::setModelYUp(int meshIdx, bool on) {
         return;
     }
     fresh->setBuiltinName(old->getBuiltinName());
-    fresh->getClipsMutable() = old->getClips();     // animations chargees a part, notifies, "sur place"
+    fresh->getClipsMutable() = old->getClips();     // animations chargées à part, notifications, "sur place"
 
-    // le GPU dessine peut-etre encore avec l ancien modele : on atten qu il ait fini
+    // le GPU dessine peut-être encore avec l'ancien modèle : on attend qu'il ait fini
     vkDeviceWaitIdle(vulkanDevice->getHandle());
     availableMeshes[meshIdx] = fresh;
     for (auto& o : sceneObjects) {
@@ -1344,7 +1345,7 @@ bool Application::createPrefab(int objectIndex, const std::string& wanted) {
     }
 
     // le projet est enregistré d'abord : les fichiers du modèle sont copiés dans assets/,
-    // la ou le prefab ira les chercher
+    // là où le prefab ira les chercher
     saveScene();
 
     const std::string name = prefabFileName(wanted);
@@ -1392,7 +1393,7 @@ int Application::instantiatePrefab(const std::string& name, const glm::vec3& pos
         sceneMessage = Lang::fmt("Prefab unreadable: %s", e.what());
         return -1;
     }
-    data.position = position;   // la où on le place
+    data.position = position;   // là où on le place
     data.parent = -1;       // un prefab arrive seul (pas encore d'enfants)
     data.prefab = name;
 
@@ -1403,7 +1404,7 @@ int Application::instantiatePrefab(const std::string& name, const glm::vec3& pos
     return static_cast<int>(sceneObjects.size()) - 1;
 }
 
-// un prefab qui apparait pendant le Play : l'objet, son corps physique, sa machine à états
+// un prefab qui apparaît pendant le Play : l'objet, son corps physique, sa machine à états
 int Application::spawnPrefab(const std::string& name, const glm::vec3& position) {
     if (!isPlaying) return -1;
     const int index = instantiatePrefab(name, position);

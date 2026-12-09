@@ -8,12 +8,12 @@
 
 /*
 -----------------------------------------------------------------
-Panneau Controles du jeu : les actions du projet (input.json)
+Panneau Contrôles du jeu : les actions du projet (input.json)
 -----------------------------------------------------------------
 */
 
 namespace {
-    // axes de manette proposes : un sens de strick ou de gachette
+    // axes de manette proposés : un sens de stick ou de gâchette
     struct AxisChoice { int axis; float sign; const char* label; };
     const AxisChoice AXES[] = {
         { -1, 1.0f, "(none)" },
@@ -123,7 +123,7 @@ void Application::drawGameInputPanel() {
                 gameInput.renameAction(gameRenameOld, a.name);      // les sequences suivent
             }
 
-            // un bouton par liaison :clic = capturer, clic droit = effacer
+            // un bouton par liaison : clic = capturer, clic droit = effacer
             auto bindButton = [&](const char* id, int slot, const std::string& text, int& field) {
                 ImGui::TableNextColumn();
                 const bool waiting = gameRebindAction == i && gameRebindSlot == slot;
@@ -143,7 +143,7 @@ void Application::drawGameInputPanel() {
             bindButton("##keymod", SLOT_KEY_MOD, InputMap::keyName(b.keyModifier), b.keyModifier);
             bindButton("##pad", SLOT_PAD_BUTTON, InputMap::padButtonName(b.padButton), b.padButton);
 
-            // axe : choisi dans une liste, pas capture (un stick bouge tout seul)
+            // axe : choisi dans une liste, pas capturé (un stick bouge tout seul)
             ImGui::TableNextColumn();
             ImGui::SetNextItemWidth(-1.0f);
             if (ImGui::BeginCombo("##axis", axisLabel(b))) {
@@ -158,7 +158,7 @@ void Application::drawGameInputPanel() {
                 ImGui::EndCombo();
             }
 
-            // modificateur manette : bouton ou axe a maintenir en plus
+            // modificateur manette : bouton ou axe à maintenir en plus
             ImGui::TableNextColumn();
             ImGui::SetNextItemWidth(-1.0f);
             if (ImGui::BeginCombo("##padmod", padModLabel(b).c_str())) {
@@ -198,7 +198,7 @@ void Application::drawGameInputPanel() {
         ImGui::EndTable();
     }
 
-    // modifications de la liste apres la boucle 
+    // modifications de la liste après la boucle 
     if (removeIndex >= 0) {
         pushUndo();
         actions.erase(actions.begin() + removeIndex);
@@ -219,7 +219,7 @@ void Application::drawGameInputPanel() {
         gameRebindAction = -1;
     }
 
-    // -------------------------------------- sequences
+    // -------------------------------------- séquences
     ImGui::Separator();
     if (ImGui::CollapsingHeader(Lang::tr("Sequences"), ImGuiTreeNodeFlags_DefaultOpen)) {
         ImGui::TextDisabled("%s", Lang::tr("Actions one after another: Engine.wasSequenceDone(\"name\")"));
@@ -227,7 +227,7 @@ void Application::drawGameInputPanel() {
         std::vector<GameSequence>& sequences = gameInput.getSequences();
         int removeSeq = -1;
 
-        // une liste deroulante d actions, en rouge si l action n existe plus
+        // une liste déroulante d'actions, en rouge si l'action n'existe plus
         auto actionCombo = [&](const char* id, std::string& name) -> bool {
             const bool missing = gameInput.find(name) < 0;
             bool changed = false;
@@ -252,7 +252,7 @@ void Application::drawGameInputPanel() {
             GameSequence& sq = sequences[s];
             ImGui::PushID(s);
 
-            // progression en direct : utile pour regler le delai
+            // progression en direct : utile pour régler le délai
             const int progress = gameInput.sequenceProgress(s);
             const std::string label = sq.name + " (" + std::to_string(progress) + "/" + std::to_string(sq.steps.size()) + ")###seq";
             const bool open = ImGui::TreeNode(label.c_str());
@@ -284,11 +284,11 @@ void Application::drawGameInputPanel() {
                     std::vector<std::string>& step = sq.steps[t];
                     ImGui::PushID(t);
 
-                    // l etape en cours ressort
+                    // l'étape en cours ressort
                     if (t == progress) ImGui::TextColored(ImVec4(0.35f, 1.0f, 0.45f, 1.0f), "%d.", t +1);
                     else ImGui::Text("%d.", t + 1);
 
-                    // plusieurs actions dans une etape = a tenir en meme temps
+                    // plusieurs actions dans une étape = à tenir en même temps
                     int removeAct = -1;
                     for (int k = 0; k < static_cast<int>(step.size()); ++k) {
                         ImGui::PushID(k);

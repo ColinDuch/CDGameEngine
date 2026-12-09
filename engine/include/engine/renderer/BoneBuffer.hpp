@@ -4,7 +4,7 @@
 #include <glm/glm.hpp>
 #include <vector>
 
-// UBO des matrices d'os, avec son descriptor set (set 3 du pipeline skinne).
+// UBO des matrices d'os, avec son descriptor set (set 3 du pipeline skinné).
 class BoneBuffer {
 public:
     static constexpr uint32_t MaxBones = 256;

@@ -41,8 +41,8 @@ void CommandBuffer::recordFrame(uint32_t imageIndex, const std::function<void(Vk
 
     // Passe d'ombre : AVANT le render pass principal (une passe ne peut pas en contenir une autre).
     if (shadow && !previewMode) {
-        // On dessine le terrain avec sa grille ALLEGEE : la shadow map ne fait
-        // que 2048², elle ne voit pas la difference.
+        // On dessine le terrain avec sa grille ALLÉGÉE : la shadow map ne fait
+        // que 2048², elle ne voit pas la différence.
         bool haveLight = (shadowTerrainIndexBuffer != VK_NULL_HANDLE);
         VkBuffer sib = haveLight ? shadowTerrainIndexBuffer : terrainIndexBuffer;
         uint32_t sic = haveLight ? shadowTerrainIndexCount  : terrainIndexCount;
@@ -66,9 +66,9 @@ void CommandBuffer::recordFrame(uint32_t imageIndex, const std::function<void(Vk
     renderPassInfo.clearValueCount = static_cast<uint32_t>(clearValues.size());
     renderPassInfo.pClearValues = clearValues.data();
 
-    // Sets globaux du pipeline principal : 1 = environnement, 2 = materiau par defaut.
-    // Vulkan exige que TOUT set utilise par le shader soit lie, meme si l'objet
-    // n'a pas de materiau : d'ou le set par defaut.
+    // Sets globaux du pipeline principal : 1 = environnement, 2 = matériau par défaut.
+    // Vulkan exige que TOUT set utilisé par le shader soit lié, même si l'objet
+    // n'a pas de matériau : d'où le set par défaut.
     auto bindGlobals = [&](VkPipelineLayout lay) {
         if (envDescriptorSet != VK_NULL_HANDLE) {
             vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS,
@@ -103,7 +103,7 @@ void CommandBuffer::recordFrame(uint32_t imageIndex, const std::function<void(Vk
     scissor.extent = extent;
     vkCmdSetScissor(cmd, 0, 1, &scissor);
 
-    // --- Mode apercu de materiau : uniquement le ciel + une sphere ---
+    // --- Mode aperçu de matériau : uniquement le ciel + une sphère ---
     if (previewMode && previewCount > 0 && previewMeshSet != VK_NULL_HANDLE) {
         vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS,
             pipelineLayout, 0, 1, &previewMeshSet, 0, nullptr);
@@ -163,9 +163,9 @@ void CommandBuffer::recordFrame(uint32_t imageIndex, const std::function<void(Vk
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
     bindGlobals(pipelineLayout);;
 
-    // --- Dessin du terrain (pipeline dedie, 4 couches de materiaux) ---
+    // --- Dessin du terrain (pipeline dédié, 4 couches de matériaux) ---
     // Le pipeline du terrain n'a que 2 sets (0 = couches, 1 = environnement) :
-    // son shader n'utilise pas le set 2, donc rien a lier de plus ici.
+    // son shader n'utilise pas le set 2, donc rien à lier de plus ici.
     if (!previewMode && terrainVisible && terrainIndexCount > 0 && terrainPipeline != VK_NULL_HANDLE) {
         vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, terrainPipeline);
 
@@ -176,7 +176,7 @@ void CommandBuffer::recordFrame(uint32_t imageIndex, const std::function<void(Vk
                 terrainPipelineLayout, 1, 1, &envDescriptorSet, 0, nullptr);
         }
 
-        // Les 4 couches du sol = 4 materiaux, sets 2 a 5.
+        // Les 4 couches du sol = 4 matériaux, sets 2 à 5.
         for (uint32_t i = 0; i < 4; ++i) {
             if (terrainLayerSets[i] != VK_NULL_HANDLE) {
                 vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS,
@@ -202,25 +202,25 @@ void CommandBuffer::recordFrame(uint32_t imageIndex, const std::function<void(Vk
         vkCmdBindIndexBuffer(cmd, terrainIndexBuffer, 0, VK_INDEX_TYPE_UINT32);
         vkCmdDrawIndexed(cmd, terrainIndexCount, 1, 0, 0, 0);
 
-        // Le terrain a change de pipeline : on rebinde le principal pour les objets.
+        // Le terrain a changé de pipeline : on rebinde le principal pour les objets.
         vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
         bindGlobals(pipelineLayout);;
     }
 
-    // Dessin d'un objet par son index (utilise deux fois : opaque puis transparent).
+    // Dessin d'un objet par son index (utilisé deux fois : opaque puis transparent).
     auto drawObject = [&](int idx) {
         if (idx < 0 || idx >= static_cast<int>(sceneObjects.size())) return;
         const auto& object = sceneObjects[idx];
-        if (object->hiddenInView || !object->active) return;    // la passe d'ombre ignore seulement les incatids
+        if (object->hiddenInView || !object->active) return;    // la passe d'ombre ignore seulement les inactifs
 
-        // Cet objet est-il skinne ? Il lui faut un buffer de poids ET un set d'os.
+        // Cet objet est-il skinné ? Il lui faut un buffer de poids ET un set d'os.
         const bool skinned =
             skinnedPipeline != VK_NULL_HANDLE &&
             idx < static_cast<int>(boneSets.size()) && boneSets[idx] != VK_NULL_HANDLE &&
             object->getSkinBufferHandle() != VK_NULL_HANDLE;
 
-        // Le pipeline skinne a son PROPRE layout (4 sets) : tout ce qui suit
-        // doit utiliser celui-la, d'ou la variable `lay`.
+        // Le pipeline skinné a son PROPRE layout (4 sets) : tout ce qui suit
+        // doit utiliser celui-là, d'où la variable `lay`.
         VkPipelineLayout lay = skinned ? skinnedLayout : pipelineLayout;
 
         if (skinned) {
@@ -231,7 +231,7 @@ void CommandBuffer::recordFrame(uint32_t imageIndex, const std::function<void(Vk
             vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS,
                 skinnedLayout, 3, 1, &boneSets[idx], 0, nullptr);
 
-            // DEUX buffers de sommets : geometrie (binding 0) + poids (binding 1).
+            // DEUX buffers de sommets : géométrie (binding 0) + poids (binding 1).
             VkBuffer vbs[] = { object->getVertexBufferHandle(), object->getSkinBufferHandle() };
             VkDeviceSize offs[] = { 0, 0 };
             vkCmdBindVertexBuffers(cmd, 0, 2, vbs, offs);
@@ -273,7 +273,7 @@ void CommandBuffer::recordFrame(uint32_t imageIndex, const std::function<void(Vk
             vkCmdDrawIndexed(cmd, sub.indexCount, 1, sub.indexOffset, 0, 0);
         }
 
-        // On a change de pipeline pour cet objet : on rend le principal au suivant.
+        // On a changé de pipeline pour cet objet : on rend le principal au suivant.
         if (skinned) {
             vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
             bindGlobals(pipelineLayout);
@@ -287,7 +287,7 @@ void CommandBuffer::recordFrame(uint32_t imageIndex, const std::function<void(Vk
         } else {
             for (int idx : opaqueOrder) drawObject(idx);
 
-            // Puis les transparents, tries de l'arriere vers l'avant.
+            // Puis les transparents, triés de l'arrière vers l'avant.
             if (!transparentOrder.empty() && transparentPipeline != VK_NULL_HANDLE) {
                 vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, transparentPipeline);
                 bindGlobals(pipelineLayout);;

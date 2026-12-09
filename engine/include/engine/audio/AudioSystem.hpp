@@ -5,7 +5,7 @@
 
 /*
 le son du moteur, avec miniaudio ; effets sonores et musiques
-miniaudio n'apparait que dans AudioSystem.cpp (pimpl) : le reste du moteur ne le voit pas
+miniaudio n'apparaît que dans AudioSystem.cpp (pimpl) : le reste du moteur ne le voit pas
 Sans carte son, ou si l'init échoue, tout continue en silence.
 
 Trois volumes : général (tout), musique, effets. Ils se multiplient :
@@ -29,7 +29,7 @@ class AudioSystem {
 
         // musique en boucle, lue en flux depuis le disque (pas toute en mémoire).
         // Une seule à la fois : la précédente s'efface pendant que la nouvelle monte.
-        // Redamander la musique déjà en cours ne la relance pas.
+        // Redemander la musique déjà en cours ne la relance pas.
         bool playMusic(const std::string& path, float volume = 1.0f, float fadeSeconds = 1.0f);
         void stopMusic(float fadeSeconds = 1.0f);
 
@@ -37,7 +37,7 @@ class AudioSystem {
         float getVolume(Group g) const;
 
         void stopAll();     // au Stop : plus aucun son ni musique du jeu
-        void update();      // libere les sons terminés, une fois par image
+        void update();      // libère les sons terminés, une fois par image
 
     private:
         struct Impl;

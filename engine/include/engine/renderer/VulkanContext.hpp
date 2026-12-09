@@ -4,7 +4,7 @@
 #include <GLFW/glfw3.h>
 
 // Regroupe les 4 handles Vulkan qui voyagent toujours ensemble pour la
-// creation de ressources (buffers, textures, transferts). Passe par reference const.
+// création de ressources (buffers, textures, transferts). Passé par référence const.
 struct VulkanContext {
     VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
     VkDevice device = VK_NULL_HANDLE;

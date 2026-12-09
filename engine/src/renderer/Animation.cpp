@@ -4,7 +4,7 @@
 
 namespace {
 
-    // trouve l'intervale en les cles d'animations et leurs facteur de mélanges 
+    // trouve l'intervalle entre les clés d'animation et leur facteur de mélange 
 
     template <typename KeyT>
     size_t findKey(const std::vector<KeyT>& keys, float t, float& alpha) {
@@ -23,7 +23,7 @@ namespace {
 
     /* 
     "blend" est le facteur d'interpolation 
-    (la position de t entre deux clés aka un nombre entre 0 et 1)
+    (la position de t entre deux clés, soit un nombre entre 0 et 1)
     */
     glm::vec3 sampleVec(const std::vector<VecKey>& keys, float t, const glm::vec3& fallback) {
         if (keys.empty()) return fallback;
@@ -64,8 +64,8 @@ std::vector<glm::mat4> AnimationClip::sampleLocals(const Skeleton& sk, float t) 
 }
 
 namespace {
-    // la racine du deplacement : l os anime le plus haut dans la hierarchie qui se deplace vraiment
-    // (chez Mixamo, les hanches). Les os au-dessus ont parfois des cles, mais immobiles.
+    // la racine du déplacement : l'os animé le plus haut dans la hiérarchie qui se déplace vraiment
+    // (chez Mixamo, les hanches). Les os au-dessus ont parfois des clés, mais immobiles.
     int travelChannel(const std::vector<AnimChannel>& channels, const Skeleton& sk) {
         int best = -1, bestDepth = 1 << 30;
         for (size_t c = 0; c < channels.size(); ++c) {
@@ -84,8 +84,8 @@ namespace {
     }
 
     // retire la part de la position qui va dans le sens du trajet (du premier au dernier point) :
-    // le corps ne s eloigne plus, mais le rebond vertical et le balancement lateral restent.
-    // Le sens est calcule dans le repere de l os : ca marche quel que soit l axe vertical du modele.
+    // le corps ne s'éloigne plus, mais le rebond vertical et le balancement latéral restent.
+    // Le sens est calculé dans le repère de l'os : ça marche quel que soit l'axe vertical du modèle.
     glm::vec3 removeTravel(const AnimChannel& ch, const glm::vec3& p) {
         const glm::vec3 start = ch.positions.front().value;
         const glm::vec3 dir = glm::normalize(ch.positions.back().value - start);
@@ -95,7 +95,7 @@ namespace {
 }
 
 Pose AnimationClip::samplePose(const Skeleton& sk, float t) const {
-    Pose pose = sk.bindPose();  //les os non animes gardent leurs pose de repos 
+    Pose pose = sk.bindPose();  // les os non animés gardent leur pose de repos 
 
     for (const auto& ch : channels) {
         if (ch.bone < 0 || ch.bone >= static_cast<int>(pose.size())) continue;

@@ -15,7 +15,7 @@ public:
 
     // Transformation LOCALE (relative au parent).
     glm::mat4 getLocalMatrix() const;
-    // Transformation MONDE : le cache, recalcule par Application::updateWorldMatrices().
+    // Transformation MONDE : le cache, recalculé par Application::updateWorldMatrices().
     glm::mat4 getModelMatrix() const { return worldMatrix; }
 
     VkBuffer getVertexBufferHandle() const { return mesh->getVertexBufferHandle(); }
@@ -24,53 +24,53 @@ public:
     uint32_t getIndexCount() const { return mesh->getIndexCount(); }
     VkDescriptorSet getDescriptorSetHandle() const { return mesh->getDescriptorSetHandle(); }
 
-    // Sous-meshes a dessiner (chacun sa texture/damier + normal map).
+    // Sous-meshes à dessiner (chacun sa texture/damier + normal map).
     const std::vector<Mesh::SubMeshRender>& getSubMeshes() const { return mesh->getSubMeshes(); }
 
-    // Mesh partage (necessaire au frustum culling : boite englobante).
+    // Mesh partagé (nécessaire au frustum culling : boîte englobante).
     const std::shared_ptr<Mesh>& getMesh() const { return mesh; }
-    void setMesh(std::shared_ptr<Mesh> m) { mesh = std::move(m); }      // modele recharge
+    void setMesh(std::shared_ptr<Mesh> m) { mesh = std::move(m); }      // modèle rechargé
 
     glm::vec3 position{0.0f, 0.0f, 0.0f};
     glm::quat orientation{1.0f, 0.0f, 0.0f, 0.0f};   // rotation = VÉRITÉ (pas de gimbal)
     glm::vec3 scale{1.0f, 1.0f, 1.0f};
     int meshIndex = 0;
     int parent = -1;                 // index dans sceneObjects (-1 = racine)
-    glm::mat4 worldMatrix{1.0f};     // CACHE, recalcule une fois par frame
+    glm::mat4 worldMatrix{1.0f};     // CACHE, recalculé une fois par frame
     std::string scriptPath;   // relatif au projet, ex "code/objet_0.lua" (vide = aucun)
     std::string prefab;     // prefab dont il vient (vide = aucun) ; simple information pour l'instant
 
-    // Euler (degres) uniquement pour les sliders et la sauvegarde .scene.
+    // Euler (degrés) uniquement pour les sliders et la sauvegarde .scene.
     glm::vec3 getEulerDegrees() const;
     void setEulerDegrees(const glm::vec3& deg);
 
     float metallic  = 0.0f;
     float roughness = 0.5f;
 
-    // > 0 : texture projetee depuis le monde (blockout), valeur = taille d'une tuile.
+    // > 0 : texture projetée depuis le monde (blockout), valeur = taille d'une tuile.
     float worldUvScale = 0.0f;
 
-    int materialIndex = -1;   // -1 = aucun materiau assigne
+    int materialIndex = -1;   // -1 = aucun matériau assigné
     
     std::string name = "Object";
 
-    // un identifiant unique et stable : ne change jamais, meme si l ordre de la scene change
-    uint32_t id = 0;    // 0 = pas encore attribue
+    // un identifiant unique et stable : ne change jamais, même si l'ordre de la scène change
+    uint32_t id = 0;    // 0 = pas encore attribué
 
     // --- physique ---
-    enum class BodyType { None, Static, Dynamic, Character }; // nouveaux types : toujours a la fin
-    BodyType bodyType = BodyType::None;     // aucun corps par default : decor sans collision
+    enum class BodyType { None, Static, Dynamic, Character }; // nouveaux types : toujours à la fin
+    BodyType bodyType = BodyType::None;     // aucun corps par défaut : décor sans collision
     float mass = 1.0f;      // kg, pour un corps dynamique 
     enum class Collider { Box, Sphere };    // forme du corps (pas du personnage) : nouvelles à la fin
     Collider collider = Collider::Box;
     // caché à l'écran pendant le play (caméra à la première personne) ; son ombre reste 
     bool hiddenInView = false;
 
-    // false = détruit pendant le play (Engine.destroy) : ni dessin, ni physique , ni script.
+    // false = détruit pendant le Play (Engine.destroy) : ni dessin, ni physique, ni script.
     // Sa place dans la liste reste occupée, pour ne pas décaler les autres objets.
     bool active = true;
 
-    // nom du type dans scene.json : un texte reste lisible et ne depend pas de l ordre de l enum
+    // nom du type dans scene.json : un texte reste lisible et ne dépend pas de l'ordre de l'enum
     static const char* bodyTypeName(BodyType t) {
         switch (t) {
             case BodyType::Static: return "static";
@@ -103,7 +103,7 @@ public:
     float animPrevTime = 0.0f;
     float animBlend = 1.0f;
     float animBlendDuration = 0.2f;
-    float animLastTime = 0.0f;  // temps de l image precedente 
+    float animLastTime = 0.0f;  // temps de l'image précédente 
     bool animJustEnded = false;
     AnimStateMachineInstance stateMachine;
 

@@ -2,10 +2,10 @@
 
 #include <cstdint>
 
-// Constantes de configuration globales du moteur, regroupees ici pour
-// eviter les valeurs magiques dispersees dans le code.
+// Constantes de configuration globales du moteur, regroupées ici pour
+// éviter les valeurs magiques dispersées dans le code.
 namespace Config {
-    // Fenetre
+    // Fenêtre
     inline constexpr int WindowWidth = 800;
     inline constexpr int WindowHeight = 600;
     inline constexpr const char* WindowTitle = "GameEngine";
@@ -13,7 +13,7 @@ namespace Config {
     // Rendu
     inline constexpr uint32_t DescriptorPoolCapacity = 256;
 
-    // Scene
+    // Scène
     inline constexpr const char* SceneExportPath = "scene_export.gltf";
     
 }

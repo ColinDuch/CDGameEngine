@@ -6,15 +6,15 @@
 #include <vector>
 
 /*
-machine a etats d animation facon Unreal sans le graphe 
-les etats disent quel clips jouer 
-les transitions quand en changer 
-les parametres sont pousses par le script en lua 
-le gameplay reste dasn le script et la choregraphie devient de la donnee 
+machine à états d'animation, façon Unreal mais sans le graphe : 
+les états disent quels clips jouer, 
+les transitions quand en changer, 
+les paramètres sont poussés par le script Lua. 
+Le gameplay reste dans le script, et la chorégraphie devient de la donnée. 
 
 deux niveaux :
-- AnimStateMachineAsset : la definition, partage (comme un materiau)
--AnimStateMachineInstance : l execution, une par objet (etat courant + valeurs)
+- AnimStateMachineAsset : la définition, partagée (comme un matériau)
+- AnimStateMachineInstance : l'exécution, une par objet (état courant + valeurs)
 */
 
 enum class AnimParamType { Bool, Float, Trigger };
@@ -31,7 +31,7 @@ struct AnimParamDef {
 struct AnimCondition {
 
     enum class Op { IsTrue, IsFalse, Greater, Less };
-    int param = -1;     //index dans les params, -1 = parametre supprime
+    int param = -1;     // index dans les params, -1 = paramètre supprimé
     Op op = Op::IsTrue;
     float value = 0.0f;
     bool operator==(const AnimCondition&) const = default;
@@ -39,10 +39,10 @@ struct AnimCondition {
 
 struct AnimTransition {
 
-    int from = -1;      //-1 = depuis n importe quel etat
+    int from = -1;      // -1 = depuis n'importe quel état
     int to = 0;
     float fade = 0.2f;
-    bool waitEnd = false;       // n autorise qu une fois le clip fini 
+    bool waitEnd = false;       // n'autorise la transition qu'une fois le clip fini 
     std::vector<AnimCondition> conditions;  // toutes vraies = ET
     bool operator==(const AnimTransition&) const = default;
 
@@ -51,7 +51,7 @@ struct AnimTransition {
 struct AnimState {
 
     std::string name ="State";
-    std::string clipName;       //par nom comme la persitance des clips 
+    std::string clipName;       // par nom, comme la persistance des clips 
     bool loop = true;
     float speed = 1.0f;
     bool operator==(const AnimState&) const = default;
@@ -71,17 +71,17 @@ class AnimStateMachineAsset {
         int findParam(const std::string& n) const;
         int findState(const std::string& n) const;
 
-        //supressions qui gardent les index coherents 
+        // suppressions qui gardent les index cohérents 
         void removeParam(int index);
 
-        // contenu identique (la revision n est pas comparee)
+        // contenu identique (la révision n'est pas comparée)
         bool sameContent(const AnimStateMachineAsset& o) const;
-        // copie le contenu de o en gardant sa revision, puis touch()
+        // copie le contenu de o en gardant sa révision, puis touch()
         void restoreFrom(const AnimStateMachineAsset& o);
 
         void removeState(int index);
 
-        //a appeler apres tout changement de structure (ajout/supression/type)
+        // à appeler après tout changement de structure (ajout / suppression / type)
         void touch() { ++revision; }
         uint32_t getRevision() const { return revision; }
     
@@ -95,25 +95,25 @@ struct AnimStateMachineInstance {
 
     std::shared_ptr<const AnimStateMachineAsset> asset;
 
-    // execution, non serialise
-    int current = -1;   // -1 = pas encore entre 
-    std::vector<float> values;   // une valeur par parametre de l asset
+    // exécution, non sérialisée
+    int current = -1;   // -1 = pas encore entré 
+    std::vector<float> values;   // une valeur par paramètre de l'asset
     uint32_t seenRevision = 0;
 
     bool active() const { return asset && !asset->states.empty(); }
-    void reset();       // retour a l etat d entree, valeurs par defaut 
+    void reset();       // retour à l'état d'entrée, valeurs par défaut 
 
-    //false si le parametre n existe pas ou n a pas ce type
+    // false si le paramètre n'existe pas ou n'a pas ce type
     bool setBool(const std::string& n, bool v);
     bool setFloat(const std::string& n, float v);
     bool setTrigger(const std::string&n);
 
-    const char* currentStateName() const;   //nullptr si aucun
+    const char* currentStateName() const;   // nullptr si aucun
 
 };
 
 class SceneObject;
 struct AnimationClip;
 
-// avance la machine d une image. Rend true si l etat a change
+// avance la machine d'une image. Rend true si l'état a changé
 bool stepStateMachine(SceneObject& obj, const std::vector<AnimationClip>& clips);

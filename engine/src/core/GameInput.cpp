@@ -20,23 +20,23 @@ void GameInput::resetDefaults() {
         actions.push_back(a);
     };
 
-    // les codes GLFW designent une position physique : W est le Z d un clavier AZERTY
+    // les codes GLFW désignent une position physique : W est le Z d'un clavier AZERTY
     actions.clear();
-    add("move_forward", GLFW_KEY_W, -1, GLFW_GAMEPAD_AXIS_LEFT_Y, -1.0f);
-    add("move_backward", GLFW_KEY_S, -1, GLFW_GAMEPAD_AXIS_LEFT_Y, 1.0f);
-    add("move_left", GLFW_KEY_A, -1, GLFW_GAMEPAD_AXIS_LEFT_X, -1.0f);
-    add("move_right", GLFW_KEY_D, -1, GLFW_GAMEPAD_AXIS_LEFT_X, 1.0f);
-    add("jump", GLFW_KEY_SPACE, GLFW_GAMEPAD_BUTTON_A, -1, 1.0f);
-    add("sprint", GLFW_KEY_LEFT_SHIFT, GLFW_GAMEPAD_BUTTON_LEFT_THUMB, -1, 1.0f);
-    add("interact", GLFW_KEY_E, GLFW_GAMEPAD_BUTTON_X, -1, 1.0f);
-    add("attack", GLFW_KEY_F, GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER, -1, 1.0f);
-    add("pause", GLFW_KEY_ESCAPE, GLFW_GAMEPAD_BUTTON_START, -1, 1.0f);
-    add("look_left",     GLFW_KEY_LEFT,       -1, GLFW_GAMEPAD_AXIS_RIGHT_X, -1.0f);   // camera : fleches et stick droit
+    add("move_forward",  GLFW_KEY_W, -1,          GLFW_GAMEPAD_AXIS_LEFT_Y, -1.0f);
+    add("move_backward", GLFW_KEY_S, -1,          GLFW_GAMEPAD_AXIS_LEFT_Y, 1.0f);
+    add("move_left",     GLFW_KEY_A, -1,          GLFW_GAMEPAD_AXIS_LEFT_X, -1.0f);
+    add("move_right",    GLFW_KEY_D, -1,          GLFW_GAMEPAD_AXIS_LEFT_X, 1.0f);
+    add("jump",          GLFW_KEY_SPACE,          GLFW_GAMEPAD_BUTTON_A, -1, 1.0f);
+    add("sprint",        GLFW_KEY_LEFT_SHIFT,     GLFW_GAMEPAD_BUTTON_LEFT_THUMB, -1, 1.0f);
+    add("interact",      GLFW_KEY_E,              GLFW_GAMEPAD_BUTTON_X, -1, 1.0f);
+    add("attack",        GLFW_KEY_F,              GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER, -1, 1.0f);
+    add("pause",         GLFW_KEY_ESCAPE,         GLFW_GAMEPAD_BUTTON_START, -1, 1.0f);
+    add("look_left",     GLFW_KEY_LEFT,       -1, GLFW_GAMEPAD_AXIS_RIGHT_X, -1.0f);   // caméra : flèches et stick droit
     add("look_right",    GLFW_KEY_RIGHT,      -1, GLFW_GAMEPAD_AXIS_RIGHT_X,  1.0f);
     add("look_up",       GLFW_KEY_UP,         -1, GLFW_GAMEPAD_AXIS_RIGHT_Y, -1.0f);
     add("look_down",     GLFW_KEY_DOWN,       -1, GLFW_GAMEPAD_AXIS_RIGHT_Y,  1.0f);
 
-    sequences.clear();      // un projet sans input.json part de zero
+    sequences.clear();      // un projet sans input.json part de zéro
     resizeState();
 }
 
@@ -45,7 +45,7 @@ namespace {
 
     bool hasPadModifier(const InputBinding& b) { return b.padModButton >= 0 || b.padModAxis >= 0; }
 
-    // les deux liaisons utilisent-elles une meme touche ?
+    // les deux liaisons utilisent-elles une même touche ?
     bool shareKey(const InputBinding& a, const InputBinding& b) {
         for (int ka : { a.key, a.altKey }) {
             if (ka >= 0 && (ka == b.key || ka == b.altKey)) return true;
@@ -53,7 +53,7 @@ namespace {
         return false;
     }
 
-    // ... un meme bouton, ou un meme sens d un meme axe ?
+    // ... un même bouton, ou un même sens d'un même axe ?
     bool sharePad(const InputBinding& a, const InputBinding& b) {
         if (a.padButton >= 0 && a.padButton == b.padButton) return true;
         return a.padAxis >= 0 && a.padAxis == b.padAxis && a.axisSign == b.axisSign;
@@ -63,14 +63,14 @@ namespace {
 void GameInput::update(GLFWwindow* window, const GLFWgamepadstate* pad) {
     const size_t n = actions.size();
 
-    // l editeur peut ajouter ou retirer des actions : les tableaux suivent
+    // l'éditeur peut ajouter ou retirer des actions : les tableaux suivent
     if (values.size() != n) {
         resizeState();
     }
     previous= values;
     std::fill(consumed.begin(), consumed.end(), 0);
 
-    // 1. clavier et manette separes, chacun avec son modificateur
+    // 1. clavier et manette séparés, chacun avec son modificateur
     std::vector<float> keyPart(n, 0.0f), padPart(n, 0.0f);
     for (size_t i = 0; i < n; ++i) {
         const InputBinding& b = actions[i].binding;
@@ -83,8 +83,8 @@ void GameInput::update(GLFWwindow* window, const GLFWgamepadstate* pad) {
         if (padModOk) padPart[i] = InputMap::padValue(pad, b.padButton, b.padAxis, b.axisSign);
     }
 
-    // 2. une combinaison active masque l action simple qui partage son entree :
-    //    RT + Y declenche "special_attack" mais pas aussi "special" (Y seul)
+    // 2. une combinaison active masque l'action simple qui partage son entrée :
+    //    RT + Y déclenche "special_attack", sans déclencher aussi "special" (Y seul)
     for (size_t s = 0; s < n; ++s) {
         const InputBinding& simple = actions[s].binding;
         for (size_t c = 0; c < n; ++c) {
@@ -103,7 +103,7 @@ void GameInput::update(GLFWwindow* window, const GLFWgamepadstate* pad) {
 
     for (size_t i = 0; i < n; ++i) values[i] = std::max(keyPart[i], padPart[i]);
 
-    // 3. sequences, avec le temps reel ecoule depuis l image precedente
+    // 3. séquences, avec le temps réel écoulé depuis l'image précédente
     const double now = glfwGetTime();
     const float dt = lastTime < 0.0 ? 0.0f : static_cast<float>(now - lastTime);
     lastTime = now;
@@ -142,8 +142,8 @@ void GameInput::renameAction(const std::string& from, const std::string& to) {
     }
 }
 
-// une etape est validee quand toutes ses actions sont tenues
-// et qu au moins l une d elles vient d etre appuyee : bas tenu + avant appuye = diagonale
+// une étape est validée quand toutes ses actions sont tenues
+// et qu'au moins l'une d'elles vient d'être appuyée : bas tenu + avant appuyé = diagonale
 bool GameInput::stepMatched(const std::vector<std::string>& step) const {
     if (step.empty()) return false;
     bool fresh = false;
@@ -164,7 +164,7 @@ void GameInput::updateSequences(float dt) {
         st.done = false;
         if (sq.steps.empty()) continue;
 
-        // trop lent : on repart du debut
+        // trop lent : on repart du début
         if (st.progress > 0) {
             st.timer += dt;
             if (st.timer > sq.window) st.progress = 0;
@@ -174,7 +174,7 @@ void GameInput::updateSequences(float dt) {
             ++st.progress;
             st.timer = 0.0f;
         } else if (st.progress > 0 && stepMatched(sq.steps[0])) {
-            // la premiere etape refaite : nouveau depart plutot qu un echec
+            // la première étape refaite : nouveau départ plutôt qu'un échec
             st.progress = 1;
             st.timer = 0.0f;
         }
@@ -233,7 +233,7 @@ void GameInput::save(const std::string& path) const {
     w.endArray();
     w.endObject();
 
-    // meme ecriture atomique que les machines a etats 
+    // même écriture atomique que les machines à états 
     const std::string tmp = path + ".tmp";
     {
         std::ofstream file(tmp);
@@ -274,7 +274,7 @@ void GameInput::load(const std::string& path) {
         loaded.push_back(a);
     }
 
-    // sequences : absentes des anciens fichiers
+    // séquences : absentes des anciens fichiers
     std::vector<GameSequence> loadedSeq;
     if (root.has("sequences") && root["sequences"].isArray()) {
         for (const auto& o : root["sequences"].asArray()) {

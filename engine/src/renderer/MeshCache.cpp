@@ -78,7 +78,7 @@ void MeshCache::save(const std::string& path, const MeshCacheData& data) {
 
     f.write(kMagic, 4);
     writeU32(f, kVersion);
-    writeU32(f, static_cast<uint32_t>(sizeof(Vertex)));   // garde anti-cache-obsolete
+    writeU32(f, static_cast<uint32_t>(sizeof(Vertex)));   // garde-fou contre un cache obsolète
     writeU32(f, static_cast<uint32_t>(data.vertices.size()));
     writeU32(f, static_cast<uint32_t>(data.indices.size()));
     writeU32(f, static_cast<uint32_t>(data.subMeshes.size()));
@@ -154,7 +154,7 @@ MeshCacheData MeshCache::load(const std::string& path) {
         data.subMeshes.push_back(std::move(s));
     }
 
-    // Filet de securite : jamais zero sous-mesh.
+    // Filet de sécurité : jamais zéro sous-mesh.
     if (data.subMeshes.empty()) {
         MeshCacheSubMesh s;
         s.indexCount = iCount;
@@ -168,7 +168,7 @@ std::string MeshCache::cachePathFor(const std::string& sourcePath) {
     std::filesystem::path src = std::filesystem::absolute(sourcePath, ec);
     if (ec) src = std::filesystem::path(sourcePath);
 
-    // Le hash du chemin complet evite que deux "scene.fbx" differents se marchent dessus.
+    // Le hash du chemin complet évite que deux "scene.fbx" différents se marchent dessus.
     char hex[17];
     std::snprintf(hex, sizeof(hex), "%016llx",
                   static_cast<unsigned long long>(fnv1a(src.string())));

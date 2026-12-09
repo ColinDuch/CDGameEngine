@@ -95,9 +95,9 @@ private:
     uint32_t shadowTerrainIndexCount = 0;
     VkDescriptorSet terrainDescriptorSet = VK_NULL_HANDLE;
     bool terrainVisible = true;
-    int terrainRenderMode = 5;   // 5 = damier monde (defaut), 0 = texture
+    int terrainRenderMode = 5;   // 5 = damier monde (défaut), 0 = texture
     
-    glm::vec4 terrainLayers = glm::vec4(0.0f, 5.0f, 10.0f, 0.6f); // sable<, herbe<, roche<, seuil pente
+    glm::vec4 terrainLayers = glm::vec4(0.0f, 5.0f, 10.0f, 0.6f); // sable <, herbe <, roche <, seuil de pente
 
     std::vector<VkCommandBuffer> commandBuffers;
 
@@ -125,6 +125,6 @@ private:
 
     VkPipeline skinnedPipeline = VK_NULL_HANDLE;
     VkPipelineLayout skinnedLayout = VK_NULL_HANDLE;
-    std::vector<VkDescriptorSet> boneSets;   // indexe par OBJET
+    std::vector<VkDescriptorSet> boneSets;   // indexé par OBJET
 
 };

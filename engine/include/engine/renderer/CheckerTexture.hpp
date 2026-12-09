@@ -3,8 +3,8 @@
 #include <vector>
 #include <cstdint>
 
-// Genere une texture damier RGBA en memoire.
-// size = cote en pixels, checks = nombre de cases par cote.
+// Génère une texture damier RGBA en mémoire.
+// size = côté en pixels, checks = nombre de cases par côté.
 inline std::vector<unsigned char> generateCheckerboard(int size, int checks) {
     std::vector<unsigned char> pixels(static_cast<size_t>(size) * size * 4);
     int cellSize = size / checks;

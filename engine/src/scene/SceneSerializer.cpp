@@ -7,7 +7,7 @@
 #include <filesystem>
 
 namespace {
-    // Helper : ecrit un vec3 comme un tableau JSON [x, y, z].
+    // Helper : écrit un vec3 comme un tableau JSON [x, y, z].
     void writeVec3(JsonWriter& w, const std::string& key, const glm::vec3& v) {
         w.key(key);
         w.beginArray();
@@ -62,7 +62,7 @@ void SceneSerializer::save(const std::string& path,
     JsonWriter w;
     w.beginObject();
 
-    // --- Camera ---
+    // --- Caméra ---
     w.key("camera");
     w.beginObject();
     writeVec3(w, "position", camera.getPosition());
@@ -103,7 +103,7 @@ void SceneSerializer::save(const std::string& path,
     w.endArray();
     w.endObject();
 
-    // --- Environnement / eclairage ---
+    // --- Environnement / éclairage ---
     w.key("environment");
     w.beginObject();
     w.key("envPath");         w.value(envData.envPath);
@@ -116,7 +116,7 @@ void SceneSerializer::save(const std::string& path,
     w.key("ambientStrength"); w.value(static_cast<double>(envData.ambientStrength));
     w.endObject();
 
-    // --- Materiaux partages ---
+    // --- Matériaux partagés ---
     w.key("materials");
     w.beginArray();
     for (const auto& m : materialsData) {

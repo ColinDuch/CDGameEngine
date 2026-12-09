@@ -13,17 +13,17 @@
 #include <engine/renderer/DescriptorSet.hpp>
 
 struct NoiseParams {
-        float amplitude   = 15.0f;   // hauteur max du relief (unites monde)
+        float amplitude   = 15.0f;   // hauteur max du relief (unités monde)
         float scale       = 40.0f;   // taille des grandes formes (plus grand = plus large)
-        int   octaves     = 5;       // niveaux de detail
-        float persistence = 0.5f;    // decroissance d'amplitude par octave
-        float lacunarity  = 2.0f;    // croissance de frequence par octave
+        int   octaves     = 5;       // niveaux de détail
+        float persistence = 0.5f;    // décroissance d'amplitude par octave
+        float lacunarity  = 2.0f;    // croissance de fréquence par octave
         int   seed        = 1337;    // graine (change tout le relief)
         bool  add         = false;   // false = remplace, true = ajoute au relief actuel
     };
 
 // Terrain heightfield : grille de sommets dans le plan XY (monde Z-up), hauteur = Z.
-// Vertex buffer HOST_VISIBLE mappe en permanence -> editable (sculpt) sans staging.
+// Vertex buffer HOST_VISIBLE mappé en permanence -> éditable (sculpt) sans staging.
 // Index buffer statique : la topologie ne change jamais, seules les hauteurs bougent.
 class Terrain {
 public:
@@ -39,23 +39,23 @@ public:
     void markHeightsChanged() { ++version; }
     void setHeights(const std::vector<float>& h);
 
-    // Reconstruit tout le terrain (nouvelle taille / resolution). Remet le relief a plat.
+    // Reconstruit tout le terrain (nouvelle taille / résolution). Remet le relief à plat.
     void rebuild(int resX, int resY, float sizeX, float sizeY);
 
-    // A appeler apres avoir modifie heights() : recalcule normales puis pousse au GPU.
+    // À appeler après avoir modifié heights() : recalcule les normales puis pousse au GPU.
     void recomputeNormals();
     void uploadVertices();
 
     void setUvTiling(float worldUnitsPerTile);
     void setTexture(const std::string& path); 
-    float uvTiling = 10.0f;     // texture repetee tous les N unites monde
+    float uvTiling = 10.0f;     // texture répétée toutes les N unités monde
     bool  hasTexture = false;
 
     VkBuffer        getVertexBufferHandle()  const { return vertexBuffer; }
     VkBuffer        getIndexBufferHandle()   const { return indexBuffer; }
     uint32_t        getIndexCount()          const { return indexCount; }
     VkDescriptorSet getDescriptorSetHandle() const { return descriptorSet->getHandle(); }
-    // Grille allegee dediee a la carte d'ombre.
+    // Grille allégée dédiée à la carte d'ombre.
     VkBuffer getShadowIndexBufferHandle() const { return shadowIndexBuffer; }
     uint32_t getShadowIndexCount()        const { return shadowIndexCount; }
     int      getShadowStride()            const { return shadowStride; }
@@ -99,7 +99,7 @@ public:
     // Hauteurs modifiables (index = iy*resX + ix).
     std::vector<float>& heights() { return heightData; }
 
-    int layerMaterial[4] = { -1, -1, -1, -1 };   // index dans la bibliotheque, -1 = defaut
+    int layerMaterial[4] = { -1, -1, -1, -1 };   // index dans la bibliothèque, -1 = défaut
 
 private:
     void generateGeometry();
@@ -121,8 +121,8 @@ private:
 
     VkBuffer       vertexBuffer = VK_NULL_HANDLE;
     VkDeviceMemory vertexMemory = VK_NULL_HANDLE;
-    // Staging HOST_VISIBLE mappe en permanence : c'est ici qu'on ecrit.
-    // Le vertex buffer, lui, est DEVICE_LOCAL (lu par le GPU a pleine vitesse).
+    // Staging HOST_VISIBLE mappé en permanence : c'est ici qu'on écrit.
+    // Le vertex buffer, lui, est DEVICE_LOCAL (lu par le GPU à pleine vitesse).
     VkBuffer       stagingBuffer = VK_NULL_HANDLE;
     VkDeviceMemory stagingMemory = VK_NULL_HANDLE;
     void*          stagingMapped = nullptr;
@@ -133,7 +133,7 @@ private:
     VkBuffer       shadowIndexBuffer = VK_NULL_HANDLE;
     VkDeviceMemory shadowIndexMemory = VK_NULL_HANDLE;
     uint32_t       shadowIndexCount = 0;
-    int            shadowStride = 4;      // 1 = grille complete
+    int            shadowStride = 4;      // 1 = grille complète
 
     void buildShadowIndices();
     void createShadowIndexBuffer();
@@ -143,7 +143,7 @@ private:
     std::unique_ptr<Texture>       normalTex;
     std::unique_ptr<DescriptorSet> descriptorSet;
 
-    std::string texturePath;   // chemin de la texture chargee (pour la sauvegarde)
+    std::string texturePath;   // chemin de la texture chargée (pour la sauvegarde)
 
     void createLayerResources();
     void writeLayerSet();

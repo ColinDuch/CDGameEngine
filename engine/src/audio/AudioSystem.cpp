@@ -1,6 +1,6 @@
 #include <engine/audio/AudioSystem.hpp>
 
-// OGG Vorbis : stb_vorbis, fournis avec miniaudio, doit être vu avant et après miniaudio
+// OGG Vorbis : stb_vorbis, fourni avec miniaudio, doit être vu avant et après miniaudio
 #define STB_VORBIS_HEADER_ONLY
 #include <extras/stb_vorbis.c>
 
@@ -24,7 +24,7 @@ struct AudioSystem::Impl {
     // des listes : un ma_sound ne doit jamais changer d'adresse
     std::list<ma_sound> voices;     // une liste : un ma_sound ne doit jamais changer
     std::list<ma_sound> musics;     // la musique courante (la dernière) et celles qui s'effacent
-    ma_sound* music = nullptr;      // la musique cournate, nullptr si aucune 
+    ma_sound* music = nullptr;      // la musique courante, nullptr si aucune 
     std::string musicPath;
 };
 
@@ -103,7 +103,7 @@ bool AudioSystem::playMusic(const std::string& path, float volume, float fadeSec
 
 void AudioSystem::stopMusic(float fadeSeconds) {
     if (!impl->ready || !impl->music) return;
-    // elle reste dans la liste le temps de s'effacer : update() la libérera une fois arrétée
+    // elle reste dans la liste le temps de s'effacer : update() la libérera une fois arrêtée
     ma_sound_stop_with_fade_in_milliseconds(impl->music, toMs(fadeSeconds));
     impl->music = nullptr;
     impl->musicPath.clear();
@@ -139,18 +139,22 @@ void AudioSystem::stopAll() {
 }
 
 void AudioSystem::update() {
+    // it est un "curseur" sur un élément de la liste ; *it est l'élément lui-même (un ma_sound).
+    // miniaudio, écrit en C, veut l'ADRESSE du son : d'où &sound
     for (auto it = impl->voices.begin(); it != impl->voices.end(); ) {
-        if (ma_sound_at_end(&*it)) {
-            ma_sound_uninit(&*it);
-            it = impl->voices.erase(it);
+        ma_sound& sound = *it;
+        if (ma_sound_at_end(&sound)) {
+            ma_sound_uninit(&sound);
+            it = impl->voices.erase(it);    // erase rend le curseur de l'élément suivant
         } else {
             ++it;
         }
     }
-    // les musiques remplacées, une fois leur fondu termnié
+    // les musiques remplacées, une fois leur fondu terminé (jamais la musique courante)
     for (auto it = impl->musics.begin(); it != impl->musics.end(); ) {
-        if (&*it != impl->music && !ma_sound_is_playing(&*it)) {
-            ma_sound_uninit(&*it);
+        ma_sound& music = *it;
+        if (&music != impl->music && !ma_sound_is_playing(&music)) {
+            ma_sound_uninit(&music);
             it = impl->musics.erase(it);
         } else {
             ++it;

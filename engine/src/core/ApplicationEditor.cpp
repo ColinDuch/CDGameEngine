@@ -2,6 +2,8 @@
 #include <engine/core/Config.hpp>
 #include <engine/core/Localization.hpp>
 #include <engine/core/UiHelpers.hpp>
+#include <engine/core/MathUtils.hpp>
+
 #include <engine/scene/AnimStateMachineSerializer.hpp>
 
 #include <engine/renderer/UniformBufferObject.hpp>
@@ -25,8 +27,8 @@
 #include <functional>
 
 void Application::updateCamera(float deltaTime) {
-    // Echap : tout deselectionner. Place ICI et pas dans updateEditorCamera,
-    // sinon les gardes (souris sur un panneau, mode jeu, camera libre) le bloqueraient.
+    // Échap : tout désélectionner. Placé ICI et pas dans updateEditorCamera,
+    // sinon les gardes (souris sur un panneau, mode jeu, caméra libre) le bloqueraient.
     bool escNow = input.isDown(ACTION_DESELECT);
     if (escNow && !deselectKeyWas && !ImGui::GetIO().WantTextInput) {
         selectedObjectIndex = -1;
@@ -35,25 +37,25 @@ void Application::updateCamera(float deltaTime) {
     }
     deselectKeyWas = escNow;
 
-    // On lit les deltas une seule fois (les getters les remettent a zero).
+    // On lit les deltas une seule fois (les getters les remettent à zéro).
     float dx     = static_cast<float>(window->getMouseDeltaX());
     float dy     = static_cast<float>(window->getMouseDeltaY());
     float wheel  = static_cast<float>(window->getScrollDelta());
     float wheelX = static_cast<float>(window->getScrollDeltaX());
     // en Play avec une caméra de jeu : ni orbite ni vol libre, la caméra suit sa cible
     if (gameCameraActive()) {
-        // la souris ne sert à regarder que si elle est capturée (Tab la libère pour l'insterface)
+        // la souris ne sert à regarder que si elle est capturée (Tab la libère pour l'interface)
         if (window->isCursorLocked()) lookDelta += glm::vec2(dx, dy);
         return;
     }
 
     if (window->isCursorLocked()) {
-        // Mode vol libre (Tab) : inchange.
+        // Mode vol libre (Tab) : inchangé.
         camera->processKeyboard(input, deltaTime);
         camera->processMouseMovement(dx, dy);
         camera->processMouseScroll(wheel);
 
-        // Le pivot reste devant la camera pour que l'orbite reprenne proprement.
+        // Le pivot reste devant la caméra pour que l'orbite reprenne proprement.
         glm::mat4 varViewMtrx = camera->getViewMatrix();
         glm::vec3 varForward = -glm::vec3(varViewMtrx[0][2], varViewMtrx[1][2], varViewMtrx[2][2]);
         orbitTarget = camera->getPosition() + varForward * orbitDistance;
@@ -76,17 +78,17 @@ void Application::drawGizmo() {
 
     drawAxisGizmo();
 
-    // Cible : le terrain, ou l'objet selectionne.
+    // Cible : le terrain, ou l'objet sélectionné.
     bool objSelected = (selectedObjectIndex >= 0 && selectedObjectIndex < static_cast<int>(sceneObjects.size()));
     if (!terrainSelected && !objSelected && !sunSelected) return;
 
     int activeId = sunSelected ? -3 : (terrainSelected ? -2 : selectedObjectIndex);
     if (!ImGuizmo::IsUsing() || activeId != gizmoActiveObject) {
         if (sunSelected) {
-            // Repere dont l'axe -Z pointe dans la direction d'eclairage.
+            // Repère dont l'axe -Z pointe dans la direction d'éclairage.
             glm::vec3 varLightDir = glm::normalize(lightDirection);
             if (glm::length(lightDirection) < 0.0001f) varLightDir = glm::vec3(0.0f, 0.0f, -1.0f);
-            glm::vec3 upRef = (std::abs(varLightDir.z) > 0.99f) ? glm::vec3(0, 1, 0) : glm::vec3(0, 0, 1);
+            glm::vec3 upRef = Math::upReference(varLightDir);
             glm::vec3 varRight = glm::normalize(glm::cross(upRef, varLightDir));
             glm::vec3 varUp = glm::cross(varLightDir, varRight);
             glm::mat4 basis(glm::mat3(varRight, varUp, -varLightDir));
@@ -132,7 +134,7 @@ void Application::drawGizmo() {
 
         if (sunSelected) {
             sunGizmoPos = glm::vec3(gizmoMatrix[3]);
-            lightDirection = -glm::normalize(glm::vec3(gizmoMatrix[2]));   // -Z du repere
+            lightDirection = -glm::normalize(glm::vec3(gizmoMatrix[2]));   // -Z du repère
         } else if (terrainSelected) {
             terrain->position = pos;
             terrain->orientation = ori;
@@ -140,7 +142,7 @@ void Application::drawGizmo() {
         } else {
             auto& obj = sceneObjects[selectedObjectIndex];
 
-            // ImGuizmo rend une matrice MONDE : on la ramene dans l'espace du parent.
+            // ImGuizmo rend une matrice MONDE : on la ramène dans l'espace du parent.
             glm::mat4 local = gizmoMatrix;
             int parentIdx = obj->parent;
             if (parentIdx >= 0 && parentIdx < static_cast<int>(sceneObjects.size())) {
@@ -160,14 +162,14 @@ void Application::drawGizmo() {
 
 void Application::updateWorldMatrices() {
     const int n = static_cast<int>(sceneObjects.size());
-    std::vector<char> state(n, 0);   // 0 = a faire, 1 = en cours, 2 = fait
+    std::vector<char> state(n, 0);   // 0 = à faire, 1 = en cours, 2 = fait
 
     std::function<void(int)> solve = [&](int i) {
         if (state[i] == 2) return;
 
         int parentIdx = sceneObjects[i]->parent;
         if (parentIdx < 0 || parentIdx >= n || parentIdx == i || state[i] == 1) {
-            // Racine, index invalide, ou cycle detecte : on detache.
+            // Racine, index invalide, ou cycle détecté : on détache.
             if (parentIdx != -1 && (parentIdx < 0 || parentIdx >= n || parentIdx == i || state[i] == 1))
                 sceneObjects[i]->parent = -1;
             sceneObjects[i]->worldMatrix = sceneObjects[i]->getLocalMatrix();
@@ -190,7 +192,7 @@ void Application::setParent(int child, int newParent) {
     if (newParent == child) return;
     if (newParent >= n) return;
 
-    // Interdit de parenter un objet a l'un de ses propres descendants.
+    // Interdit de parenter un objet à l'un de ses propres descendants.
     int guard = 0;
     for (int p = newParent; p >= 0 && guard < n + 1; p = sceneObjects[p]->parent, ++guard) {
         if (p == child) return;
@@ -198,7 +200,7 @@ void Application::setParent(int child, int newParent) {
 
     pushUndo();
 
-    // On memorise la position MONDE, puis on recalcule la locale pour la conserver.
+    // On mémorise la position MONDE, puis on recalcule la locale pour la conserver.
     glm::mat4 world = sceneObjects[child]->worldMatrix;
     sceneObjects[child]->parent = newParent;
 
@@ -245,13 +247,13 @@ void Application::selectObject(int i, bool additive, bool range) {
 }
 
 namespace{
-    // rayon contre boite alignee sur les axes (methodes des "slabs")
-    // t = position du point d entree le long du rayon
+    // rayon contre boîte alignée sur les axes (méthode dite des "slabs")
+    // t = position du point d'entrée le long du rayon
     bool rayBox(const glm::vec3& o, const glm::vec3& d, const glm::vec3& bmin, const glm::vec3& bmax, float& t) {
         float tMin = 0.0f, tMax = 1e30f;
         for (int a = 0; a < 3; ++a) {
             if (std::abs(d[a]) < 1e-8f) {
-                if (o[a] < bmin[a] || o[a] > bmax[a]) return false;     // parallele et a cote
+                if (o[a] < bmin[a] || o[a] > bmax[a]) return false;     // parallèle et à côté
                 continue;
             }
             float t1 = (bmin[a] - o[a]) / d[a];
@@ -265,24 +267,24 @@ namespace{
         return true;
     }
 
-    // Moller-Trumbore : rayon contre triangle, des deux cotes
+    // Möller-Trumbore : rayon contre triangle, des deux côtés
     bool rayTriangle(const glm::vec3& o, const glm::vec3& d, const glm::vec3& a, const glm::vec3& b, const glm::vec3& c, float& t) {
         const glm::vec3 e1 = b - a;
         const glm::vec3 e2 = c - a;
         const glm::vec3 p = glm::cross(d, e2);
         const float det = glm::dot(e1, p);
-        if (std::abs(det) < 1e-12f) return false;       // rayon parallele au triangle 
+        if (std::abs(det) < 1e-12f) return false;       // rayon parallèle au triangle 
 
         const float inv = 1.0f / det;
         const glm::vec3 s = o - a;
-        const float u = glm::dot(s, p) * inv;       // coordonnees dasn le triangle 
+        const float u = glm::dot(s, p) * inv;       // coordonnées dans le triangle 
         if (u < 0.0f || u > 1.0f) return false;
         const glm::vec3 q = glm::cross(s, e1);
         const float v =glm::dot(d, q) * inv;
         if (v < 0.0f || u + v > 1.0f) return false;
 
         t = glm::dot(e2, q) * inv;
-        return t > 0.0f;        // devantla camera seulement
+        return t > 0.0f;        // devant la caméra seulement
     }
 }
 
@@ -290,7 +292,7 @@ bool Application::mouseRay(glm::vec3& origin, glm::vec3& dir) const {
     const ImGuiIO& io = ImGui::GetIO();
     if (!ImGui::IsMousePosValid() || io.DisplaySize.x <= 0.0f || io.DisplaySize.y <= 0.0f) return false;
 
-    // du pixel a l ecran [-1, 1], puis retour dans le monde par l inverse de la camera
+    // du pixel à l'écran [-1, 1], puis retour dans le monde par l'inverse de la caméra
     const glm::vec2 ndc(2.0f * io.MousePos.x / io.DisplaySize.x - 1.0f, 2.0f * io.MousePos.y / io.DisplaySize.y - 1.0f);
     const glm::mat4 invVP = glm::inverse(projectionMatrix * camera->getViewMatrix());
     glm::vec4 pNear = invVP * glm::vec4(ndc.x, ndc.y, 0.0f, 1.0f);
@@ -312,26 +314,26 @@ int Application::pickObject(const glm::vec3& origin, const glm::vec3& dir) const
         if (o->meshIndex < 0 || o->meshIndex >= static_cast<int>(availableMeshes.size())) continue;
         const Mesh& mesh = *availableMeshes[o->meshIndex];
 
-        // le rayon passe dans le repere de l objet, ou sa boite est alignee sur les axes
+        // le rayon passe dans le repère de l'objet, où sa boîte est alignée sur les axes
         const glm::mat4 inv = glm::inverse(o->getModelMatrix());
         const glm::vec3 localOrigin = glm::vec3(inv * glm::vec4(origin, 1.0f));
-        const glm::vec3 localDir = glm::vec3(inv * glm::vec4(dir, 0.0f));       // non normalise : voir plus bas
+        const glm::vec3 localDir = glm::vec3(inv * glm::vec4(dir, 0.0f));       // non normalisé : voir plus bas
 
-        // localDir n etant pas renormalise, t designe le meme point qu en monde :
-        // c est directement la distance dpuis la camera, quelle que soit l echelle 
+        // localDir n'étant pas renormalisé, t désigne le même point qu'en monde :
+        // c'est directement la distance depuis la caméra, quelle que soit l'échelle
         float t;
         if (!rayBox(localOrigin, localDir, mesh.getBoundsMin(), mesh.getBoundsMax(), t)) continue;
-        if (t >= bestDist) continue;    // meme sa boite est derriere un objet deja touche
+        if (t >= bestDist) continue;    // même sa boîte est derrière un objet déjà touché
         
         const auto& verts = mesh.getVerticesCPU();
         const auto& idx = mesh.getIndicesCPU();
-        if (idx.empty()) {      // pas de geometrie en memoire : la boite suffira
+        if (idx.empty()) {      // pas de géométrie en mémoire : la boîte suffira
             bestDist = t;
             best = i;
             continue;
         }
 
-        // precision : le triangle touche le plus proche
+        // précision : le triangle touché le plus proche
         for (size_t k = 0; k + 2 < idx.size(); k += 3) {
             float tt;
             if (rayTriangle(localOrigin, localDir, verts[idx[k]].position, verts[idx[k + 1]].position, verts[idx[k + 2]].position, tt) && tt < bestDist) {
@@ -339,7 +341,7 @@ int Application::pickObject(const glm::vec3& origin, const glm::vec3& dir) const
                 best = i;
             }
         }
-        //dans la boite mais entre les triangles : aucun ne touche, rien ne change 
+        // dans la boîte mais entre les triangles : aucun n'est touché, rien ne change 
     }
     return best;
 }
@@ -349,7 +351,7 @@ void Application::updateViewportPick() {
 
     const ImGuiIO& io = ImGui::GetIO();
     if (io.WantCaptureMouse || !ImGui::IsMouseClicked(ImGuiMouseButton_Left)) return;
-    if (io.KeyAlt) return;      // Alt + clic : navigation, pas selection
+    if (io.KeyAlt) return;      // Alt + clic : navigation, pas sélection
     if (ImGuizmo::IsOver() || ImGuizmo::IsUsing()) return;      // ce clic est pour le gizmo
 
     glm::vec3 origin, dir;
@@ -359,13 +361,13 @@ void Application::updateViewportPick() {
     if (hit >= 0) {
         selectObject(hit, io.KeyCtrl, false);   // Ctrl : ajoute ou retire
     } else if (!io.KeyCtrl) {
-        selectedObjects.clear();    // clic dans le vide : on deselectionne
+        selectedObjects.clear();    // clic dans le vide : on désélectionne
         selectedObjectIndex = -1;
     }
 }
 
 uint32_t Application::claimObjectId(uint32_t wanted) {
-    // 0 ou deja pris (fichier modifie a la main) : on en donne un neuf
+    // 0 ou déjà pris (fichier modifié à la main) : on en donne un neuf
     if (wanted == 0 || indexOfObject(wanted) >= 0) return newObjectId();
     if (wanted >= nextObjectId) nextObjectId = wanted + 1;  // les suivants ne le reprendront pas
     return wanted;
@@ -383,13 +385,13 @@ void Application::duplicateSelection() {
     if (selectedObjects.empty()) return;
     const int n = static_cast<int>(sceneObjects.size());
 
-    // On duplique aussi tous les DESCENDANTS des objets selectionnes.
+    // On duplique aussi tous les DESCENDANTS des objets sélectionnés.
     std::vector<char> toCopy(n, 0);
     for (int idx : selectedObjects) {
         if (idx >= 0 && idx < n) toCopy[idx] = 1;
     }
     bool changed = true;
-    while (changed) {                       // profondeur inconnue : on itere
+    while (changed) {                       // profondeur inconnue : on itère
         changed = false;
         for (int i = 0; i < n; ++i) {
             int parentIdx = sceneObjects[i]->parent;
@@ -406,7 +408,7 @@ void Application::duplicateSelection() {
         if (!toCopy[i]) continue;
         const auto& src = sceneObjects[i];
         if (src->meshIndex < 0 || src->meshIndex >= static_cast<int>(availableMeshes.size()))
-            continue;                       // objet sans mesh : pas encore gere
+            continue;                       // objet sans mesh : pas encore géré
 
         auto copy = std::make_shared<SceneObject>(availableMeshes[src->meshIndex]);
         copy->position = src->position;
@@ -423,7 +425,7 @@ void Application::duplicateSelection() {
         copy->roughness = src->roughness;
         copy->worldUvScale = src->worldUvScale;
         copy->scriptPath = src->scriptPath;
-        copy->parent = src->parent;   // corrige juste apres
+        copy->parent = src->parent;   // corrigé juste après
         copy->name = src->name + " copy";
         copy->animClip = src->animClip;
         copy->animSpeed = src->animSpeed;
@@ -436,7 +438,7 @@ void Application::duplicateSelection() {
         created.push_back(mapOldNew[i]);
     }
 
-    // Si le parent a ete copie lui aussi, la copie pointe sur LA COPIE du parent.
+    // Si le parent a été copié lui aussi, la copie pointe sur LA COPIE du parent.
     for (int newIdx : created) {
         int parentIdx = sceneObjects[newIdx]->parent;
         if (parentIdx >= 0 && parentIdx < n && mapOldNew[parentIdx] >= 0) sceneObjects[newIdx]->parent = mapOldNew[parentIdx];
@@ -469,7 +471,7 @@ void Application::deleteSelection() {
 
     pushUndo();
 
-    // Table ancien -> nouveau : SANS elle, les parents pointent n'importe ou.
+    // Table ancien -> nouveau : SANS elle, les parents pointent n'importe où.
     std::vector<int> remap(n, -1);
     std::vector<std::shared_ptr<SceneObject>> kept;
     for (int i = 0; i < n; ++i) {
@@ -596,14 +598,14 @@ void Application::drawTerrainPanel() {
     }
 
     if (ImGui::Button(Lang::tr("Randomize all"))) {
-        // Helper : reel aleatoire entre a et b.
+        // Helper : réel aléatoire entre a et b.
         auto rnd = [](float a, float b) {
             return a + (b - a) * (rand() / (float)RAND_MAX);
         };
         noiseParams.seed        = rand();
         noiseParams.amplitude   = rnd(5.0f, 40.0f);
         noiseParams.scale       = rnd(15.0f, 120.0f);
-        noiseParams.octaves     = 3 + rand() % 4;      // 3 a 6
+        noiseParams.octaves     = 3 + rand() % 4;      // 3 à 6
         noiseParams.persistence = rnd(0.35f, 0.65f);
         noiseParams.lacunarity  = rnd(1.8f, 2.5f);
 
@@ -703,9 +705,9 @@ void Application::updateBrush() {
 
     glm::vec3 rayOrigin, rayDir;
     if (!mouseRay(rayOrigin, rayDir)) return;
-    glm::mat4 view = camera->getViewMatrix();   // encore utilise pour dessiner le cercle du pinceau
+    glm::mat4 view = camera->getViewMatrix();   // encore utilisé pour dessiner le cercle du pinceau
 
-    // Terrain transforme : on passe le rayon en espace LOCAL du terrain.
+    // Terrain transformé : on passe le rayon en espace LOCAL du terrain.
     glm::mat4 terrainModel = terrain->getModelMatrix();
     glm::mat4 invM = glm::inverse(terrainModel);
     glm::vec3 localRayOrigin = glm::vec3(invM * glm::vec4(rayOrigin, 1.0f));
@@ -717,7 +719,7 @@ void Application::updateBrush() {
     brushHitPos = hit;
     brushActive = true;
 
-    // Alt + clic : c est la navigation (pave tactile), pas le pinceau
+    // Alt + clic : c'est la navigation (pavé tactile), pas le pinceau
     if (!io.KeyAlt && (ImGui::IsMouseClicked(ImGuiMouseButton_Left) ||
                        ImGui::IsMouseClicked(ImGuiMouseButton_Right))) pushUndo();
 
@@ -743,12 +745,12 @@ void Application::updateBrush() {
         }
     }
 
-    // Anneau : cercle LOCAL drape, reprojete via la matrice du terrain (M).
+    // Anneau : cercle LOCAL drapé, reprojeté via la matrice du terrain (M).
     const int nbSegments = 48;
     ImVec2 pts[nbSegments];
     bool ok = true;
     for (int i = 0; i < nbSegments; ++i) {
-        float a = (float)i / nbSegments * 6.2831853f;
+        float a = (float)i / nbSegments * Math::TWO_PI;
         glm::vec3 wp = hit + glm::vec3(std::cos(a) * brushRadius,
             std::sin(a) * brushRadius, 0.0f);
         wp.z = terrain->heightAtWorld(wp.x, wp.y) + 0.02f;
@@ -789,8 +791,8 @@ void Application::drawAxisGizmo() {
             float sign = (j == 0) ? 1.0f : -1.0f;
             glm::vec3 axisDir = axisView * sign;
             Tip& t = tips[i * 2 + j];
-            t.p = ImVec2(center.x + axisDir.x * size, center.y - axisDir.y * size); // ecran : y vers le bas
-            t.depth = axisDir.z;  // vue : +z = vers la camera
+            t.p = ImVec2(center.x + axisDir.x * size, center.y - axisDir.y * size); // écran : y vers le bas
+            t.depth = axisDir.z;  // vue : +z = vers la caméra
             t.col = axes[i].col;
             t.name = axes[i].name;
             t.positive = (j == 0);
@@ -825,29 +827,29 @@ void Application::updateEditorCamera(float dx, float dy, float wheel, float whee
 
     GLFWwindow* w = window->getHandle();
 
-    // Le clic molette est souvent capte par le systeme (defilement par bouton) :
-    // on accepte aussi le clic droit, sauf en mode sculpt ou il creuse le terrain.
+    // Le clic molette est souvent capté par le système (défilement par bouton) :
+    // on accepte aussi le clic droit, sauf en mode sculpt où il creuse le terrain.
     bool middle = glfwGetMouseButton(w, GLFW_MOUSE_BUTTON_MIDDLE) == GLFW_PRESS
                || (!sculptEnabled && glfwGetMouseButton(w, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS);
 
     bool shift = input.isDown(ACTION_SNAP_MODIFIER);
 
-    // Axes de la camera lus dans la matrice de vue (independant de la convention).
+    // Axes de la caméra lus dans la matrice de vue (indépendant de la convention).
     glm::mat4 varViewMtrx = camera->getViewMatrix();
     glm::vec3 right   =  glm::vec3(varViewMtrx[0][0], varViewMtrx[1][0], varViewMtrx[2][0]);
     glm::vec3 upVec   =  glm::vec3(varViewMtrx[0][1], varViewMtrx[1][1], varViewMtrx[2][1]);
     glm::vec3 forward = -glm::vec3(varViewMtrx[0][2], varViewMtrx[1][2], varViewMtrx[2][2]);
 
-    // les trois gestes de navigation, partages par la souris et le pave tactile
+    // les trois gestes de navigation, partagés par la souris et le pavé tactile
     auto orbit = [&](float dYaw, float dPitch) {
         const float yaw   = camera->getYaw() - dYaw;
         const float pitch = glm::clamp(camera->getPitch() - dPitch, -89.0f, 89.0f);
-        camera->setState(camera->getPosition(), yaw, pitch);            // 1) oriente
+        camera->setState(camera->getPosition(), yaw, pitch);            // 1) on oriente
         glm::mat4 varViewMtrx2 = camera->getViewMatrix();
         glm::vec3 forward2 = -glm::vec3(varViewMtrx2[0][2], varViewMtrx2[1][2], varViewMtrx2[2][2]);
-        camera->setState(orbitTarget - forward2 * orbitDistance, yaw, pitch); // 2) repositionne
+        camera->setState(orbitTarget - forward2 * orbitDistance, yaw, pitch); // 2) on repositionne
     };
-    auto pan = [&](float px, float py) {                                // en pixels (ou equivalent)
+    auto pan = [&](float px, float py) {                                // en pixels (ou équivalent)
         const float k = orbitDistance * 0.0015f;
         const glm::vec3 offset = (-right * px + upVec * py) * k;
         orbitTarget += offset;
@@ -858,12 +860,12 @@ void Application::updateEditorCamera(float dx, float dy, float wheel, float whee
         camera->setState(orbitTarget - forward * orbitDistance, camera->getYaw(), camera->getPitch());
     };
 
-    // souris a 3 boutons emulee : Alt + clic gauche, comme dans Blender
+    // souris à 3 boutons émulée : Alt + clic gauche, comme dans Blender
     // (jamais sur le gizmo, qui garde son clic gauche)
     const bool altDrag = io.KeyAlt && glfwGetMouseButton(w, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS
                       && !ImGuizmo::IsOver() && !ImGuizmo::IsUsing();
 
-    // --- Glisser : orbite, Maj = deplacement, Alt + Ctrl = zoom ---
+    // --- Glisser : orbite, Maj = déplacement, Alt + Ctrl = zoom ---
     if ((middle || altDrag) && (dx != 0.0f || dy != 0.0f)) {
         if (shift) pan(dx, dy);
         else if (altDrag && io.KeyCtrl) zoom(-dy * 0.05f);
@@ -871,7 +873,7 @@ void Application::updateEditorCamera(float dx, float dy, float wheel, float whee
         return;
     }
 
-    // --- Pave tactile : deux doigts (le defilement), hors sculpt ou il regle le pinceau ---
+    // --- Pavé tactile : deux doigts (le défilement), hors sculpt où il règle le pinceau ---
     if (trackpadMode && !sculptEnabled && (wheel != 0.0f || wheelX != 0.0f)) {
         if (io.KeyCtrl) zoom(wheel);                      // les pincements arrivent souvent ainsi
         else if (shift) pan(-wheelX * 20.0f, -wheel * 20.0f);
@@ -879,17 +881,17 @@ void Application::updateEditorCamera(float dx, float dy, float wheel, float whee
         return;
     }
 
-    // --- Zoom : molette (sauf en mode sculpt, ou elle regle le pinceau) ---
+    // --- Zoom : molette (sauf en mode sculpt, où elle règle le pinceau) ---
     if (wheel != 0.0f && !sculptEnabled) zoom(wheel);
 
-    // --- Zoom : molette (sauf en mode sculpt, ou elle regle le pinceau) ---
+    // --- Zoom : molette (sauf en mode sculpt, où elle règle le pinceau) ---
     if (wheel != 0.0f && !sculptEnabled) {
         orbitDistance = glm::clamp(orbitDistance * std::pow(0.9f, wheel), 0.5f, 5000.0f);
         camera->setState(orbitTarget - forward * orbitDistance,
             camera->getYaw(), camera->getPitch());
     }
 
-    // --- L'orbite suit la selection (recale seulement quand elle CHANGE) ---
+    // --- L'orbite suit la sélection (recalée seulement quand elle CHANGE) ---
     if (orbitAroundSelection) {
         int cur = terrainSelected ? -2 : selectedObjectIndex;
         if (cur != lastOrbitSelection) {
@@ -901,7 +903,7 @@ void Application::updateEditorCamera(float dx, float dy, float wheel, float whee
         }
     }
 
-    // --- F ou pave numerique "." : centrer sur la selection ---
+    // --- F ou pavé numérique "." : centrer sur la sélection ---
     bool fNow = input.isDown(ACTION_FOCUS_SELECTION);
     if (fNow && !focusKeyWas && !io.WantTextInput) {
         if (terrainSelected) {
@@ -952,7 +954,7 @@ Application::Snapshot Application::captureState() {
     s.layers = terrainLayers;
     s.tPos = terrain->position; s.tOri = terrain->orientation; s.tScale = terrain->scale;
 
-    // Le relief n'est recopie que s'il a change depuis le dernier instantane.
+    // Le relief n'est recopié que s'il a changé depuis le dernier instantané.
     if (heightsCache && heightsCacheVersion == terrain->getVersion()) {
         s.heights = heightsCache;
     } else {
@@ -1006,7 +1008,7 @@ void Application::applySnapshot(const Snapshot& s) {
     if (selectedObjectIndex >= static_cast<int>(sceneObjects.size())) selectedObjectIndex = -1;
     selectedObjects.clear();
 
-    // --- Terrain : geometrie (seulement si elle a change) ---
+    // --- Terrain : géométrie (seulement si elle a changé) ---
     if (s.resX != terrain->getResX() || s.resY != terrain->getResY() ||
         s.sizeX != terrain->getSizeX() || s.sizeY != terrain->getSizeY()) {
         terrain->rebuild(s.resX, s.resY, s.sizeX, s.sizeY);
@@ -1027,7 +1029,7 @@ void Application::applySnapshot(const Snapshot& s) {
     commandBuffer->setTerrainRenderMode(s.terrainRenderMode);
     commandBuffer->setTerrainLayers(s.layers);
 
-    // --- Reglages refletes dans l'UI ---
+    // --- Réglages reflétés dans l'UI ---
     terrainLayers = s.layers;
     terrainResX = s.resX;   terrainResY = s.resY;
     terrainSizeX = s.sizeX; terrainSizeY = s.sizeY;
@@ -1037,17 +1039,17 @@ void Application::applySnapshot(const Snapshot& s) {
     lightIntensity = s.lightIntensity; ambientStrength = s.ambientStrength;
     shininess = s.shininess;
 
-    // --- Machines a etats : meme objets, contenu restaure ---
+    // --- Machines à états : mêmes objets, contenu restauré ---
     animMachines.clear();
     for (const auto& ms : s.machines) {
-        // le nom change : l ancien fichier devra disparaitre au prochain save
+        // le nom change : l'ancien fichier devra disparaître au prochain save
         if (ms.asset->name != ms.content.name) 
             pendingMachineDeletes.push_back(AnimStateMachineSerializer::fileNameFor(ms.asset->name));
         ms.asset->restoreFrom(ms.content);
         animMachines.push_back(ms.asset);
     }
-    smUndoRef = nullptr; // le panneau reprend sa copie de reference sans creer d entree
-    smRenameTarget = nullptr;   // et recharge le nom affiche
+    smUndoRef = nullptr; // le panneau reprend sa copie de référence sans créer d'entrée
+    smRenameTarget = nullptr;   // et recharge le nom affiché
     gameInput.getActions() = s.gameActions;
     gameInput.getSequences() = s.gameSequences;
 }
@@ -1078,16 +1080,16 @@ void Application::redo() {
     sceneMessage = Lang::tr("Redone.");
 }
 
-// personnage : capsule debout, haute comme le mesh, epaisse comme sa profondeur
-// (la largeur compte les bras ecartes de la T pose, la profondeur non)
+// personnage : capsule debout, haute comme le mesh, épaisse comme sa profondeur
+// (la largeur compte les bras écartés de la T-pose, la profondeur non)
 void Application::characterCapsule(const SceneObject& o, float& radius, float& height, glm::vec3& feet) const {
     const Mesh& mesh = *availableMeshes[o.meshIndex];
     const glm::vec3 bmin = mesh.getBoundsMin(), bmax = mesh.getBoundsMax();
-    const glm::vec3 ext = (bmax - bmin) * glm::abs(o.scale);     // tailles du mesh, echelle appliquee
+    const glm::vec3 ext = (bmax - bmin) * glm::abs(o.scale);     // tailles du mesh, échelle appliquée
     const glm::mat3 rot = glm::mat3_cast(o.orientation);
 
-    // quel axe du mesh pointe vers le haut du monde ? Un modele importe en Y-up et
-    // redresse par une rotation a sa hauteur sur Y, pas sur Z. rot[a] = ou va l axe a.
+    // quel axe du mesh pointe vers le haut du monde ? Un modèle importé en Y-up et
+    // redressé par une rotation a sa hauteur sur Y, pas sur Z. rot[a] = où va l'axe a.
     int up = 2;
     float best = -1.0f;
     for (int a = 0; a < 3; ++a) {
@@ -1097,11 +1099,11 @@ void Application::characterCapsule(const SceneObject& o, float& radius, float& h
         }
     }
     height = ext[up];
-    // l epaisseur : la plus petite des deux autres tailles (la profondeur, pas les bras)
+    // l'épaisseur : la plus petite des deux autres tailles (la profondeur, pas les bras)
     radius = std::min(0.5f * std::min(ext[(up + 1) % 3], ext[(up + 2) % 3]), 0.5f * height);
 
-    // les pieds : le point le plus bas de la boite tournee, au centre horizontal,
-    // en axes du MONDE par rapport a la position de l objet (la capsule ne tourne pas)
+    // les pieds : le point le plus bas de la boîte tournée, au centre horizontal,
+    // en axes du MONDE par rapport à la position de l'objet (la capsule ne tourne pas)
     glm::vec3 lo(1e30f), hi(-1e30f);
     for (int c = 0; c < 8; ++c) {
         const glm::vec3 corner((c & 1) ? bmax.x : bmin.x, (c & 2) ? bmax.y : bmin.y, (c & 4) ? bmax.z : bmin.z);
@@ -1113,9 +1115,9 @@ void Application::characterCapsule(const SceneObject& o, float& radius, float& h
 }
 
 /*
-formes de collision en fil de fer, dessinees par-dessus la scene
-elles sont deduites des objets eux-memes : en play, les objets physiques suivent la physique,
-donc on voir exactement les boites simulees 
+formes de collision en fil de fer, dessinées par-dessus la scène
+elles sont déduites des objets eux-mêmes : en play, les objets physiques suivent la physique,
+donc on voit exactement les boîtes simulées
 */
 void Application::drawColliders() {
     if (!showColliders) return;
@@ -1127,7 +1129,7 @@ void Application::drawColliders() {
     const glm::mat4 viewProj = projectionMatrix * camera->getViewMatrix();
     ImDrawList* dl = ImGui::GetBackgroundDrawList();
 
-    // un segment du monde vers l ecran ; rien si un bout est derriere la camera 
+    // un segment du monde vers l'écran ; rien si un bout est derrière la caméra
     auto line3D = [&](const glm::vec3& a, const glm::vec3& b, ImU32 color, float thickness) {
         const glm::vec4 ca = viewProj * glm::vec4(a, 1.0f);
         const glm::vec4 cb = viewProj * glm::vec4(b, 1.0f);
@@ -1137,8 +1139,8 @@ void Application::drawColliders() {
             ImVec2((nb.x * 0.5f + 0.5f) * width, (nb.y * 0.5f + 0.5f) * height), color, thickness);
     };
 
-    // les 12 aretes d une boite. Un coin est numerote par 3 bits : bit 0 x max, bit 1 = y max, bit 2 = z max
-    static const int EDGES[12][2] = { {0, 1}, {2, 3}, {4, 5}, {6, 7},      // aretes selon x
+    // les 12 arêtes d'une boîte. Un coin est numéroté par 3 bits : bit 0 = x max, bit 1 = y max, bit 2 = z max
+    static const int EDGES[12][2] = { {0, 1}, {2, 3}, {4, 5}, {6, 7},      // arêtes selon x
                                       {0, 2}, {1, 3}, {4, 6}, {5, 7},      // selon y
                                       {0, 4}, {1, 5}, {2, 6}, {3, 7} };    // selon z
     
@@ -1147,7 +1149,7 @@ void Application::drawColliders() {
         if (o->bodyType == SceneObject::BodyType::None) continue;
         if (!o->active) continue;
         if (o->meshIndex < 0 || o->meshIndex >= static_cast<int>(availableMeshes.size())) continue;
-        // personnage : capsule debout (violette), comme celle que cree le Play
+        // personnage : capsule debout (violette), comme celle que crée le Play
         if (o->bodyType == SceneObject::BodyType::Character) {
             const bool sel = std::find(selectedObjects.begin(), selectedObjects.end(), i) != selectedObjects.end();
             const ImU32 color = (o->parent >= 0) ? IM_COL32(255, 170, 60, sel ? 255 : 150)
@@ -1159,19 +1161,19 @@ void Application::drawColliders() {
             characterCapsule(*o, r, h, feet);
             r = std::max(r, 0.05f);
             const glm::vec3 base = o->position + feet;
-            const glm::vec3 c0 = base + glm::vec3(0.0f, 0.0f, r);                     // centre de la sphere du bas
+            const glm::vec3 c0 = base + glm::vec3(0.0f, 0.0f, r);                     // centre de la sphère du bas
             const glm::vec3 c1 = base + glm::vec3(0.0f, 0.0f, std::max(h - r, r));    // ... et du haut
 
             constexpr int SEG = 24;
             for (int s = 0; s < SEG; ++s) {
-                const float a0 = 6.2831853f * s / SEG, a1 = 6.2831853f * (s + 1) / SEG;
+                const float a0 = Math::TWO_PI * s / SEG, a1 = Math::TWO_PI * (s + 1) / SEG;
                 const glm::vec3 p0(std::cos(a0) * r, std::sin(a0) * r, 0.0f);
                 const glm::vec3 p1(std::cos(a1) * r, std::sin(a1) * r, 0.0f);
                 line3D(c0 + p0, c0 + p1, color, thick);      // cercle du bas
                 line3D(c1 + p0, c1 + p1, color, thick);     // cercle du haut
             }
             for (int s = 0; s < SEG / 2; ++s) {     // demi-cercles des calottes
-                const float a0 = 3.1415927f * s / (SEG / 2), a1 = 3.1415927f * (s + 1) / (SEG / 2);
+                const float a0 = Math::PI * s / (SEG / 2), a1 = Math::PI * (s + 1) / (SEG / 2);
                 const glm::vec3 x0(std::cos(a0) * r, 0.0f, std::sin(a0) * r), x1(std::cos(a1) * r, 0.0f, std::sin(a1) * r);
                 const glm::vec3 y0(0.0f, std::cos(a0) * r, std::sin(a0) * r), y1(0.0f, std::cos(a1) * r, std::sin(a1) * r);
                 line3D(c1 + x0, c1 + x1, color, thick);
@@ -1179,15 +1181,15 @@ void Application::drawColliders() {
                 line3D(c0 - x0, c0 - x1, color, thick);
                 line3D(c0 - y0, c0 - y1, color, thick);
             }
-            for (int s = 0; s < 4; ++s) {       // 4 aretes verticales
-                const float a = 1.5707963f * s;
+            for (int s = 0; s < 4; ++s) {       // 4 arêtes verticales
+                const float a = Math::HALF_PI * s;
                 const glm::vec3 p(std::cos(a) * r, std::sin(a) * r, 0.0f);
                 line3D(c0 + p, c1 + p, color, thick);
             }
             continue;
         }
 
-        // sphere : trois grands cercles, comme celle que cree le Play
+        // sphère : trois grands cercles, comme celle que crée le Play
         if (o->collider == SceneObject::Collider::Sphere) {
             const bool sel = std::find(selectedObjects.begin(), selectedObjects.end(), i) != selectedObjects.end();
             ImU32 color = (o->bodyType == SceneObject::BodyType::Dynamic) ? IM_COL32(80, 230, 120, sel ? 255 : 150)
@@ -1205,9 +1207,9 @@ void Application::drawColliders() {
 
             constexpr int SEG = 32;
             for (int s = 0; s < SEG; ++s) {
-                const float a0 = 6.2831853f * s / SEG, a1 = 6.2831853f * (s + 1) / SEG;
+                const float a0 = Math::TWO_PI * s / SEG, a1 = Math::TWO_PI * (s + 1) / SEG;
                 const float c0 = std::cos(a0), s0 = std::sin(a0), c1 = std::cos(a1), s1 = std::sin(a1);
-                line3D(c + ax * c0 + ay * s0, c + ax * c1 + ay * s1, color, thick);    // equateur
+                line3D(c + ax * c0 + ay * s0, c + ax * c1 + ay * s1, color, thick);    // équateur
                 line3D(c + ax * c0 + az * s0, c + ax * c1 + az * s1, color, thick);
                 line3D(c + ay * c0 + az * s0, c + ay * c1 + az * s1, color, thick);
             }
@@ -1230,7 +1232,7 @@ void Application::drawColliders() {
             }
         }
 
-        // vert = dynamique, bleu = statique, orange = ignore (enfant), plus vif si selectionne
+        // vert = dynamique, bleu = statique, orange = ignoré (enfant), plus vif si sélectionné
         const bool selected = std::find(selectedObjects.begin(), selectedObjects.end(), i) != selectedObjects.end();
         const int alpha = selected ? 255 : 150;
         ImU32 color = (o->bodyType == SceneObject::BodyType::Dynamic) ? IM_COL32(80, 230, 120, alpha) : IM_COL32(90, 160, 255, alpha);
@@ -1259,7 +1261,7 @@ void Application::drawSunGizmo() {
     };
 
     glm::vec3 d = glm::normalize(lightDirection);
-    glm::vec3 upRef = (std::abs(d.z) > 0.99f) ? glm::vec3(0, 1, 0) : glm::vec3(0, 0, 1);
+    glm::vec3 upRef = Math::upReference(d);
     glm::vec3 varRight = glm::normalize(glm::cross(upRef, d));
 
     const float len = 4.0f;
@@ -1269,14 +1271,14 @@ void Application::drawSunGizmo() {
     ImU32 col = sunSelected ? IM_COL32(255, 230, 120, 255) : IM_COL32(255, 190, 40, 220);
     ImDrawList* dl = ImGui::GetBackgroundDrawList();
 
-    // Trois rayons paralleles (icone de lumiere directionnelle).
+    // Trois rayons parallèles (icône de lumière directionnelle).
     for (int i = -1; i <= 1; ++i) {
         glm::vec3 off = varRight * (static_cast<float>(i) * 0.6f);
         ImVec2 a, b;
         if (project(sunGizmoPos + off, a) && project(tip + off, b)) {
             dl->AddLine(a, b, col, (i == 0) ? 3.0f : 1.5f);
 
-            // Pointe de fleche
+            // Pointe de flèche
             ImVec2 h1, h2;
             if (project(tip + off - d * head + varRight * (head * 0.4f), h1) &&
                 project(tip + off - d * head - varRight * (head * 0.4f), h2)) {
@@ -1286,7 +1288,7 @@ void Application::drawSunGizmo() {
         }
     }
 
-    // Petit disque : le "soleil" lui-meme.
+    // Petit disque : le "soleil" lui-même.
     ImVec2 c;
     if (project(sunGizmoPos, c)) {
         dl->AddCircleFilled(c, 7.0f, col);
@@ -1295,7 +1297,7 @@ void Application::drawSunGizmo() {
 }
 
 /*
-place la camera a distance du centre en le reagrdant 
+place la caméra à distance du centre, en le regardant
 on lit l'axe avant dans la matrice de vue
 */
 void Application::frameOrbit(const glm::vec3& center, float distance, float yaw, float pitch) {
@@ -1311,7 +1313,7 @@ void Application::frameOrbit(const glm::vec3& center, float distance, float yaw,
 void Application::setEditorMode(EditorMode m) {
     if (m == editorMode) return;
 
-    // on quitte la scen et on change l'orientation de la camera 
+    // on quitte la scène et on change l'orientation de la caméra
     if (m == EditorMode::Scene) {
         savedCamPos = camera->getPosition();
         savedCamYaw = camera->getYaw();
@@ -1323,7 +1325,7 @@ void Application::setEditorMode(EditorMode m) {
         frameOrbit(glm::vec3(0.0f), 3.5f, 150.0f, -20.0f);
     
     } else if (m == EditorMode::Animation) {
-        // edition du perso si il a un squelette
+        // édition du perso s'il a un squelette
         animTargetIndex = -1;
         if (selectedObjectIndex >= 0 && selectedObjectIndex < static_cast<int>(sceneObjects.size())) {
             int meshIdx = sceneObjects[selectedObjectIndex]->meshIndex;
@@ -1357,7 +1359,7 @@ bool Application::gameCameraActive() const {
 }
 
 void Application::updateGameCamera(float dt) {
-    // la cible n'est cachée qu'à la premiere personne : on repart de zéro à chaque image
+    // la cible n'est cachée qu'à la première personne : on repart de zéro à chaque image
     for (auto& o : sceneObjects) o->hiddenInView = false;
     if (!gameCameraActive()) return;
     const auto& target = sceneObjects[indexOfObject(gameCamera.targetId)];
@@ -1393,7 +1395,7 @@ void Application::updateGameCamera(float dt) {
     const float yaw = glm::radians(gameCamYaw), pitch = glm::radians(gameCamPitch);
     const glm::vec3 front(std::cos(yaw) * std::cos(pitch), std::sin(yaw) * std::cos(pitch), std::sin(pitch));
 
-    // première personne : la camera est dans les yeux, et le corps est caché (pas son ombre)
+    // première personne : la caméra est dans les yeux, et le corps est caché (pas son ombre)
     if (firstPerson) {
         target->hiddenInView = true;
         camera->setState(pivot, gameCamYaw, gameCamPitch);
@@ -1401,7 +1403,7 @@ void Application::updateGameCamera(float dt) {
     }
 
     // troisième personne et vue de dessus : la caméra recule depuis le point visé,
-    // dans la direction opposée a son regard. Un obstacle sur le trajet la ramène devant lui.
+    // dans la direction opposée à son regard. Un obstacle sur le trajet la ramène devant lui.
     constexpr float WALL_MARGIN = 0.25f;
     float wanted = gameCamera.distance;
     const PhysicsWorld::RayHit hit = physics.raycast(pivot, -front, gameCamera.distance + WALL_MARGIN, target->id);

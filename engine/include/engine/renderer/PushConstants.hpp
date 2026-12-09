@@ -1,8 +1,8 @@
 #pragma once
 #include <glm/glm.hpp>
 
-// Donnees "push constant" partagees par tous les draws (objets + grille).
-// DOIT rester synchronise avec le bloc layout(push_constant) des shaders
+// Données "push constant" partagées par tous les draws (objets + grille).
+// DOIT rester synchronisé avec le bloc layout(push_constant) des shaders
 // (shader.vert ET shader.frag).
 struct PushConstants {
     glm::mat4 model;                       // offset 0

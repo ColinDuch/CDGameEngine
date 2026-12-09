@@ -89,7 +89,7 @@ void Pipeline::createGraphicsPipeline(VkRenderPass renderPass, VkExtent2D swapch
 
     VkPipelineShaderStageCreateInfo shaderStages[] = {vertShaderStageInfo, fragShaderStageInfo};
 
-    // Un boneSetLayout non nul signale le pipeline SKINNE : deux bindings de sommets.
+    // Un boneSetLayout non nul signale le pipeline SKINNÉ : deux bindings de sommets.
     const bool skinned = (boneSetLayout != VK_NULL_HANDLE);
 
     auto vertexBinding = Vertex::getBindingDescription();
@@ -172,7 +172,7 @@ void Pipeline::createGraphicsPipeline(VkRenderPass renderPass, VkExtent2D swapch
     pushConstantRange.offset = 0;
     pushConstantRange.size = sizeof(PushConstants);
 
-    // set 0 = mesh, set 1 = environnement, sets 2+ = materiaux, dernier = os
+    // set 0 = mesh, set 1 = environnement, sets 2+ = matériaux, dernier = os
     std::vector<VkDescriptorSetLayout> setLayouts;
     setLayouts.push_back(descriptorSetLayout);
     if (envSetLayout != VK_NULL_HANDLE) {

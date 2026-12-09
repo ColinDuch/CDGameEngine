@@ -10,9 +10,9 @@
 #include <memory>
 #include <vector>
 
-// Carte d'ombres pour la lumiere directionnelle.
-// Rend la scene en PROFONDEUR SEULE depuis le soleil, dans sa propre passe.
-// Le resultat est echantillonne par shader.frag / terrain.frag (set 1, binding 1).
+// Carte d'ombres pour la lumière directionnelle.
+// Rend la scène en PROFONDEUR SEULE depuis le soleil, dans sa propre passe.
+// Le résultat est échantillonné par shader.frag / terrain.frag (set 1, binding 1).
 class ShadowMap {
 public:
     ShadowMap(const VulkanContext& ctx, uint32_t size = 2048);
@@ -21,11 +21,11 @@ public:
     ShadowMap(const ShadowMap&) = delete;
     ShadowMap& operator=(const ShadowMap&) = delete;
 
-    // Matrice lumiere : englobe une sphere de rayon `radius` centree sur `center`.
+    // Matrice lumière : englobe une sphère de rayon `radius` centrée sur `center`.
     static glm::mat4 computeLightSpace(const glm::vec3& lightDirection,
                                        const glm::vec3& center, float radius);
 
-    // Enregistre la passe d'ombre. A appeler AVANT le render pass principal.
+    // Enregistre la passe d'ombre. À appeler AVANT le render pass principal.
     void record(VkCommandBuffer cmd,
                 const std::vector<std::shared_ptr<SceneObject>>& objects,
                 const glm::mat4& lightSpace,

@@ -48,7 +48,7 @@ Application::~Application() {
 
 void Application::run() {
     loadPrefs();
-    // Projet passe en argument : on l'ouvre directement.
+    // Projet passé en argument : on l'ouvre directement.
     if (!startupProject.empty()) {
         namespace fs = std::filesystem;
         fs::path p(startupProject);
@@ -66,7 +66,7 @@ void Application::run() {
         input.update(window->getHandle());
         gameInput.update(window->getHandle(), input.gamepadState());
 
-        // Demande de fermeture (croix ou Echap) : on l'annule et on demande confirmation.
+        // Demande de fermeture (croix ou Échap) : on l'annule et on demande confirmation.
         if (window->shouldClose() || window->shouldExit()) {
             window->cancelClose();
             askQuit = true;
@@ -130,7 +130,7 @@ void Application::initRenderResources() {
     shadowMap = std::make_unique<ShadowMap>(vulkanContext, 2048);
     environment->setShadowMap(shadowMap->getImageView(), shadowMap->getSampler());
 
-    // Materiaux : le layout doit exister AVANT la creation des pipelines.
+    // Matériaux : le layout doit exister AVANT la création des pipelines.
     materialLayout = MaterialAsset::createLayout(vulkanDevice->getHandle());
     defaultMaterial = std::make_unique<MaterialAsset>(
         vulkanContext, descriptorPool->getHandle(), materialLayout, "Default");
@@ -186,7 +186,7 @@ void Application::initRenderResources() {
         terrainResX, terrainResY, terrainSizeX, terrainSizeY
     );
 
-    // Le terrain a son propre shader qui n'utilise PAS le set 2 : d'ou VK_NULL_HANDLE.
+    // Le terrain a son propre shader qui n'utilise PAS le set 2 : d'où VK_NULL_HANDLE.
     terrainPipeline = std::make_unique<Pipeline>(
         vulkanDevice->getHandle(), renderPass->getHandle(), swapchain->getExtent(),
         terrain->getLayerLayout(), environment->getLayout(),
@@ -195,8 +195,8 @@ void Application::initRenderResources() {
         "shaders/terrain_vert.spv", "shaders/terrain_frag.spv",
         4);
 
-    // Descriptor set dedie a la grille : UBO (binding 0) + textures bidon.
-    // Jamais echantillonnees (mode 3 sort avant), mais Vulkan veut des samplers valides.
+    // Descriptor set dédié à la grille : UBO (binding 0) + textures bidon.
+    // Jamais échantillonnées (mode 3 sort avant), mais Vulkan veut des samplers valides.
     {
         auto checker = generateCheckerboard(256, 8);
         gridDummyTexture = std::make_unique<Texture>(vulkanContext, checker.data(), 256, 256);
@@ -218,7 +218,7 @@ void Application::initRenderResources() {
 
 void Application::loadBuiltinMeshes() {
 
-    // --- Primitives de blockout : damier gris, disponibles des le demarrage. ---
+    // --- Primitives de blockout : damier gris, disponibles dès le démarrage. ---
     struct PrimitiveDef { const char* file; const char* name; };
     static const PrimitiveDef kPrimitives[] = {
         { "assets/models/Primitive_Cube.fbx",     "Cube" },
@@ -246,7 +246,7 @@ void Application::loadBuiltinMeshes() {
         }
     }
 
-    // --- Personnage rigge : PAS de texture -> il garde la couleur de son materiau. ---
+    // --- Personnage riggé : PAS de texture -> il garde la couleur de son matériau. ---
     try {
         auto character = std::make_shared<Mesh>(
             vulkanContext, "assets/models/Primitive_Character.fbx", "",
@@ -273,7 +273,7 @@ void Application::initScene() {
 
     loadBuiltinMeshes();
 
-    // Un objet au centre pour ne pas demarrer sur une scene vide.
+    // Un objet au centre pour ne pas démarrer sur une scène vide.
     if (!availableMeshes.empty()) {
         auto obj = std::make_shared<SceneObject>(availableMeshes[0]);
         obj->position = glm::vec3(0.0f);
@@ -373,8 +373,8 @@ void Application::updateUniformBuffer() {
     ubo.shininess = shininess;
     ubo.exposure = exposure;
     ubo.lightSpace = lightSpaceMatrix;
-    // Aucune passe d'ombre n'est enregistree en apercu de materiau : la shadow map
-    // contient encore la scene. On projette hors de sa zone pour que
+    // Aucune passe d'ombre n'est enregistrée en aperçu de matériau : la shadow map
+    // contient encore la scène. On projette hors de sa zone pour que
     // shadowFactor() renvoie 1.0 partout.
     if (editorMode == EditorMode::Material) {
         ubo.lightSpace = glm::translate(glm::mat4(1.0f), glm::vec3(1.0e6f));
@@ -411,13 +411,13 @@ void Application::drawFrame() {
     const float gameDt = isPlaying ? deltaTime * timeScale : deltaTime;     // le temps du jeu, 0 en pause
     if (isPlaying) updateGameplay(gameDt);
     if (isPlaying && stopRequested) stopPlay();     // Engine.quit : après les scripts, jamais pendant
-    audio->update();        // libére les sons terminés 
+    audio->update();        // libère les sons terminés 
 
     profiler.mark(FrameProfiler::Scripts);
 
     if (isPlaying) {
         physics.step(gameDt);       // après les scripts, avant les animations
-        // les objets suivent leurs corps physique
+        // les objets suivent leur corps physique
         for (auto& o : sceneObjects) physics.getTransform(o->id, o->position, o->orientation);
         updateGameCamera(deltaTime); // après la physique : elle suit la position finale
     }

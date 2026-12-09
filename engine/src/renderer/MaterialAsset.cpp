@@ -13,7 +13,7 @@ const char* const MapSlotNames[MAP_COUNT] = {
 
 namespace {
 
-// Petite texture unie 2x2 : sert de valeur par defaut quand une carte est absente.
+// Petite texture unie 2x2 : sert de valeur par défaut quand une carte est absente.
 std::vector<unsigned char> solid(unsigned char r, unsigned char g, unsigned char b, unsigned char a) {
     std::vector<unsigned char> px(2 * 2 * 4);
     for (int i = 0; i < 4; ++i) {
@@ -28,7 +28,7 @@ std::vector<unsigned char> defaultPixels(int slot) {
     switch (slot) {
         case MAP_NORMAL:   return solid(128, 128, 255, 255);   // normale plate (0,0,1)
         case MAP_HEIGHT:   return solid(0, 0, 0, 255);         // aucun relief
-        case MAP_EMISSIVE: return solid(0, 0, 0, 255);         // aucune emission
+        case MAP_EMISSIVE: return solid(0, 0, 0, 255);         // aucune émission
         default:           return solid(255, 255, 255, 255);   // multiplicateur neutre
     }
 }
@@ -38,7 +38,7 @@ std::vector<unsigned char> defaultPixels(int slot) {
 VkDescriptorSetLayout MaterialAsset::createLayout(VkDevice device) {
     std::array<VkDescriptorSetLayoutBinding, 1 + MAP_COUNT> b{};
 
-    // binding 0 : les facteurs du materiau
+    // binding 0 : les facteurs du matériau
     b[0].binding = 0;
     b[0].descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
     b[0].descriptorCount = 1;
@@ -93,7 +93,7 @@ void MaterialAsset::createDefaultMaps() {
     for (int i = 0; i < MAP_COUNT; ++i) {
         auto px = defaultPixels(i);
         defaults[i] = std::make_unique<Texture>(ctx, px.data(), 2, 2);
-        maps[i] = nullptr;   // on utilisera defaults[i] tant qu'aucune carte n'est chargee
+        maps[i] = nullptr;   // on utilisera defaults[i] tant qu'aucune carte n'est chargée
     }
 }
 
@@ -148,12 +148,12 @@ void MaterialAsset::writeSet() {
 void MaterialAsset::setMap(int slot, const std::string& path) {
     if (slot < 0 || slot >= MAP_COUNT) return;
 
-    vkDeviceWaitIdle(ctx.device);          // le set peut etre en cours d'utilisation
+    vkDeviceWaitIdle(ctx.device);          // le set peut être en cours d'utilisation
     maps[slot] = std::make_unique<Texture>(ctx, path);
     mapPaths[slot] = path;
     paramData.mapFlags |= (1 << slot);
 
-    writeSet();                            // meme set reecrit : le handle ne change pas
+    writeSet();                            // même set réécrit : le handle ne change pas
     uploadParams();
 }
 

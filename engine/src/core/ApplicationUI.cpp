@@ -2,6 +2,7 @@
 #include <engine/core/Config.hpp>
 #include <engine/core/Localization.hpp>
 #include <engine/core/UiHelpers.hpp>
+#include <engine/core/MathUtils.hpp>
 
 #include <engine/renderer/UniformBufferObject.hpp>
 #include <engine/renderer/GriGeometry.hpp>
@@ -161,7 +162,7 @@ void Application::drawAssetsPanel() {
         return;
     }
 
-    // L'index peut survivre a un echec de chargement : on le ramene dans les bornes.
+    // L'index peut survivre à un échec de chargement : on le ramène dans les bornes.
     if (selectedMeshIndex < 0 || selectedMeshIndex >= static_cast<int>(meshNames.size())) {
         selectedMeshIndex = 0;
     }
@@ -187,7 +188,7 @@ void Application::drawAssetsPanel() {
         newObject->name = meshNames[selectedMeshIndex] + " " + std::to_string(sceneObjects.size());
         newObject->metallic  = availableMeshes[newObject->meshIndex]->getMetallic();
         newObject->roughness = availableMeshes[newObject->meshIndex]->getRoughness();
-        // Les primitives de blockout sont en projection monde par defaut.
+        // Les primitives de blockout sont en projection monde par défaut.
         newObject->worldUvScale = availableMeshes[selectedMeshIndex]->isSkinned() ? 0.0f : 1.0f;
         
         sceneObjects.push_back(newObject);
@@ -216,13 +217,13 @@ void Application::drawObjectNode(int i) {
     const std::string& objName = sceneObjects[i]->name;
     std::string display = objName.empty() ? ("Object " + std::to_string(i)) : objName;
 
-    // Le fond de ImGuiTreeNodeFlags_Selected depend du theme et peut etre
+    // Le fond de ImGuiTreeNodeFlags_Selected dépend du thème et peut être
     // invisible : on force en plus une couleur de TEXTE et un fond lisible.
     int pushed = 0;
     if (sel) {
         ImGui::PushStyleColor(ImGuiCol_Text,
             active ? ImVec4(1.00f, 0.78f, 0.30f, 1.0f)    // objet ACTIF
-                   : ImVec4(1.00f, 0.62f, 0.20f, 1.0f));  // autres selectionnes
+                   : ImVec4(1.00f, 0.62f, 0.20f, 1.0f));  // autres sélectionnés
         ImGui::PushStyleColor(ImGuiCol_Header,       ImVec4(0.35f, 0.26f, 0.08f, 1.0f));
         ImGui::PushStyleColor(ImGuiCol_HeaderActive, ImVec4(0.45f, 0.33f, 0.10f, 1.0f));
         pushed = 3;
@@ -244,7 +245,7 @@ void Application::drawObjectNode(int i) {
         ImGui::TextUnformatted(display.c_str());
         ImGui::EndDragDropSource();
     }
-    // Cible : on le lache sur un autre pour le parenter.
+    // Cible : on le lâche sur un autre pour le parenter.
     if (ImGui::BeginDragDropTarget()) {
         if (const ImGuiPayload* pl = ImGui::AcceptDragDropPayload("SCENE_OBJECT")) {
             setParent(*static_cast<const int*>(pl->Data), i);
@@ -300,7 +301,7 @@ void Application::drawHierarchyPanel() {
         selectedObjectIndex = -1;
     }
 
-    // Zone de depot "racine" : lacher un objet ici le detache de son parent.
+    // Zone de dépôt "racine" : lâcher un objet ici le détache de son parent.
     ImGui::Dummy(ImVec2(ImGui::GetContentRegionAvail().x, 24.0f));
     if (ImGui::BeginDragDropTarget()) {
         if (const ImGuiPayload* pl = ImGui::AcceptDragDropPayload("SCENE_OBJECT")) {
@@ -441,7 +442,7 @@ void Application::drawInspectorPanel() {
             if (ImGui::IsItemActivated()) pushUndo();
         }
 
-        // ---- Orientation du modele ----
+        // ---- Orientation du modèle ----
         if (selected->meshIndex >= 0 && selected->meshIndex < static_cast<int>(availableMeshes.size())
             && availableMeshes[selected->meshIndex]->getBuiltinName().empty() && !isPlaying) {
             bool yUp = availableMeshes[selected->meshIndex]->isYUpToZUp();
@@ -562,7 +563,7 @@ void Application::drawMaterialPanel() {
 
     ImGui::Begin(trWin("Materials", "materials").c_str(), &showMaterialPanel, panelFlags);
 
-    // --- Bibliotheque ---
+    // --- Bibliothèque ---
     ImGui::InputText("##matname", materialNameBuf, sizeof(materialNameBuf));
     ImGui::SameLine();
     if (ImGui::Button(Lang::tr("New"))) {
@@ -591,8 +592,8 @@ void Application::drawMaterialPanel() {
 
     ImGui::Separator();
 
-    // --- Assignation a l'objet selectionne ---
-    // --- Objets utilisant ce materiau (cochable, marche dans les deux modes) ---
+    // --- Assignation à l'objet sélectionné ---
+    // --- Objets utilisant ce matériau (cochable, marche dans les deux modes) ---
     ImGui::Text("%s", Lang::tr("Applied to"));
 
     ImGui::BeginChild("##matobjs", ImVec2(0, 130), true);
@@ -611,7 +612,7 @@ void Application::drawMaterialPanel() {
             pushUndo();
             sceneObjects[i]->materialIndex = uses ? selectedMaterial : -1;
         }
-        // Signale l'objet qui porte DEJA un autre materiau.
+        // Signale l'objet qui porte DÉJÀ un autre matériau.
         if (!uses && matIdx >= 0 && matIdx < static_cast<int>(materials.size())) {
             ImGui::SameLine();
             ImGui::TextDisabled("(-> %s)", materials[matIdx]->getName().c_str());
@@ -708,7 +709,7 @@ void Application::buildUI() {
 
     drawMenuBar();
 
-    // en Play, la vue jeu :seuls la barre de menus (Stop) et le HUD restent
+    // en Play, la vue jeu : seuls la barre de menus (Stop) et le HUD restent
     const bool gameView = isPlaying && maximizeOnPlay && !showEditorInPlay;
     commandBuffer->setGridVisible(gridVisible && !gameView);
 
@@ -726,7 +727,7 @@ void Application::buildUI() {
         drawSunGizmo();
         drawGizmo();
         drawColliders();
-        updateViewportPick();   // apres le gizmo : il a la priorite sur le clic
+        updateViewportPick();   // après le gizmo : il a la priorité sur le clic
         drawGameInputPanel();
         drawPrefabsPanel();
         drawInputPanel();
@@ -743,10 +744,10 @@ void Application::buildUI() {
         drawCameraPanel();
     }
 
-    // Etat transmis au rendu, chaque frame et dans les deux modes.
+    // État transmis au rendu, chaque frame et dans les deux modes.
     commandBuffer->setTerrainModel(terrain->getModelMatrix());
     
-    //zone d'ombre qui suit le reagard 
+    // zone d'ombre qui suit le regard 
     glm::mat4 camView = camera->getViewMatrix();
     glm::vec3 camFwd = -glm::vec3(camView[0][2], camView[1][2], camView[2][2]);
     glm::vec3 camPos = camera->getPosition();
@@ -763,12 +764,11 @@ void Application::buildUI() {
         shadowCenter.z = terrain->heightAtWorld(shadowCenter.x, shadowCenter.y);
     }
 
-    //ancrage sur la grille des texels
+    // ancrage sur la grille des texels
     {
         glm::vec3 sdir = glm::normalize(lightDirection);
         if (glm::length(lightDirection) < 0.0001f) sdir = glm::vec3(0.0f, 0.0f, -1.0f);
-        glm::vec3 sup = (std::abs(sdir.z) > 0.99f) ? glm::vec3(0.0f, 1.0f, 0.0f)
-                                                   : glm::vec3(0.0f, 0.0f, 1.0f);
+        glm::vec3 sup = Math::upReference(sdir);
         
         glm::mat4 lightView = glm::lookAt(shadowCenter -sdir * (shadowRadius * 2.0f),
                                          shadowCenter, sup);
@@ -799,7 +799,7 @@ void Application::buildUI() {
     culledCount = 0;
 
     for (int i = 0; i < static_cast<int>(sceneObjects.size()); ++i) {
-        // --- Frustum culling : boite locale transformee dans le monde. ---
+        // --- Frustum culling : boîte locale transformée dans le monde. ---
         if (frustumCullingEnabled) {
             const auto& mesh = sceneObjects[i]->getMesh();
             if (mesh) {
@@ -836,7 +836,7 @@ void Application::buildUI() {
         return glm::dot(da, da) > glm::dot(db, db);   // du plus loin au plus proche
     });
 
-    // mode anim, perso seul pas de terrain
+    // mode anim : le perso seul, pas de terrain
     if (editorMode == EditorMode::Animation) {
         opaqueOrder.clear();
         transparentOrder.clear();
@@ -851,9 +851,9 @@ void Application::buildUI() {
 
     commandBuffer->setSkinned(skinnedPipeline->getHandle(), skinnedPipeline->getLayout());
     
-    // Le ciel est a l'infini : on retire la TRANSLATION de la vue avant d'inverser.
-    // Sinon, camera loin de l'origine (ou grand far plane) = annulation catastrophique
-    // en float32 dans sky.frag, et le ciel se pixellise en gros carres.
+    // Le ciel est à l'infini : on retire la TRANSLATION de la vue avant d'inverser.
+    // Sinon, caméra loin de l'origine (ou grand far plane) = annulation catastrophique
+    // en float32 dans sky.frag, et le ciel se pixellise en gros carrés.
     glm::mat4 skyView = glm::mat4(glm::mat3(camera->getViewMatrix()));
     commandBuffer->setSkyMatrix(glm::inverse(projectionMatrix * skyView));
     commandBuffer->setSkyExposure(exposure);
@@ -899,7 +899,7 @@ void Application::drawFpsCounter() {
 
     ImGuiIO& io = ImGui::GetIO();
 
-    // Positionne l'overlay en haut a droite.
+    // Positionne l'overlay en haut à droite.
     const float pad = 10.0f;
     ImVec2 workPos = ImGui::GetMainViewport()->WorkPos;
     ImVec2 workSize = ImGui::GetMainViewport()->WorkSize;
@@ -919,7 +919,7 @@ void Application::drawFpsCounter() {
         ImGui::Text(Lang::tr("%.1f FPS"), io.Framerate);
         ImGui::Text(Lang::tr("%.2f ms/frame"), 1000.0f / io.Framerate);
 
-        // détail par étape : ce qui coute vraiment, en millisecondes (les FPS trompent)
+        // détail par étape : ce qui coûte vraiment, en millisecondes (les FPS trompent)
         if (showProfiler) {
             ImGui::Separator();
             const double total = std::max(profiler.total(), 0.001);
@@ -1052,7 +1052,7 @@ void Application::drawCameraPanel() {
     if (ImGui::DragFloat(Lang::tr("Fly speed"), &sp, 0.5f, 0.1f, 2000.0f, "%.1f"))
         camera->setMovementSpeed(sp);
     
-    // ---- Camera de jeu ----
+    // ---- Caméra de jeu ----
     ImGui::SeparatorText(Lang::tr("Game camera"));    
     const char* modes[] = { Lang::tr("Editor camera"), Lang::tr("Third person"), Lang::tr("First person"), Lang::tr("Top-down") };
     int mode = static_cast<int>(gameCamera.mode);
@@ -1160,7 +1160,7 @@ void Application::drawAnimationPanel() {
         ImGui::SetNextItemWidth(-1.0f);
         ImGui::InputTextWithHint("##animfilter", Lang::tr("Search..."), animFilter, sizeof(animFilter));
 
-        //comparaison insensible a la casse, sur un fragment qulconque du nom
+        // comparaison insensible à la casse, sur un fragment quelconque du nom
         auto matches = [&](const std::string& name) {
             if (animFilter[0] == '\0') return true;
             std::string a = name, b = animFilter;
@@ -1213,7 +1213,7 @@ void Application::drawAnimationPanel() {
             ImGui::DragFloat(Lang::tr("Blend time"), &obj->animBlendDuration, 0.01f, 0.0f, 1.0f, "%.2f s");
             ImGui::TextDisabled("%s : %.2f s, %d %s", c.name.c_str(),c.duration, static_cast<int>(c.channels.size()), Lang::tr("channels"));
 
-            // suppression, avec confirmation : Ctrl+Z ne peut pas la defaire
+            // suppression, avec confirmation : Ctrl+Z ne peut pas la défaire
             if (!isPlaying && ImGui::Button(Lang::tr("Delete clip"))) {
                 clipToDelete = obj->animClip;
                 ImGui::OpenPopup("###deleteclip");
@@ -1221,7 +1221,7 @@ void Application::drawAnimationPanel() {
         }
     }
 
-    // fenetre de confirmation, hors du bloc du clip : elle reste ouverte meme si la selection change
+    // fenêtre de confirmation, hors du bloc du clip : elle reste ouverte même si la sélection change
     const std::string title = std::string(Lang::tr("Delete clip?")) + "###deleteclip";
     if (ImGui::BeginPopupModal(title.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
         const bool valid = clipToDelete >= 0 && clipToDelete < static_cast<int>(clips.size());
@@ -1293,7 +1293,7 @@ void Application::drawTimelinePanel() {
     dl->AddRectFilled(p0, p1, IM_COL32(28, 28, 32, 255), 3.0f);
     dl->AddRect(p0, p1, IM_COL32(70, 70, 80, 255), 3.0f);
 
-    //graduation, une par secondes, plus fines toutes les 0.1s si la place est disponnible
+    // graduations : une par seconde, plus fines toutes les 0.1 s si la place le permet
     float pxPerSec = width / dur;
     float step = (pxPerSec > 300.0f) ? 0.1f : 1.0f;
     for (float t = 0.0f; t <= dur + 1e-4f; t += step) {
@@ -1307,12 +1307,12 @@ void Application::drawTimelinePanel() {
         }
     }
 
-    // tete de lecture
+    // tête de lecture
     float headX = p0.x + (obj->animTime / dur) * width;
     dl->AddLine(ImVec2(headX - 6.0f, p0.y), ImVec2(headX, p1.y), IM_COL32(255, 190, 60, 255),2.0f);
     dl->AddTriangleFilled(ImVec2(headX - 6.0f, p0.y), ImVec2(headX + 6.0f, p0.y), ImVec2(headX, p0.y +9.0f), IM_COL32(255, 190, 60, 255));
 
-    // marqueurs de notify
+    // marqueurs de notification
     auto& clipsMut = availableMeshes[obj->meshIndex]->getClipsMutable();
     AnimationClip& clipMut = clipsMut[obj->animClip];
 
@@ -1326,10 +1326,10 @@ void Application::drawTimelinePanel() {
         dl->AddText(ImVec2(nx + 7.0f, p0.y + 16.0f), col, clipMut.notifies[n].name.c_str());
     }
 
-    //zone cliquable
+    // zone cliquable
     ImGui::InvisibleButton("##track", ImVec2(width, trackH), ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
     float mouseT = std::clamp((ImGui::GetIO().MousePos.x - p0.x) / width, 0.0f, 1.0f) * dur;
-    //click droit pose un notify a l endroit de la souris 
+    // le clic droit pose une notification à l'endroit de la souris 
     if ( ImGui::IsItemClicked(ImGuiMouseButton_Right) && animNotifyName[0] != '\0') {
         clipMut.notifies.push_back({ mouseT, std::string(animNotifyName) });
         animSelectedNotify = static_cast<int>(clipMut.notifies.size()) - 1;
@@ -1397,7 +1397,7 @@ void Application::drawPrefabsPanel() {
         ImGui::Selectable(name.c_str(), false, ImGuiSelectableFlags_AllowDoubleClick);
         if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) && !isPlaying) {
             pushUndo();
-            const int index = instantiatePrefab(name, orbitTarget);   // la ou regarde la camera
+            const int index = instantiatePrefab(name, orbitTarget);   // là où regarde la caméra
             if (index >= 0) selectObject(index, false, false);
                 }
         if (!isPlaying && ImGui::BeginPopupContextItem()) {     // clic droit sur le nom
@@ -1431,27 +1431,37 @@ void Application::drawPrefabsPanel() {
 }
 
 // le HUD des scripts : un écran de 1920 x 1080, étiré à la taille de la fenêtre.
-// Dessine derrière les paneaux de l'éditeur, devant la scène 
+// Dessiné derrière les panneaux de l'éditeur, devant la scène 
 void Application::drawHud() {
     if (!isPlaying || !scripts) return;
+
+    // ombre portée sous les textes : elle les garde lisibles sur un fond clair (ciel, neige)
+    constexpr float SHADOW_OFFSET = 0.05f;      // décalage vers le bas à droite, en fraction de la taille du texte...
+    constexpr float SHADOW_MIN = 1.0f;          // ...mais au moins 1 pixel, sinon elle disparaît sur un petit texte
+    constexpr float SHADOW_OPACITY = 0.6f;      // noire, à 60 % de l'opacité du texte
+    const ImU32 MISSING_IMAGE = IM_COL32(255, 0, 255, 255);     // magenta : la couleur des textures manquantes
+
     ImFont* font = imguiLayer->getHudFont();
     const ImGuiViewport* vp = ImGui::GetMainViewport();
-    const float sx = vp->WorkSize.x / 1920.0f;
-    const float sy = vp->WorkSize.y / 1080.0f;
+    // facteurs d'étirement : un pixel du HUD vaut sx pixels de la fenêtre en largeur, sy en hauteur
+    const float sx = vp->WorkSize.x / ScriptEngine::HUD_WIDTH;
+    const float sy = vp->WorkSize.y / ScriptEngine::HUD_HEIGHT;
     ImDrawList* dl = ImGui::GetBackgroundDrawList();
-    
+
     for (const auto& it : scripts->getHudItems()) {
         const ImVec2 pos(vp->WorkPos.x + it.x * sx, vp->WorkPos.y + it.y * sy);
         const ImU32 color = ImGui::ColorConvertFloat4ToU32(ImVec4(it.r, it.g, it.b, it.a));
 
         if (it.kind == ScriptEngine::HudItem::Kind::Image) {
-            if (it.w <= 0.0f || it.h <=0.0f) continue;
+            if (it.w <= 0.0f || it.h <= 0.0f) continue;
             const ImVec2 end(pos.x + it.w * sx, pos.y + it.h * sy);
             const HudImage& img = hudImage(it.text);
             if (img.set == VK_NULL_HANDLE) {
-                dl->AddRectFilled(pos, end, IM_COL32(255, 0, 255, 255));    // introuvable : magenta, comme les textures
+                dl->AddRectFilled(pos, end, MISSING_IMAGE);
             } else {
+                // ImGui désigne une texture par un nombre : on lui donne le descriptor set Vulkan de l'image
                 const ImTextureID id = static_cast<ImTextureID>(reinterpret_cast<uintptr_t>(img.set));
+                // (0,0)-(1,1) : toute l'image, du coin haut gauche au coin bas droit ; color la teinte 
                 dl->AddImage(id, pos, end, ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f), color);
             }
             continue;
@@ -1464,14 +1474,16 @@ void Application::drawHud() {
             continue;
         }
 
+        // texte : sa taille suit la hauteur de la fenêtre, comme tout le HUD
         const float size = it.size * sy;
         ImVec2 p = pos;
+        // aligné au centre (0.5) ou à droite (1) : on recule de cette part de la largeur mesurée du texte
         if (it.align > 0.0f) p.x -= font->CalcTextSizeA(size, FLT_MAX, 0.0f, it.text.c_str()).x * it.align;
 
-        const float shadow= std::max(1.0f, size * 0.05f);       // ombre portée : lisible sur un ciel clair
-        dl->AddText(font, size, ImVec2(p.x + shadow, p.y + shadow), 
-                    ImGui::ColorConvertFloat4ToU32(ImVec4(0.0f, 0.0f, 0.0f, it.a * 0.6f)), it.text.c_str());
-                    dl->AddText(font, size, p, color, it.text.c_str());
+        const float shadow = std::max(SHADOW_MIN, size * SHADOW_OFFSET);
+        const ImU32 shadowColor = ImGui::ColorConvertFloat4ToU32(ImVec4(0.0f, 0.0f, 0.0f, it.a * SHADOW_OPACITY));
+        dl->AddText(font, size, ImVec2(p.x + shadow, p.y + shadow), shadowColor, it.text.c_str());
+        dl->AddText(font, size, p, color, it.text.c_str());
     }
 }
 
@@ -1491,7 +1503,7 @@ const Application::HudImage& Application::hudImage(const std::string& rel) {
     return hudImages.emplace(rel, img).first->second;
 }
 
-// au stop et à la dermeture : le gpu doit d'abord avoir fini de les dessiner
+// au Stop et à la fermeture : le GPU doit d'abord avoir fini de les dessiner
 void Application::clearHudImages() {
     if (hudImages.empty()) return;
     vkDeviceWaitIdle(vulkanDevice->getHandle());

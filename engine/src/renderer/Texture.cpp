@@ -87,20 +87,20 @@ void Texture::createTextureImage(const std::string& filepath, VkCommandPool comm
     void* pixels = nullptr;
     VkDeviceSize imageSize = 0;
 
-    // Un .hdr contient des valeurs FLOTTANTES non bornees (soleil >> 1.0).
+    // Un .hdr contient des valeurs FLOTTANTES non bornées (soleil >> 1.0).
     const bool isHdr = stbi_is_hdr(filepath.c_str());
 
     if (isHdr) {
         pixels = stbi_loadf(filepath.c_str(), &texWidth, &texHeight, &texChannels, STBI_rgb_alpha);
         imageSize = static_cast<VkDeviceSize>(texWidth) * texHeight * 4 * sizeof(float);
-        format = VK_FORMAT_R32G32B32A32_SFLOAT;   // lineaire, pas de sRGB
+        format = VK_FORMAT_R32G32B32A32_SFLOAT;   // linéaire, pas de sRGB
     } else {
         pixels = stbi_load(filepath.c_str(), &texWidth, &texHeight, &texChannels, STBI_rgb_alpha);
         imageSize = static_cast<VkDeviceSize>(texWidth) * texHeight * 4;
         format = VK_FORMAT_R8G8B8A8_SRGB;
     }
 
-    // Mipmaps seulement pour l'environnement HDR (moyenne du ciel + flou de rugosite).
+    // Mipmaps seulement pour l'environnement HDR (moyenne du ciel + flou de rugosité).
     mipLevels = isHdr
         ? static_cast<uint32_t>(std::floor(std::log2(std::max(texWidth, texHeight)))) + 1
         : 1;
@@ -288,7 +288,7 @@ void Texture::createTextureSampler() {
 
 void Texture::generateMipmaps(VkCommandPool commandPool, VkQueue graphicsQueue,
                               int texWidth, int texHeight) {
-    // Le blit lineaire doit etre supporte par le format ; sinon on retombe sur NEAREST.
+    // Le blit linéaire doit être supporté par le format ; sinon on retombe sur NEAREST.
     VkFormatProperties props;
     vkGetPhysicalDeviceFormatProperties(physicalDevice, format, &props);
     VkFilter blitFilter =
@@ -310,7 +310,7 @@ void Texture::generateMipmaps(VkCommandPool commandPool, VkQueue graphicsQueue,
     int32_t mipW = texWidth, mipH = texHeight;
 
     for (uint32_t i = 1; i < mipLevels; ++i) {
-        // Le niveau precedent devient source de lecture.
+        // Le niveau précédent devient source de lecture.
         barrier.subresourceRange.baseMipLevel = i - 1;
         barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
         barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;

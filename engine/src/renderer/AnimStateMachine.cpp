@@ -6,7 +6,7 @@
 
 /*
 -----------------------------
-Asset : definition partagee 
+Asset : définition partagée 
 -----------------------------
 */
 
@@ -28,7 +28,7 @@ void AnimStateMachineAsset::removeParam(int index) {
 
     for (auto& tr : transitions) {
         for (auto& c : tr.conditions) {
-            if (c.param == index) c.param = -1;     //on ne supprime pas la condition
+            if (c.param == index) c.param = -1;     // on ne supprime pas la condition
             else if (c.param > index) --c.param;
         }
     }
@@ -45,20 +45,20 @@ void AnimStateMachineAsset::restoreFrom(const AnimStateMachineAsset& o) {
     states = o.states;
     transitions = o.transitions;
     entry = o.entry;
-    touch();    // la revision ne recule jamais : les instances se reinitialisent
+    touch();    // la révision ne recule jamais : les instances se réinitialisent
 }
 
 void AnimStateMachineAsset::removeState(int index) {
     if (index < 0 || index >= static_cast<int>(states.size())) return;
     states.erase(states.begin() + index);
 
-    //une transition vers ou depuis cet etat n a plus de sens 
+    // une transition vers ou depuis cet état n'a plus de sens 
     transitions.erase(std::remove_if(transitions.begin(), transitions.end(), 
         [index](const AnimTransition& tr) { return tr.from == index || tr.to == index; }),
         transitions.end());
     
     for (auto& tr : transitions) {
-        if (tr.from > index) --tr.from;     // -1 (n importe lequel) n est pas une touche 
+        if (tr.from > index) --tr.from;     // -1 (n'importe lequel) n'est pas un index à décaler 
         if (tr.to > index) --tr.to;
     }
 
@@ -69,7 +69,7 @@ void AnimStateMachineAsset::removeState(int index) {
 
 /*
 -------------------------------------------
-Instance : execution par objet
+Instance : exécution par objet
 -------------------------------------------
 */
 
@@ -85,7 +85,7 @@ void AnimStateMachineInstance::reset() {
 
 namespace {
 
-    // cherche un parametre du bon, type, -1 sinon
+    // cherche un paramètre du bon type, -1 sinon
     int paramOfType(const AnimStateMachineInstance& sm, const std::string& n, AnimParamType t) {
         if (!sm.asset) return -1;
         int i = sm.asset->findParam(n);
@@ -132,7 +132,7 @@ namespace {
 
     bool conditionMet(const AnimStateMachineInstance& sm, const AnimCondition& c) {
 
-        //parametre supprime ou invalide : la condition est fausse 
+        // paramètre supprimé ou invalide : la condition est fausse 
         if (c.param < 0 || c.param >= static_cast<int>(sm.values.size())) return false;
         float v =sm.values[c.param];
         switch (c.op) {
@@ -177,7 +177,7 @@ bool stepStateMachine(SceneObject& obj, const std::vector<AnimationClip>& clips)
     if (!sm.active()) return false;
     const AnimStateMachineAsset& a = *sm.asset;
 
-    // la structure a change depuis le dernier pas : les index ne sont plus fiables
+    // la structure a changé depuis le dernier pas : les index ne sont plus fiables
     if (sm.seenRevision != a.getRevision() || sm.values.size() != a.params.size()) sm.reset();
 
     const int stateCount = static_cast<int>(a.states.size());
@@ -203,11 +203,11 @@ bool stepStateMachine(SceneObject& obj, const std::vector<AnimationClip>& clips)
 
             applyState(obj, tr.to, clips, tr.fade);
             changed = true;
-            break;      //une seule transition par image
+            break;      // une seule transition par image
         }
     }
 
-    // un trigger ne vit qu une image : consomme ou perdu
+    // un trigger ne vit qu'une image : consommé ou perdu
     clearTriggers(sm);
     return changed;
 }

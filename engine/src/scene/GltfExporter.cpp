@@ -49,7 +49,7 @@ void GltfExporter::exportScene(const std::string& filepath,
     w.key("generator"); w.value("GameEngine");
     w.endObject();
 
-    // --- Scene / Nodes ---
+    // --- Scène / Nodes ---
     w.key("scene"); w.value(0);
 
     w.key("scenes");

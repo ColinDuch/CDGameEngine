@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-// Un sous-mesh tel qu'il est stocke dans le cache binaire.
+// Un sous-mesh tel qu'il est stocké dans le cache binaire.
 struct MeshCacheSubMesh {
     uint32_t  indexOffset = 0;
     uint32_t  indexCount = 0;
@@ -18,7 +18,7 @@ struct MeshCacheSubMesh {
     std::string normalPath;
 };
 
-// Geometrie complete d'un Mesh, prete a etre ecrite ou relue.
+// Géométrie complète d'un Mesh, prête à être écrite ou relue.
 struct MeshCacheData {
     std::vector<Vertex>   vertices;
     std::vector<uint32_t> indices;
@@ -34,9 +34,9 @@ namespace MeshCache {
     MeshCacheData load(const std::string& path);
 
     // --- Cache d'import (global, jetable) ---
-    // Chemin du .emesh correspondant a un fichier source (.obj/.fbx/...).
+    // Chemin du .emesh correspondant à un fichier source (.obj/.fbx/...).
     std::string cachePathFor(const std::string& sourcePath);
-    // Vrai si ce cache existe et est plus recent que sa source.
+    // Vrai si ce cache existe et est plus récent que sa source.
     bool isFresh(const std::string& cachePath, const std::string& sourcePath);
     
 }

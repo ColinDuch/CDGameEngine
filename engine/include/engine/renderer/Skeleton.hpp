@@ -11,12 +11,12 @@
 #include <vector>
 #include <cstddef>
 
-// Donnees de skinning d'un sommet. Buffer SEPARE (binding 1) : on ne
+// Données de skinning d'un sommet. Buffer SÉPARÉ (binding 1) : on ne
 // veut pas alourdir Vertex, qui sert aussi au terrain.
 struct VertexSkin {
     glm::ivec4 boneIds{0, 0, 0, 0};
     glm::vec4  weights{0.0f};
-    // Binding 1 : buffer separe, present uniquement sur les meshes skinnes.
+    // Binding 1 : buffer séparé, présent uniquement sur les meshes skinnés.
     static VkVertexInputBindingDescription bindingDescription() {
         VkVertexInputBindingDescription b{};
         b.binding = 1;
@@ -40,10 +40,10 @@ struct VertexSkin {
 };
 
 /*
-les fbx portent des espaces blancs dans leurs nom qui varie a l'export 
-aka ça peut faire buge une anim en faisant en sorte que seul l'os
-de la racine soit présent donc on compare que ce qui suit les ":"
-souvent utilise comme norme "mixamorig1: hips"
+les FBX portent dans leurs noms des espaces qui varient d'un export à l'autre ; 
+ça peut casser une animation, en faisant que seul l'os
+de la racine soit retrouvé. On ne compare donc que ce qui suit le ":",
+souvent utilisé comme norme : "mixamorig1: hips"
 */
 inline std::string normalizeBoneName(const std::string& n) {
     size_t colonPos = n.rfind(':');
@@ -59,9 +59,9 @@ struct BoneInfo {
 };
 
 /*
-Transformation d un os, decomposee : c est la seule forme
-qui se melange
-Interpoler des matrices donne du cisaillement 
+Transformation d'un os, décomposée : c'est la seule forme
+qui se mélange.
+Interpoler des matrices donne du cisaillement. 
 */
 struct BoneTransform{
     glm::vec3 position{0.0f};
@@ -69,7 +69,7 @@ struct BoneTransform{
     glm::vec3 scale{1.0f};
 };
 
-// une pose qui est egale a la transformation locale de chaque os a un instant donne
+// une pose : la transformation locale de chaque os à un instant donné
 using Pose = std::vector<BoneTransform>;
 
 struct Skeleton {
@@ -77,9 +77,9 @@ struct Skeleton {
     std::unordered_map<std::string, int> nameToIndex;
     glm::mat4 globalInverse{1.0f};
 
-    // redressement applique a l import (Y-up -> Z-up) : les sommets sont tournes,
-    // et les matrices d os l encadrent pour que le squelette tourne avec eux.
-    // Les animations restent intactes : elles parlent en repere local des os.
+    // redressement appliqué à l'import (Y-up -> Z-up) : les sommets sont tournés,
+    // et les matrices d'os l'encadrent pour que le squelette tourne avec eux.
+    // Les animations restent intactes : elles parlent en repère local des os.
     glm::mat4 axisFix{1.0f};
     glm::mat4 axisFixInv{1.0f};
 
@@ -90,23 +90,23 @@ struct Skeleton {
         return (it == nameToIndex.end()) ? -1 : it->second;
     }
 
-    // Nombre d'os reellement lies a des sommets (les autres sont
-    // des noeuds intermediaires de la hierarchie).
+    // Nombre d'os réellement liés à des sommets (les autres sont
+    // des nœuds intermédiaires de la hiérarchie).
     int skinnedCount() const {
         int nbSkinned = 0;
         for (const auto& b : bones) if (b.skinned) ++nbSkinned;
         return nbSkinned;
     }
 
-    // Matrices envoyees au GPU. locals == nullptr -> pose de repos, et alors
-    // chaque matrice vaut l'identite : le maillage doit rester IDENTIQUE.
+    // Matrices envoyées au GPU. locals == nullptr -> pose de repos, et alors
+    // chaque matrice vaut l'identité : le maillage doit rester IDENTIQUE.
     // On n'applique PAS globalInverse : le loader ignore les transformations
-    // de noeuds, les sommets sont deja dans l'espace du mesh.
+    // de nœuds, les sommets sont déjà dans l'espace du mesh.
     std::vector<glm::mat4> skinMatrices(const std::vector<glm::mat4>* locals = nullptr) const {
         std::vector<glm::mat4> globals(bones.size(), glm::mat4(1.0f));
         for (size_t i = 0; i < bones.size(); ++i) {
             const glm::mat4& local = (locals && i < locals->size()) ? (*locals)[i] : bones[i].localBind;
-            // Le parent est toujours ajoute avant ses enfants : deja calcule.
+            // Le parent est toujours ajouté avant ses enfants : déjà calculé.
             globals[i] = (bones[i].parent >= 0) ? globals[bones[i].parent] * local : local;
         }
 
@@ -117,7 +117,7 @@ struct Skeleton {
         return out;
     }
 
-    // pose de repos point de départ de tout melnage
+    // pose de repos : point de départ de tout mélange
     Pose bindPose() const {
         Pose p(bones.size());
         for (size_t i = 0; i < bones.size(); ++i) {
@@ -131,7 +131,7 @@ struct Skeleton {
         return p;
     }
 
-    //meme calcul que SkinMatrices mais a partir d une pose de melange
+    // même calcul que skinMatrices, mais à partir d'une pose de mélange
     std::vector<glm::mat4> skinMatricesFromPose(const Pose& pose) const {
         std::vector<glm::mat4> globals(bones.size(), glm::mat4(1.0f));
         for (size_t i = 0; i < bones.size(); ++i) {

@@ -91,7 +91,7 @@ void ScriptEngine::unload() {
 
 /*
 --------------------------------------------------------------------------
- API exposee a Lua (table globale "Engine")
+ API exposée à Lua (table globale "Engine")
 ---------------------------------------------------------------------------
 */
 void ScriptEngine::registerApi(lua_State* L) {
@@ -261,7 +261,7 @@ Actions de jeu (input.json) : clavier et manette confondus
 ---------------------------------------------------------------------------
 */
 namespace {
-    // index de l action nommee a l argument arg, erreur Lua si inconnue
+    // index de l'action nommée à l'argument arg, erreur Lua si inconnue
     int actionArg(lua_State* L, const GameInput* in, int arg) {
         const char* name = luaL_checkstring(L, arg);
         int a = in ? in->find(name) : -1;
@@ -307,7 +307,7 @@ int ScriptEngine::api_getAxis(lua_State* L) {
     return 1;
 }
 
-// wasSequnceDone("exemple") : vrai a l image ou la derniere etape est faite
+// wasSequenceDone("exemple") : vrai à l'image où la dernière étape est faite
 int ScriptEngine::api_wasSequenceDone(lua_State* L) {
     const GameInput* in = selfFromUpvalue(L)->gameInput;
     const char* name = luaL_checkstring(L, 1);
@@ -324,7 +324,7 @@ Personnage (Physique : personnage dans l'inspecteur)
 */
 
 namespace   {
-    // l objet a l argument 1, qui doit etre un personnage 
+    // l'objet à l'argument 1, qui doit être un personnage 
     uint32_t characterArg(lua_State* L, PhysicsWorld* physics, SceneObject* o) {
         if (!physics || !physics->isCharacter(o->id))
             luaL_error(L, Lang::tr("'%s' is not a Character (Physics, in the Inspector)"), o->name.c_str());
@@ -368,8 +368,8 @@ int ScriptEngine::api_getVelocity(lua_State* L) {
     return 3;
 }
 
-// getCameraYaw() : orientation horizontale de la camera, en degres (0 = vers +X, 90 = vers +Y)
-// sert a deplacer un personnage par rapport a ce que voit le joueur 
+// getCameraYaw() : orientation horizontale de la caméra, en degrés (0 = vers +X, 90 = vers +Y)
+// sert à déplacer un personnage par rapport à ce que voit le joueur 
 int ScriptEngine::api_getCameraYaw(lua_State* L) {
     const Camera* camera = selfFromUpvalue(L)->camera;
     lua_pushnumber(L, camera ? camera->getYaw() : 0.0f);
@@ -378,12 +378,12 @@ int ScriptEngine::api_getCameraYaw(lua_State* L) {
 
 /*
 ---------------------------------------------------------------------------
-Corps dynamique (Physique : Dynamique dans l inspecteur)
+Corps dynamique (Physique : Dynamique dans l'inspecteur)
 ---------------------------------------------------------------------------
 */
 
 namespace {
-    // l objet a l argument 1, qui doit avoir un corps dynamique ; puis un vecteur en arguments 2 a 4
+    // l'objet à l'argument 1, qui doit avoir un corps dynamique ; puis un vecteur en arguments 2 à 4
     uint32_t dynamicArg(lua_State* L, PhysicsWorld* physics, SceneObject* o, glm::vec3& v) {
         if (!physics || !physics->isDynamic(o->id))
             luaL_error(L, Lang::tr("'%s' is not a Dynamic body (Physics, in the Inspector)"), o->name.c_str());
@@ -394,7 +394,7 @@ namespace {
     }
 }
 
-// addForce(i, fx, fy, fz) : force en newtons, a redonner a chaque image (propulseur, vent)
+// addForce(i, fx, fy, fz) : force en newtons, à redonner à chaque image (propulseur, vent)
 int ScriptEngine::api_addForce(lua_State* L) {
     PhysicsWorld* physics =selfFromUpvalue(L)->physics;
     glm::vec3 f;
@@ -403,7 +403,7 @@ int ScriptEngine::api_addForce(lua_State* L) {
     return 0;
 }
 
-// addImpulse(i, ix, iy, iz) : coup instantane en N.s (vitesse gagnee = impulsion / mass)
+// addImpulse(i, ix, iy, iz) : coup instantané en N.s (vitesse gagnée = impulsion / masse)
 int ScriptEngine::api_addImpulse(lua_State* L) {
     PhysicsWorld* physics = selfFromUpvalue(L)->physics;
     glm::vec3 j;
@@ -422,8 +422,8 @@ int ScriptEngine::api_setVelocity(lua_State* L) {
 }
 
 // raycast(ox, oy, oz, dx, dy, dz, distanceMax)
-//  rien touche : false 
-//  sinon : true, distance, x, y, z (point), nx, ny, nz (normale),objet (-1 = terrain)
+//  rien touché : false 
+//  sinon : true, distance, x, y, z (point), nx, ny, nz (normale), objet (-1 = terrain)
 int ScriptEngine::api_raycast(lua_State* L) {
     ScriptEngine* self = selfFromUpvalue(L);
     const glm::vec3 origin(static_cast<float>(luaL_checknumber(L, 1)), static_cast<float>(luaL_checknumber(L, 2)), 
@@ -439,7 +439,7 @@ int ScriptEngine::api_raycast(lua_State* L) {
         return 1;
     }
 
-    // l id stable redevient l index que les scripts utilisent
+    // l'id stable redevient l'index que les scripts utilisent
     int index = -1;
     for (size_t i = 0; i < self->objects.size(); i++) {
         if (self->objects[i]->id == hit.objectId) {
@@ -499,7 +499,7 @@ int ScriptEngine::api_setCameraYaw(lua_State* L) {
 Créer et détruire en jeu
 ---------------------------------------------------------------------------
 */
-// destroy(i) : l'objet disparait  (écran, physique, script) : il revient au Stop
+// destroy(i) : l'objet disparaît (écran, physique, script) : il revient au Stop
 // Sa place reste occupée : les index des autres objets ne bougent pas.
 int ScriptEngine::api_destroy(lua_State* L) {
     ScriptEngine* self = selfFromUpvalue(L);
@@ -510,7 +510,7 @@ int ScriptEngine::api_destroy(lua_State* L) {
     return 0;
 }
 
-// exists(i) : faux si l'objet a été détruit (ou si l'index n'éxiste pas) 
+// exists(i) : faux si l'objet a été détruit (ou si l'index n'existe pas) 
 int ScriptEngine::api_exists(lua_State* L) {
     ScriptEngine* self = selfFromUpvalue(L);
     const lua_Integer i = luaL_checkinteger(L, 1);
@@ -519,7 +519,7 @@ int ScriptEngine::api_exists(lua_State* L) {
     return 1;
 }
 
-// spawn("Balle", x, y, z) : fait apparaitre un prefab, rend l'index du nouvel objet(null si échec)
+// spawn("Balle", x, y, z) : fait apparaître un prefab, rend l'index du nouvel objet (null si échec)
 int ScriptEngine::api_spawn(lua_State* L) {
     ScriptEngine* self = selfFromUpvalue(L);
     const char* name = luaL_checkstring(L, 1);
@@ -539,7 +539,7 @@ int ScriptEngine::api_spawn(lua_State* L) {
 
 /*
 ---------------------------------------------------------------------------
-HUD : redessine à chaque image par update(), efface au début de la suivante 
+HUD : redessiné à chaque image par update(), effacé au début de la suivante
 ---------------------------------------------------------------------------
 */
 // hudText(x, y, "texte", taille, r, g, b, a) : pixels d'un écran 1920 x 1080, couleurs de 0 à 1
@@ -603,8 +603,21 @@ int ScriptEngine::api_hudImage(lua_State* L) {
     return 0;
 }
 
+// apparence des boutons du HUD : tout est ici, pour changer le style à un seul endroit
+namespace {
+    constexpr float BUTTON_BORDER = 3.0f;               // épaisseur du liseré de survol, en pixel du HUD
+    constexpr float BUTTON_BORDER_OPACITY = 0.85f;      // liseré blanc, presque opaque 
+    constexpr float BUTTON_ROUNDING = 0.2f;             // rayon des coins, en fraction de la hauteur du bouton
+    constexpr float BUTTON_LABEL_SIZE = 0.5f;           // taille du texte si le script n'en donne pas : la moitié de la hauteur
+    constexpr float BUTTON_GREY_IDLE = 0.12f;           // gris du fond, de 0 (noir) à 1 (blanc) : au repos...
+    constexpr float BUTTON_GREY_HOVER = 0.28f;          // ...survolé ou choisi à la manette : plus clair...
+    constexpr float BUTTON_GREY_PRESSED = 0.06f;        // ...enfoncé : le plus sombre, comme s'il s'enfonçait
+    constexpr float BUTTON_BLUE_TINT = 1.15f;           // un peu plus de bleu que de rouge et de vert : un gris froid
+    constexpr float BUTTON_OPACITY = 0.85f;             // le jeu se devine à travers le bouton
+}
+
 // hudButton(x, y, largeur, hauteur, "Texte", taille) : dessine un bouton.
-// Rend deux booléens : clique à cette image, survole. Taille du texte : moitié de la hauteur si absente
+// Rend deux booléens : cliqué à cette image, survolé. Taille du texte : la moitié de la hauteur si absente
 int ScriptEngine::api_hudButton(lua_State* L) {
     ScriptEngine* self = selfFromUpvalue(L);
     const float x = static_cast<float>(luaL_checknumber(L, 1));
@@ -612,39 +625,46 @@ int ScriptEngine::api_hudButton(lua_State* L) {
     const float w = std::max(0.0f, static_cast<float>(luaL_checknumber(L, 3)));
     const float h = std::max(0.0f, static_cast<float>(luaL_checknumber(L, 4)));
     const char* label = luaL_checkstring(L, 5);
-    const float size = static_cast<float>(luaL_optnumber(L, 6, h * 0.5f));
+    const float size = static_cast<float>(luaL_optnumber(L, 6, h * BUTTON_LABEL_SIZE));
 
+    // la souris est-elle dans le rectangle du bouton ? (coordonnées du HUD)
     const bool mouseOver = self->hudMouseX >= x && self->hudMouseX <= x + w
-                         && self->hudMouseY >= y && self->hudMouseY <= y + h;
-    const int me = self->buttonCount++;
-    if (mouseOver) self->navFocus = me;     // la souris et la manette partagent le même choix
+                        && self->hudMouseY >= y && self->hudMouseY <= y + h;
+    const int me = self->buttonCount++;            // le numéro de ce bouton dans l'image : 0, 1, 2...
+    if (mouseOver) self->navFocus = me;            // la souris et la manette partagent le même choix
     const bool hover = mouseOver || me == self->navFocus;
     const bool pressed = mouseOver && self->hudMouseDown;
     const bool clicked = (mouseOver && self->hudMouseClicked) || (me == self->navFocus && self->navAccept);
 
-    if (hover) {        // liseré clair autour du bouton survolé
+    if (hover) {        // liseré : un rectangle blanc un peu plus grand, dessiné AVANT le fond, donc derrière
         HudItem border;
         border.kind = HudItem::Kind::Rect;
-        border.x = x - 3.0f; border.y = y - 3.0f; border.w = w + 6.0f; border.h = h + 6.0f;
-        border.rounding = h * 0.2f + 3.0f;
-        border.a = 0.85f;
+        border.x = x - BUTTON_BORDER;
+        border.y = y - BUTTON_BORDER;
+        border.w = w + 2.0f * BUTTON_BORDER;        // il déborde des deux côtés
+        border.h = h + 2.0f * BUTTON_BORDER;
+        border.rounding = h * BUTTON_ROUNDING + BUTTON_BORDER;
+        border.a = BUTTON_BORDER_OPACITY;
         self->hudItems.push_back(border);
     }
 
     HudItem bg;
     bg.kind = HudItem::Kind::Rect;
     bg.x = x; bg.y = y; bg.w = w; bg.h = h;
-    bg.rounding = h * 0.2f;
-    const float shade = pressed ? 0.06f : (hover ? 0.28f : 0.12f);      // enfoncé, survolé, au repos
-    bg.r = shade; bg.g = shade; bg.b = shade * 1.15f; bg.a = 0.85f;
+    bg.rounding = h * BUTTON_ROUNDING;
+    const float grey = pressed ? BUTTON_GREY_PRESSED : (hover ? BUTTON_GREY_HOVER : BUTTON_GREY_IDLE);
+    bg.r = grey;
+    bg.g = grey;
+    bg.b = grey * BUTTON_BLUE_TINT;
+    bg.a = BUTTON_OPACITY;
     self->hudItems.push_back(bg);
 
-    HudItem text;
+    HudItem text;                                   // le texte, centré dans le bouton
     text.kind = HudItem::Kind::Text;
-    text.x = x + w * 0.5f;
-    text.y = y + (h - size) * 0.5f;
+    text.x = x + w * 0.5f;                          // milieu horizontal...
+    text.y = y + (h - size) * 0.5f;                 // ...et vertical : autant de marge au-dessus qu'en dessous
     text.size = size;
-    text.align = 0.5f;
+    text.align = 0.5f;                              // aligné sur son centre
     text.text = label;
     self->hudItems.push_back(text);
 
@@ -658,7 +678,7 @@ int ScriptEngine::api_hudButton(lua_State* L) {
 Déroulement du jeu : pause, ralenti, souris, fin du Play
 ---------------------------------------------------------------------------
 */
-// setTimeScale(s) : 1 normal, 0.3 ralenti, 0 pause. le dt d'update(), la physique et les animations suivent ;
+// setTimeScale(s) : 1 normal, 0.3 ralenti, 0 pause. Le dt d'update(), la physique et les animations suivent ;
 // update() est toujours appelé (avec dt = 0 en pause) pour lire les touches et dessiner le HUD
 int ScriptEngine::api_setTimeScale(lua_State* L) {
     ScriptEngine* self = selfFromUpvalue(L);
@@ -692,7 +712,7 @@ Son
 --------------------------------------------------------------------------
 */
 // playSound("assets/sons/saut.wav", volume, hauteur) : chemin relatif au projet. WAV, MP3, FLAC ou encore OGG
-// volume 1 et hauteur 1 si absensts ; une hauteur de 1.2 joue plus aigu (et plus vite)
+// volume 1 et hauteur 1 si absents ; une hauteur de 1.2 joue plus aigu (et plus vite)
 int ScriptEngine::api_playSound(lua_State* L) {
     ScriptEngine* self = selfFromUpvalue(L);
     const std::string rel = luaL_checkstring(L, 1);
@@ -708,7 +728,7 @@ int ScriptEngine::api_playSound(lua_State* L) {
 }
 
 // playMusic("assets/musiques/theme.wav", volume, fondu) : en boucle, fondu en secondes (1 si absent).
-// La musique précédente s'efface pendant que la nouvelle monte ; redemander la même  ne la relance pas
+// La musique précédente s'efface pendant que la nouvelle monte ; redemander la même ne la relance pas
 int ScriptEngine::api_playMusic(lua_State* L) {
     ScriptEngine* self = selfFromUpvalue(L);
     const std::string rel = luaL_checkstring(L, 1);
@@ -731,7 +751,7 @@ int ScriptEngine::api_stopMusic(lua_State* L) {
 }
 
 namespace {
-    // "master", "music" ou encore "effects" : erreur lua claire sinon
+    // "master", "music" ou encore "effects" : erreur Lua claire sinon
     AudioSystem::Group volumeGroup(lua_State* L, int arg) {
         const std::string g = luaL_checkstring(L, arg);
         if (g == "master")  return AudioSystem::Group::Master;
@@ -760,7 +780,7 @@ int ScriptEngine::api_getVolume(lua_State* L) {
 
 /*
 ---------------------------------------------------------------------------
-Chargement : un etat Lua par script
+Chargement : un état Lua par script
 ---------------------------------------------------------------------------
 */
 bool ScriptEngine::openScript(const std::string& path, int objectIndex, std::string& err) {
@@ -769,7 +789,7 @@ bool ScriptEngine::openScript(const std::string& path, int objectIndex, std::str
     registerApi(L);
 
     lua_pushinteger(L, objectIndex);
-    lua_setglobal(L, "self");          // index de l'objet portant ce script (-1 = scene)
+    lua_setglobal(L, "self");          // index de l'objet portant ce script (-1 = scène)
 
     if (luaL_dofile(L, path.c_str()) != LUA_OK) {
         err = luaError(L);
@@ -782,7 +802,7 @@ bool ScriptEngine::openScript(const std::string& path, int objectIndex, std::str
     in.objectIndex = objectIndex;
     in.path = path;
     in.ok = true;
-    pending.push_back(in);      // pas instances : on est peut-être en train de la parcourir 
+    pending.push_back(in);      // pas dans instances : on est peut-être en train de la parcourir 
     return true;
 }
 
@@ -794,7 +814,7 @@ void ScriptEngine::loadProject(const std::string& projectDir, std::string& outSt
     int loaded = 0;
     std::string errors;
 
-    // Script de scene (optionnel).
+    // Script de scène (optionnel).
     fs::path mainPath = fs::path(projectDir) / "code" / "main.lua";
     if (fs::exists(mainPath)) {
         std::string err;
@@ -815,7 +835,7 @@ void ScriptEngine::loadProject(const std::string& projectDir, std::string& outSt
         else errors += rel + " : " + err + "\n";
     }
 
-    instances.swap(pending);    // personne ne parcourt instance ici : ils y vont directement 
+    instances.swap(pending);    // personne ne parcourt instances ici : ils y vont directement 
     outStatus = Lang::fmt("%d script(s) loaded", loaded);
     if (!errors.empty()) outStatus += "\n" + errors;
 }
@@ -850,7 +870,7 @@ void ScriptEngine::callStart(std::string& outError) {
 void ScriptEngine::startPending(std::string& outError) {
     while (!pending.empty()) {
         std::vector<Instance> fresh;
-        fresh.swap(pending);    // un start() peut lui-même faire apparaitre des objets
+        fresh.swap(pending);    // un start() peut lui-même faire apparaître des objets
         for (auto& in : fresh) {
             startInstance(in, outError);
             instances.push_back(in);
@@ -874,7 +894,7 @@ void  ScriptEngine::addObjectScript(int objectIndex, std::string& outError) {
 
 void ScriptEngine::callUpdate(float dt, std::string& outError) {
     hudItems.clear();       // chaque image, les scripts redessinent leur HUD
-    // les boutons de l'image précedente : la flèche passe au suivant, en boucle
+    // les boutons de l'image précédente : la flèche passe au suivant, en boucle
     if (buttonCount == 0) navFocus = -1;    // plus de menu : on oublie le choix
     else if (navFocus >= buttonCount) navFocus = buttonCount -1;
     if (navMove != 0 && buttonCount > 0) {
@@ -898,7 +918,7 @@ void ScriptEngine::callUpdate(float dt, std::string& outError) {
 void ScriptEngine::callNotify(int objectIndex, const std::string& notifyName, std::string& outError) {
     for (auto& in : instances) {
         if (!in.ok || !instanceActive(in)) continue;
-        // -1 = script de scene (recois toutes les notifies)
+        // -1 = script de scène (reçoit toutes les notifications)
         if (in.objectIndex != objectIndex && in.objectIndex != -1) continue;
 
         lua_getglobal(in.L, "onNotify");

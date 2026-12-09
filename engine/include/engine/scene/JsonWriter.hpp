@@ -6,7 +6,7 @@
 
 class JsonWriter {
 public:
-    JsonWriter() { oss.precision(9); }   // evite de perdre des decimales
+    JsonWriter() { oss.precision(9); }   // évite de perdre des décimales
 
     void beginObject();
     void endObject();
@@ -28,6 +28,6 @@ private:
 
     std::ostringstream oss;
     std::vector<bool> needsComma;
-    std::vector<bool> multiline;   // ce conteneur met ses enfants sur des lignes separees
-    bool afterKey = false;         // la valeur suit une cle : elle reste sur la meme ligne
+    std::vector<bool> multiline;   // ce conteneur met ses enfants sur des lignes séparées
+    bool afterKey = false;         // la valeur suit une clé : elle reste sur la même ligne
 };

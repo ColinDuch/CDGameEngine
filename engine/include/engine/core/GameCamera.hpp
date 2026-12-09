@@ -5,7 +5,7 @@
 
 /*
 caméra de jeu : en Play, elle remplace la caméra de l'éditeur.
-ses réglages sont enregistrés avec la scène, et les scripts peuvent les changer en jeu .
+Ses réglages sont enregistrés avec la scène, et les scripts peuvent les changer en jeu.
 */
 struct GameCamera {
     enum class Mode { Editor, ThirdPerson, FirstPerson, TopDown };     // nouveaux modes : TOUJOURS à la fin

@@ -4,6 +4,8 @@
 #include <engine/renderer/CheckerTexture.hpp>
 #include <engine/renderer/DefaultNormal.hpp>
 
+#include <engine/core/MathUtils.hpp>
+
 #include <stb_image.h>
 #include <cstdint>
 #include <glm/glm.hpp>
@@ -12,7 +14,7 @@
 #include <fstream>
 #include <stdexcept>
 
-// ---- Bruit de Perlin maison (gradients haches, FBM) ----
+// ---- Bruit de Perlin maison (gradients hachés, FBM) ----
 namespace {
 
 float noiseHash(int x, int y, int seed) {
@@ -23,7 +25,7 @@ float noiseHash(int x, int y, int seed) {
 }
 
 glm::vec2 noiseGradient(int x, int y, int seed) {
-    float a = noiseHash(x, y, seed) * 6.2831853f;
+    float a = noiseHash(x, y, seed) * Math::TWO_PI;     // un angle au hasard sur le tour complet
     return glm::vec2(std::cos(a), std::sin(a));
 }
 
@@ -63,9 +65,9 @@ float fbm(float x, float y, const NoiseParams& p) {
 void Terrain::generateNoise(const NoiseParams& p) {
     float scale = (p.scale > 0.001f) ? p.scale : 0.001f;
 
-    // Limite les octaves a ce que la grille peut representer (Nyquist) :
-    // on n'ajoute pas de detail plus fin que ~2 cellules -> pas d'aliasing,
-    // resultat coherent quelle que soit la resolution.
+    // Limite les octaves à ce que la grille peut représenter (Nyquist) :
+    // on n'ajoute pas de détail plus fin que ~2 cellules -> pas d'aliasing,
+    // résultat cohérent quelle que soit la résolution.
     float cell = std::min(sizeX / (resX - 1), sizeY / (resY - 1));
     NoiseParams q = p;
     int eff = 1;
@@ -150,7 +152,7 @@ void Terrain::generateGeometry() {
             v.position = glm::vec3(x0 + ix * dx, y0 + iy * dy, heightData[i]);
             v.normal   = glm::vec3(0.0f, 0.0f, 1.0f);
             v.tangent  = glm::vec3(1.0f, 0.0f, 0.0f);
-            // UV en unites monde -> carreaux de taille fixe, alignes sur l'origine.
+            // UV en unités monde -> carreaux de taille fixe, alignés sur l'origine.
             float tile = (uvTiling > 0.001f) ? uvTiling : 0.001f;
             v.texCoord = glm::vec2(v.position.x / tile, v.position.y / tile);
             vertices[i] = v;
@@ -201,8 +203,8 @@ void Terrain::uploadVertices() {
     VkDeviceSize vSize = vertices.size() * sizeof(Vertex);
     std::memcpy(stagingMapped, vertices.data(), vSize);
 
-    // Le GPU peut encore lire le vertex buffer de l'image precedente :
-    // on attend avant d'ecraser son contenu.
+    // Le GPU peut encore lire le vertex buffer de l'image précédente :
+    // on attend avant d'écraser son contenu.
     vkDeviceWaitIdle(ctx.device);
 
     CommandUtils::copyBuffer(ctx.device, ctx.commandPool, ctx.graphicsQueue,
@@ -210,10 +212,10 @@ void Terrain::uploadVertices() {
 }
 
 void Terrain::createGpuBuffers() {
-    // Vertex buffer HOST_VISIBLE + mappe en permanence (editable).
+    // Vertex buffer HOST_VISIBLE + mappé en permanence (éditable).
     VkDeviceSize vSize = vertices.size() * sizeof(Vertex);
 
-    // Staging : c'est le CPU qui ecrit ici, jamais le GPU qui y lit pour dessiner.
+    // Staging : c'est le CPU qui écrit ici, jamais le GPU qui y lit pour dessiner.
     BufferUtils::createBuffer(
         ctx.physicalDevice, ctx.device, vSize,
         VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
@@ -222,7 +224,7 @@ void Terrain::createGpuBuffers() {
     );
     vkMapMemory(ctx.device, stagingMemory, 0, vSize, 0, &stagingMapped);
 
-    // Vertex buffer DEVICE_LOCAL : lu a ~450 Go/s au lieu de ~10 via le PCIe.
+    // Vertex buffer DEVICE_LOCAL : lu à ~450 Go/s au lieu de ~10 via le PCIe.
     BufferUtils::createBuffer(
         ctx.physicalDevice, ctx.device, vSize,
         VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
@@ -244,7 +246,7 @@ void Terrain::createGpuBuffers() {
     createShadowIndexBuffer();
 }
 
-// ---- Grille allegee pour la carte d'ombre : un sommet sur `shadowStride`. ----
+// ---- Grille allégée pour la carte d'ombre : un sommet sur `shadowStride`. ----
 void Terrain::buildShadowIndices() {
     shadowIndices.clear();
     shadowIndexCount = 0;
@@ -252,8 +254,8 @@ void Terrain::buildShadowIndices() {
 
     const int s = std::max(1, shadowStride);
 
-    // On inclut TOUJOURS la derniere colonne et la derniere ligne,
-    // sinon le bord du terrain disparaitrait de l'ombre.
+    // On inclut TOUJOURS la dernière colonne et la dernière ligne,
+    // sinon le bord du terrain disparaîtrait de l'ombre.
     std::vector<int> cols, rows;
     for (int x = 0; x < resX - 1; x += s) cols.push_back(x);
     cols.push_back(resX - 1);
@@ -269,7 +271,7 @@ void Terrain::buildShadowIndices() {
             uint32_t v01 = static_cast<uint32_t>(rows[j + 1] * resX + cols[i]);
             uint32_t v11 = static_cast<uint32_t>(rows[j + 1] * resX + cols[i + 1]);
 
-            // Meme sens que la grille principale (CCW vu de +Z).
+            // Même sens que la grille principale (CCW vu de +Z).
             shadowIndices.push_back(v00); shadowIndices.push_back(v10); shadowIndices.push_back(v11);
             shadowIndices.push_back(v00); shadowIndices.push_back(v11); shadowIndices.push_back(v01);
         }
@@ -328,7 +330,7 @@ void Terrain::setTexture(const std::string& path) {
     texturePath = path;                              // <-- ajoute cette ligne
     diffuseTex = std::make_unique<Texture>(ctx, path);
 
-    // On recree le descriptor set avec la nouvelle texture diffuse.
+    // On recrée le descriptor set avec la nouvelle texture diffuse.
     descriptorSet = std::make_unique<DescriptorSet>(
         ctx.device, pool, layout, uniformBuffer,
         diffuseTex->getImageView(), diffuseTex->getSampler(),
@@ -419,7 +421,7 @@ void Terrain::sculpt(const glm::vec3& center, float radius, float amount) {
             if (d2 > r2) continue;
 
             float t = std::sqrt(d2) / radius;   // 0 au centre, 1 au bord
-            float varFallOf = 1.0f - t * t;     // dome
+            float varFallOf = 1.0f - t * t;     // dôme
             varFallOf = varFallOf * varFallOf; // bords plus doux
 
             heightData[i] += amount * varFallOf;
@@ -444,7 +446,7 @@ void Terrain::smooth(const glm::vec3& center, float radius, float strength) {
 
     float r2 = radius * radius;
 
-    // Copie en lecture seule : on moyenne sur l'etat AVANT edition (pas de biais).
+    // Copie en lecture seule : on moyenne sur l'état AVANT édition (pas de biais).
     std::vector<float> src = heightData;
     auto H = [&](int ix, int iy) -> float {
         ix = std::clamp(ix, 0, resX - 1);
@@ -550,7 +552,7 @@ void Terrain::setHeights(const std::vector<float>& h) {
     if (h.size() != heightData.size()) return;
 
     heightData = h;
-    // Resynchronise la geometrie : sans ca, les donnees changent mais pas l'affichage.
+    // Resynchronise la géométrie : sans ça, les données changent mais pas l'affichage.
     for (size_t i = 0; i < heightData.size() && i < vertices.size(); ++i) {
         vertices[i].position.z = heightData[i];
     }
@@ -582,7 +584,7 @@ bool Terrain::loadHeightmapImage(const std::string& path, float minHeight, float
 
     if (w < 2 || h < 2) { outError = "image trop petite"; return false; }
 
-    // Echantillonnage bilineaire de l'image vers la grille du terrain.
+    // Échantillonnage bilinéaire de l'image vers la grille du terrain.
     auto sample = [&](float u, float v) -> float {
         float fx = std::clamp(u, 0.0f, 1.0f) * (w - 1);
         float fy = std::clamp(v, 0.0f, 1.0f) * (h - 1);
@@ -608,7 +610,7 @@ bool Terrain::loadHeightmapImage(const std::string& path, float minHeight, float
         }
     }
 
-    setHeights(newHeights);   // resynchronise geometrie + normales + GPU
+    setHeights(newHeights);   // resynchronise géométrie + normales + GPU
     return true;
 }
 
@@ -640,7 +642,7 @@ void Terrain::createLayerResources() {
     if (vkAllocateDescriptorSets(ctx.device, &alloc, &layerSet) != VK_SUCCESS)
         throw std::runtime_error("Terrain : echec du set des couches");
 
-    // Damier par defaut sur les 4 couches.
+    // Damier par défaut sur les 4 couches.
     auto checker = generateCheckerboard(256, 8);
     for (int i = 0; i < 4; ++i)
         layers[i] = std::make_unique<Texture>(ctx, checker.data(), 256, 256);
@@ -685,5 +687,5 @@ void Terrain::setLayerTexture(int index, const std::string& path) {
     vkDeviceWaitIdle(ctx.device);
     layers[index] = std::make_unique<Texture>(ctx, path);
     layerPaths[index] = path;
-    writeLayerSet();     // meme set : le handle ne change pas
+    writeLayerSet();     // même set : le handle ne change pas
 }

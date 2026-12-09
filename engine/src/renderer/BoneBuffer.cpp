@@ -30,7 +30,7 @@ BoneBuffer::BoneBuffer(const VulkanContext& ctx, VkDescriptorPool pool,
 
     VkDeviceSize size = sizeof(glm::mat4) * MaxBones;
 
-    // HOST_VISIBLE mappe en permanence : reecrit a chaque frame en animation.
+    // HOST_VISIBLE mappé en permanence : réécrit à chaque frame en animation.
     BufferUtils::createBuffer(
         ctx.physicalDevice, ctx.device, size,
         VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
@@ -38,7 +38,7 @@ BoneBuffer::BoneBuffer(const VulkanContext& ctx, VkDescriptorPool pool,
         buffer, memory);
     vkMapMemory(device, memory, 0, size, 0, &mapped);
 
-    // Identite par defaut : un set jamais rempli ne deforme rien.
+    // Identité par défaut : un set jamais rempli ne déforme rien.
     std::vector<glm::mat4> identity(MaxBones, glm::mat4(1.0f));
     std::memcpy(mapped, identity.data(), size);
 

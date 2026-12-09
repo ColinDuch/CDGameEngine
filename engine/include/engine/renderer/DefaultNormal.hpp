@@ -2,8 +2,8 @@
 
 #include <vector>
 
-// Normal map "plate" par defaut : (128,128,255) = normale (0,0,1) en tangent space.
-// Utilisee quand un modele n'a pas de normal map (le binding 2 doit etre rempli).
+// Normal map "plate" par défaut : (128,128,255) = normale (0,0,1) en tangent space.
+// Utilisée quand un modèle n'a pas de normal map (le binding 2 doit être rempli).
 inline std::vector<unsigned char> generateFlatNormal() {
     // Une petite texture 2x2 bleue unie (RGBA).
     std::vector<unsigned char> pixels(2 * 2 * 4);

@@ -3,6 +3,8 @@
 #include <engine/renderer/Vertex.hpp>
 #include <engine/renderer/Skeleton.hpp>
 
+#include <engine/core/MathUtils.hpp>
+
 #include <glm/gtc/matrix_transform.hpp>
 #include <array>
 #include <fstream>
@@ -11,7 +13,7 @@
 namespace {
 
 // lightSpace + model : exactement 128 octets, la limite garantie par la spec.
-// Aucun descriptor set n'est donc necessaire pour la passe d'ombre.
+// Aucun descriptor set n'est donc nécessaire pour la passe d'ombre.
 struct ShadowPush {
     glm::mat4 lightSpace;
     glm::mat4 model;
@@ -26,16 +28,15 @@ glm::mat4 ShadowMap::computeLightSpace(const glm::vec3& lightDirection,
     glm::vec3 dir = glm::normalize(lightDirection);
     if (glm::length(lightDirection) < 0.0001f) dir = glm::vec3(0.0f, 0.0f, -1.0f);
 
-    // On recule la "camera" du soleil pour englober toute la sphere.
+    // On recule la "caméra" du soleil pour englober toute la sphère.
     glm::vec3 eye = center - dir * (radius * 2.0f);
 
-    // Monde Z-up : on evite un up colineaire a la direction.
-    glm::vec3 up = (std::abs(dir.z) > 0.99f) ? glm::vec3(0.0f, 1.0f, 0.0f)
-                                             : glm::vec3(0.0f, 0.0f, 1.0f);
+    // Monde Z-up : on évite un up colinéaire à la direction.
+    glm::vec3 up = Math::upReference(dir);
 
     glm::mat4 view = glm::lookAt(eye, center, up);
     glm::mat4 proj = glm::ortho(-radius, radius, -radius, radius, 0.0f, radius * 4.0f);
-    proj[1][1] *= -1;   // convention Vulkan, comme la camera principale
+    proj[1][1] *= -1;   // convention Vulkan, comme la caméra principale
 
     return proj * view;
 }
@@ -247,7 +248,7 @@ void ShadowMap::createPipelineInternal(const char* vertPath, VkDescriptorSetLayo
     vpState.scissorCount = 1;
     vpState.pScissors = &sc;
 
-    // Biais de profondeur : evite l'acne d'ombre (auto-ombrage en damier).
+    // Biais de profondeur : évite l'acné d'ombre (auto-ombrage en damier).
     VkPipelineRasterizationStateCreateInfo rs{};
     rs.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
     rs.polygonMode = VK_POLYGON_MODE_FILL;
@@ -334,15 +335,15 @@ void ShadowMap::record(VkCommandBuffer cmd,
 
         if (!object->active) continue;   // détruit en Play : pas d'ombre
 
-        // cet objet a-t-il de quoi etre skinne ?
+        // cet objet a-t-il de quoi être skinné ?
         const bool skinned = (skinnedPipeline != VK_NULL_HANDLE)
                            && (i < boneSets.size()) && (boneSets[i] != VK_NULL_HANDLE)
                            && (object->getSkinBufferHandle() != VK_NULL_HANDLE);
         
         /*
-        chaque pipeline a son layout
+        chaque pipeline a son layout :
         les push constants et les descriptor sets
-        doivent utiliser celui du pipeline lier
+        doivent utiliser celui du pipeline lié
         */
         VkPipeline pipe = skinned ? skinnedPipeline : pipeline;
         VkPipelineLayout lay = skinned ? skinnedLayout : pipelineLayout;
@@ -372,7 +373,7 @@ void ShadowMap::record(VkCommandBuffer cmd,
     }
 
     if (terrainIndexCount > 0 && terrainVB != VK_NULL_HANDLE) {
-        // les terrain n'est jamais skinne don con remet la pipeline de base 
+        // le terrain n'est jamais skinné : on remet le pipeline de base 
         vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline); 
 
         push.model = terrainModel;

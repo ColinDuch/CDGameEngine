@@ -8,7 +8,7 @@ void JsonWriter::newlineIndent() {
 }
 
 void JsonWriter::beforeValue() {
-    if (afterKey) {                       // juste apres "cle": on reste sur la ligne
+    if (afterKey) {                       // juste après "clé" : on reste sur la ligne
         afterKey = false;
         if (!needsComma.empty()) needsComma.back() = true;
         return;
@@ -29,12 +29,12 @@ void JsonWriter::beginContainer(char open) {
     } else if (!needsComma.empty()) {
         if (needsComma.back()) oss << ",";
         needsComma.back() = true;
-        multiline.back() = true;      // un conteneur imbrique force le multiligne
+        multiline.back() = true;      // un conteneur imbriqué force le multiligne
         newlineIndent();
     }
     oss << open;
     needsComma.push_back(false);
-    multiline.push_back(open == '{');  // objet = multiligne, tableau = compact au depart
+    multiline.push_back(open == '{');  // objet = multiligne, tableau = compact au départ
 }
 
 void JsonWriter::endContainer(char close) {

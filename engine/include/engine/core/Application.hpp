@@ -67,7 +67,7 @@ public:
     Application& operator=(const Application&) = delete;
     int selectedObjectIndex = -1;
 
-    int languageIndex = 0;   // 0 = English, 1 = Francais
+    int languageIndex = 0;   // 0 = English, 1 = Français
     
 
 private:
@@ -118,16 +118,16 @@ private:
 
     bool sunSelected = false;
     bool showSunGizmo = true;
-    glm::vec3 sunGizmoPos{0.0f, 0.0f, 8.0f};   // ancrage visuel (n'affecte pas l'eclairage)
+    glm::vec3 sunGizmoPos{0.0f, 0.0f, 8.0f};   // ancrage visuel (n'affecte pas l'éclairage)
     void drawSunGizmo();
     void drawColliders();   // formes physiques en fil de fer
     bool showColliders = true;
-    // capsule d un personnage, deduite de son mesh: partagee par le play et l affichage
+    // capsule d'un personnage, déduite de son mesh : partagée par le Play et l'affichage
     void characterCapsule(const SceneObject& o, float& radius, float& height, glm::vec3& feet) const;
-    void addPhysicsBody(const SceneObject& o);  // son corps en Play, si il en a un
+    void addPhysicsBody(const SceneObject& o);  // son corps en Play, s'il en a un
 
     bool askQuit = false;     // la popup doit s'ouvrir
-    bool quitting = false;    // sortie confirmee
+    bool quitting = false;    // sortie confirmée
     void drawQuitPopup();
 
     glm::vec3 orbitTarget{0.0f};
@@ -147,7 +147,7 @@ private:
     float brushStrength = 10.0f;
     bool sculptEnabled = false;
     int brushMode = 0;  // 0 = monter/descendre, 1 = lisser, 2 = aplanir
-    float flattenTarget = 0.0f; // hauteur de reference capturee au clic (mode aplanir)
+    float flattenTarget = 0.0f; // hauteur de référence capturée au clic (mode aplanir)
     NoiseParams noiseParams;
     float heightmapMin = 0.0f;
     float heightmapMax = 30.0f;
@@ -188,22 +188,22 @@ private:
     int  selectedMaterial = -1;
 
     // selectedObjectIndex reste l'objet ACTIF (Inspecteur, gizmo).
-    // selectedObjects est l'ensemble de la selection.
+    // selectedObjects est l'ensemble de la sélection.
     std::vector<int> selectedObjects;
 
     bool isSelected(int i) const;
     void selectObject(int i, bool additive, bool range);
-    // --- selction dans la scne ---
-    bool mouseRay(glm::vec3& origin, glm::vec3& dir) const;     // rayon camera -> curseur
+    // --- sélection dans la scène ---
+    bool mouseRay(glm::vec3& origin, glm::vec3& dir) const;     // rayon caméra -> curseur
     int pickObject(const glm::vec3& origin, const glm::vec3& dir) const;    // -1 si rien
-    void updateViewportPick();      // clic gauche dans la scene 
+    void updateViewportPick();      // clic gauche dans la scène 
     void duplicateSelection();
     void deleteSelection();
 
-    // --- identifiants stable des objets ---
+    // --- identifiants stables des objets ---
     uint32_t nextObjectId = 1;
     uint32_t newObjectId() { return nextObjectId++; }
-    uint32_t claimObjectId(uint32_t wanted);    // garde wanted s il est libre, sinon un neuf
+    uint32_t claimObjectId(uint32_t wanted);    // garde wanted s'il est libre, sinon un neuf
     int indexOfObject(uint32_t id) const;   // -1 si absent
 
     int  mapToLoad = 0;
@@ -228,8 +228,8 @@ private:
     bool terrainSelected = false;
 
     bool gridVisible = true;
-    int gridHalfSize = 10;    // etendue en carreaux depuis le centre
-    float gridStep = 1.0f;      // espacement des lignes (unites monde)
+    int gridHalfSize = 10;    // étendue en carreaux depuis le centre
+    float gridStep = 1.0f;      // espacement des lignes (unités monde)
 
     std::vector<std::shared_ptr<Mesh>> availableMeshes;
     std::vector<std::string> meshNames;
@@ -261,14 +261,14 @@ private:
     float shininess = 1.0f;
     glm::mat4 projectionMatrix{1.0f};
     glm::mat4 gizmoMatrix{1.0f};   // matrice persistante du gizmo pendant la manipulation
-    int gizmoActiveObject = -1;    // objet dont gizmoMatrix reflete l'etat courant
+    int gizmoActiveObject = -1;    // objet dont gizmoMatrix reflète l'état courant
 
     bool terrainVisible = true;
 
     int gizmoOperation = 0;  // 0=translate, 1=rotate, 2=scale
     float snapTranslate = 1.0f;   // pas de translation = 1 carreau de grille
-    float snapRotate = 45.0f;     // pas de rotation en degres
-    float snapScale = 0.25f;      // pas d'echelle
+    float snapRotate = 45.0f;     // pas de rotation en degrés
+    float snapScale = 0.25f;      // pas d'échelle
 
     std::string exportMessage;
 
@@ -295,7 +295,7 @@ private:
     bool isPlaying = false;
     std::vector<ObjectSnapshot> playSnapshot;
     size_t playObjectCount = 0;     // nombre d'objets au début du Play
-    uint32_t playNextObjectId = 1;  // les ids donnés en Play sont rendu au Stop
+    uint32_t playNextObjectId = 1;  // les ids donnés en Play sont rendus au Stop
     ObjectSnapshot terrainSnapshot;
     glm::vec3 playCameraPos{0.0f};
     float playCameraYaw = 0.0f;
@@ -306,7 +306,7 @@ private:
     void updateGameplay(float deltaTime);
     void readHudNav(int& move, bool& accept);   // flèches / croix / stick, Entrée / A
     bool navUpWas = false, navDownWas = false, navAcceptWas = false;
-    void drawHud();     // les textes des scripts, par dessus le jeu
+    void drawHud();     // les textes des scripts, par-dessus le jeu
     float timeScale = 1.0f;     // Engine.setTimeScale : 0 = pause
     bool stopRequested = false;   // Engine.quit : Stop à la fin de l'image
 
@@ -356,7 +356,7 @@ private:
 
     struct MachineState {
         std::shared_ptr<AnimStateMachineAsset> asset;   // quelle machine
-        AnimStateMachineAsset content;  // son contenu a cet instant
+        AnimStateMachineAsset content;  // son contenu à cet instant
     };
 
     struct Snapshot {
@@ -384,7 +384,7 @@ private:
     Snapshot captureState();
     void applySnapshot(const Snapshot& s);
     void pushUndo();
-    void pushUndo(Snapshot s);     // empile un etat deja capture
+    void pushUndo(Snapshot s);     // empile un état déjà capturé
     void undo();
     void redo();
 
@@ -406,7 +406,7 @@ private:
 
     bool deselectKeyWas = false;
     bool orbitAroundSelection = true;
-    bool trackpadMode = false;      // deux doigts = orbite, Maj = deplacement, Ctrl = zoom
+    bool trackpadMode = false;      // deux doigts = orbite, Maj = déplacement, Ctrl = zoom
     bool maximizeOnPlay = true;     // en Play : le jeu, son HUD et la barre des menus seulement
     bool showEditorInPlay = false;  // panneaux réaffichés pendant ce Play (barre des menus)
 
@@ -416,23 +416,23 @@ private:
     float gameCamPitch = 0.0f;      // ... et son inclinaison, que le joueur change
     float gameCamDist = 0.0f;       // distance réelle : raccourcie par les murs 
     glm::vec2 lookDelta{ 0.0f };    // mouvement de souris de l'image, en pixels
-    glm::vec3 editorCamPos{ 0.0f }; // camera de l'éditeur, rendue au Stop
+    glm::vec3 editorCamPos{ 0.0f }; // caméra de l'éditeur, rendue au Stop
     float editorCamYaw = 0.0f, editorCamPitch = 0.0f;
     bool gameCameraActive() const;
     void updateGameCamera(float dt);
 
     InputMap input;
     GameInput gameInput;    // actions de jeu du projet (input.json)
-    PhysicsWorld physics;   // Jolt : initialise avec l application
+    PhysicsWorld physics;   // Jolt : initialisé avec l'application
     bool showInputPanel = false;
-    int  rebindAction = -1;    // action en cours de reassignation (-1 = aucune)
+    int  rebindAction = -1;    // action en cours de réassignation (-1 = aucune)
     bool rebindPad = false;    // true = on attend un bouton de manette
     void drawInputPanel();
     bool showGameInputPanel = false;
     void drawGameInputPanel();
     int gameRebindAction = -1;      // action de jeu en cours de capture (-1 = aucune)
-    int gameRebindSlot = 0;     // 0 = touche, 1 = seconde touche, 2 = button manette
-    std::string gameRenameOld;      // nom d une action avant son renomage
+    int gameRebindSlot = 0;     // 0 = touche, 1 = seconde touche, 2 = bouton de manette
+    std::string gameRenameOld;      // nom d'une action avant son renommage
     bool capturingKey() const { return rebindAction >= 0 || gameRebindAction >= 0; }
     bool frustumCullingEnabled = true;
     int  culledCount = 0;
@@ -446,19 +446,19 @@ private:
     std::unique_ptr<Pipeline> skinnedPipeline;
 
     /*
-    pool de bonebuffer par un objet skinne
-    on ne les detruit jamais pour pas epuiser le descriptor pool
+    pool de BoneBuffer par objet skinné
+    on ne les détruit jamais, pour ne pas épuiser le descriptor pool
     */
     std::vector<std::unique_ptr<BoneBuffer>> bonePool;
     void updateAnimations(float dt);
     std::vector<AnimationRefData> loadAnimations;
-    std::vector<RemovedClipData> removedClips;   // clips supprimes, retires a chaque chargement
+    std::vector<RemovedClipData> removedClips;   // clips supprimés, retirés à chaque chargement
     void deleteClip(int meshIdx, int clipIdx);
-    void setModelYUp(int meshIdx, bool on);     // recharge un modele, redresse ou non 
+    void setModelYUp(int meshIdx, bool on);     // recharge un modèle, redressé ou non 
 
     // un chemin du projet (asset/...) en chemin utilisable ; repli sur le chemin tel quel
     std::string projectPath(const std::string& rel) const;
-    // crée un objet depuis sa déscription (scène ou préfab), sans l'ajouter à la scène.
+    // crée un objet depuis sa description (scène ou prefab), sans l'ajouter à la scène.
     // keepId : garder l'id de la description (chargement) ou en donner un neuf (nouvel objet).
     // nullptr si son modèle est introuvable ; la raison est ajoutée à sceneMessage
     std::shared_ptr<SceneObject> createObject(const SceneObjectData& d, bool keepId);
@@ -476,7 +476,7 @@ private:
     std::string prefabNameBuf;  // saisie du nom d'un nouveau prefab
     
     int clipToDelete = -1;  // clip en attente de confirmation
-    std::vector<std::shared_ptr<AnimStateMachineAsset>> animMachines;   //assets partages
+    std::vector<std::shared_ptr<AnimStateMachineAsset>> animMachines;   // assets partagés
     void saveAnimMachines();
     void loadAnimMachines();
     std::shared_ptr<AnimStateMachineAsset> findAnimMachine(const std::string& name) const;
@@ -486,16 +486,16 @@ private:
     void renameAnimMachine(AnimStateMachineAsset& sm, const std::string& wanted);
     std::string smRenameBuf;    // saisie du nom en cours
     const AnimStateMachineAsset* smRenameTarget = nullptr;
-    int smLastObject = -1;      // objet suivi pendant le play
+    int smLastObject = -1;      // objet suivi pendant le Play
     void deleteAnimMachine(AnimStateMachineAsset* sm);
-    std::vector<std::string> pendingMachineDeletes;     // fichiers a supprimer au prochain save
-    const AnimStateMachineAsset* smUndoRef = nullptr;   // machine suivie par l undo du panneau
-    AnimStateMachineAsset smUndoCopy;   // son contenu avant la derniere edition
+    std::vector<std::string> pendingMachineDeletes;     // fichiers à supprimer au prochain save
+    const AnimStateMachineAsset* smUndoRef = nullptr;   // machine suivie par l'undo du panneau
+    AnimStateMachineAsset smUndoCopy;   // son contenu avant la dernière édition
 
     char animFilter[64] = "";
 
     int animSelectedNotify = -1;
-    bool animDraggingNotify = false; // on déplace la notify pas la tete de lecture
+    bool animDraggingNotify = false; // on déplace la notification, pas la tête de lecture
     char animNotifyName[48] = "hit";
 
 };

@@ -7,7 +7,7 @@
 #include <cctype>
 
 namespace {
-    // En dessous, on considere que le stick est au repos (il ne revient jamais a 0 pile).
+    // En dessous, on considère que le stick est au repos (il ne revient jamais à 0 pile).
     constexpr float kDeadzone = 0.25f;
 }
 
@@ -44,7 +44,7 @@ void InputMap::resetDefaults() {
 void InputMap::update(GLFWwindow* window) {
     std::copy(std::begin(values), std::end(values), std::begin(previous));
 
-    // premieres manette conectee qui expose un mapping standard.
+    // première manette connectée qui expose un mapping standard.
     padConnected = false;
     padName.clear();
     for (int j = GLFW_JOYSTICK_1; j <= GLFW_JOYSTICK_LAST; ++j) {
@@ -73,7 +73,7 @@ float InputMap::padValue(const GLFWgamepadstate* pad, int button, int axis, floa
     float v= 0.0f;
     if (button >= 0 && pad->buttons[button] == GLFW_PRESS) v = 1.0f;
     if (axis >= 0) {
-        // les gachettes reposent a -1, le signe s en occupe
+        // les gâchettes reposent à -1, le signe s'en occupe
         const float a = pad->axes[axis] * sign;
         if (a > kDeadzone) v= std::max(v, (a - kDeadzone) / (1.0f - kDeadzone));
     }
@@ -114,7 +114,7 @@ std::string InputMap::keyName(int key) {
     if (key >= GLFW_KEY_KP_0 && key <= GLFW_KEY_KP_9)
         return Lang::fmt("Numpad %s", std::to_string(key - GLFW_KEY_KP_0).c_str());
 
-    // Touches imprimables : nom dependant de la disposition clavier (AZERTY, etc.).
+    // Touches imprimables : nom dépendant de la disposition clavier (AZERTY, etc.).
     const char* n = glfwGetKeyName(key, 0);
     if (n && *n) {
         std::string s(n);
@@ -183,7 +183,7 @@ bool InputMap::readLine(const std::string& line) {
     for (int i = 0; i < ACTION_COUNT; ++i) {
         if (id == bindings[i].id) { idx = i; break; }
     }
-    if (idx < 0) return true;   // action inconnue (ancien fichier) : ligne ignoree
+    if (idx < 0) return true;   // action inconnue (ancien fichier) : ligne ignorée
 
     InputBinding& b = bindings[idx];
     std::stringstream ss(line.substr(eq + 1));

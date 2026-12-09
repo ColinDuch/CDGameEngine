@@ -9,10 +9,10 @@
 #include <string>
 #include <vector>
 
-// un fichier d animation charge dasn le projet ainsi que son mesh de ref
+// un fichier d'animation chargé dans le projet, ainsi que son mesh de référence
 struct AnimationRefData {
-    std::string meshName;  //nom affiche du mesh
-    std::string file;  //chemin du fbx relatif au projet
+    std::string meshName;  // nom affiché du mesh
+    std::string file;  // chemin du FBX, relatif au projet
 };
 
 struct RemovedClipData {
@@ -29,7 +29,7 @@ struct NotifyData {
 
 struct SceneObjectData {
     std::string modelPath;
-    bool yUpToZUp = false;  // modele redresse a l import (y-up -> z-up)
+    bool yUpToZUp = false;  // modèle redressé à l'import (Y-up -> Z-up)
     std::string texturePath;
     std::string scriptPath;
     glm::vec3 position;
@@ -41,15 +41,15 @@ struct SceneObjectData {
     int materialIndex = -1;
     int parent = -1;
     std::string name;
-    uint32_t id = 0;    // 0 = absent du fichier (ancienne scene)
+    uint32_t id = 0;    // 0 = absent du fichier (ancienne scène)
     SceneObject::BodyType bodyType = SceneObject::BodyType::None;
     float mass = 1.0f;
     SceneObject::Collider collider = SceneObject::Collider::Box;
-    std::string animClipName; // nom du clip pas son index car ils peuvent bouger
+    std::string animClipName; // le nom du clip, pas son index : les index peuvent bouger
     float animSpeed = 1.0f;
     bool animLoop = true;
     bool animPlaying= true;
-    std::string stateMachine;   // nom de l asset, vide = aucune
+    std::string stateMachine;   // nom de l'asset, vide = aucune
     std::string prefab; // prefab dont l'objet vient
 };
 
@@ -61,7 +61,7 @@ struct TerrainData {
     int   renderMode = 5;
     glm::vec4 layers{0.0f, 5.0f, 10.0f, 0.6f};
     glm::vec3 position{0.0f};
-    glm::vec3 rotation{0.0f};        // euler degres
+    glm::vec3 rotation{0.0f};        // Euler, en degrés
     glm::vec3 scale{1.0f};
     std::string texturePath;
     std::string heightmapFile = "terrain.bin";
@@ -104,8 +104,8 @@ struct SceneData {
     std::vector<AnimationRefData> animations;
     std::vector<NotifyData> notifies;
     std::vector<RemovedClipData> removedClips;
-    std::vector<RemovedClipData> inPlaceClips;   // meme forme : un clip designe par mesh + nom
-    GameCamera gameCamera;  // absente des anciennes scènes :caméra de l'éditeur
+    std::vector<RemovedClipData> inPlaceClips;   // même forme : un clip désigné par mesh + nom
+    GameCamera gameCamera;  // absente des anciennes scènes : on reprend la caméra de l'éditeur
 };
 
 class JsonWriter;
@@ -127,12 +127,12 @@ namespace SceneSerializer {
 
     SceneData load(const std::string& path);
 
-    // un objet seul, en JSON : partage par scene.json et par les prefabs
+    // un objet seul, en JSON : partagé par scene.json et par les prefabs
     void writeObject(JsonWriter& w, const SceneObject& obj,
                      const std::vector<std::shared_ptr<Mesh>>& availableMeshes);
     SceneObjectData readObject(const JsonValue& o);
 
-    // un prefab : un objet seul dans son fichier (assets/prefabs/<nom>.prefab).throw si echec
+    // un prefab : un objet seul dans son fichier (assets/prefabs/<nom>.prefab). throw si échec
     void savePrefab(const std::string& path, const SceneObject& obj,
                     const std::vector<std::shared_ptr<Mesh>>& availableMeshes);
     SceneObjectData loadPrefab(const std::string& path);

@@ -8,7 +8,7 @@
 #include <stdexcept>
 
 namespace {
-    constexpr int FORMAT_VERSION = 1;   // a incrementer si le format change
+    constexpr int FORMAT_VERSION = 1;   // à incrémenter si le format change
 
     const char* typeToString(AnimParamType t) {
         switch (t) {
@@ -42,7 +42,7 @@ namespace {
         return AnimCondition::Op::IsTrue;
     }
 
-    // lecture tolerante : cle absente ou mauvais type = valeur par defaut
+    // lecture tolérante : clé absente ou mauvais type = valeur par défaut
     float getFloat(const JsonValue& o, const char* k, float def) {
         return (o.has(k) && o[k].isNumber()) ? static_cast<float>(o[k].asDouble()) : def;
     }
@@ -107,7 +107,7 @@ void AnimStateMachineSerializer::save(const AnimStateMachineAsset& sm, const std
     w.beginArray();
     for (const auto& tr : sm.transitions) {
         w.beginObject();
-        if (tr.from >= 0) { w.key("from"); w.value(sm.states[tr.from].name); }   // absent = n importe lequel
+        if (tr.from >= 0) { w.key("from"); w.value(sm.states[tr.from].name); }   // absent = n'importe lequel
         w.key("to");      w.value(sm.states[tr.to].name);
         w.key("fade");    w.value(static_cast<double>(tr.fade));
         w.key("waitEnd"); w.value(tr.waitEnd ? 1 : 0);
@@ -129,8 +129,8 @@ void AnimStateMachineSerializer::save(const AnimStateMachineAsset& sm, const std
 
     w.endObject();
 
-    // ecriture dans un fichier temporaire puis renommage :
-    // un crash pendant l ecriture ne laisse jamais un fichier a moitie ecrit
+    // écriture dans un fichier temporaire puis renommage :
+    // un crash pendant l'écriture ne laisse jamais un fichier à moitié écrit
     const std::string tmp = path + ".tmp";
     {
         std::ofstream file(tmp);

@@ -17,7 +17,7 @@
 
 class Mesh {
 public:
-    // Donnees de rendu d'un sous-mesh : une plage d'indices + son propre materiau.
+    // Données de rendu d'un sous-mesh : une plage d'indices + son propre matériau.
     struct SubMeshRender {
         uint32_t indexOffset = 0;
         uint32_t indexCount = 0;
@@ -37,13 +37,13 @@ public:
         VkDescriptorSet getDescriptorSetHandle() const { return descriptorSet->getHandle(); }
     };
 
-    // Constructeur ".obj" : charge le modele depuis un fichier.
+    // Constructeur ".obj" : charge le modèle depuis un fichier.
     Mesh(const VulkanContext& ctx,
          const std::string& modelPath, const std::string& texturePath,
          VkDescriptorPool descriptorPool, VkDescriptorSetLayout descriptorSetLayout,
          VkBuffer uniformBuffer, bool yUpToZUp = false);
 
-    // Constructeur "memoire" : recoit vertices/indices deja en memoire (import glTF).
+    // Constructeur "mémoire" : reçoit vertices/indices déjà en mémoire (import glTF).
     Mesh(const VulkanContext& ctx,
          const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices,
          const std::string& texturePath,
@@ -53,7 +53,7 @@ public:
     
     ~Mesh();
 
-    // Handles Vulkan bruts : la copie provoquerait une double liberation.
+    // Handles Vulkan bruts : la copie provoquerait une double libération.
     Mesh(const Mesh&) = delete;
     Mesh& operator=(const Mesh&) = delete;
 
@@ -61,22 +61,22 @@ public:
     VkBuffer getIndexBufferHandle() const { return indexBuffer->getHandle(); }
     uint32_t getIndexCount() const { return indexBuffer->getIndexCount(); }
 
-    // Les sous-meshes a dessiner (chacun sa texture/damier + normal map).
+    // Les sous-meshes à dessiner (chacun sa texture/damier + normal map).
     const std::vector<SubMeshRender>& getSubMeshes() const { return subMeshes; }
 
-    // Compat : descriptor set du 1er sous-mesh (utilise par la grille).
+    // Compat : descriptor set du 1er sous-mesh (utilisé par la grille).
     VkDescriptorSet getDescriptorSetHandle() const { return subMeshes[0].getDescriptorSetHandle(); }
 
     const std::string& getTexturePath() const { return texturePath; }
     const std::string& getModelPath() const { return modelPath; }
-    bool isYUpToZUp() const { return yUpToZUp; }    // modele redresse a l'import 
+    bool isYUpToZUp() const { return yUpToZUp; }    // modèle redressé à l'import 
 
     void setModelPath(const std::string& p) { modelPath = p; }
 
     const std::string& getBuiltinName() const { return builtinName; }
     void setBuiltinName(const std::string& n) { builtinName = n; }
 
-    // Extrait la geometrie pour l'ecrire dans un .emesh.
+    // Extrait la géométrie pour l'écrire dans un .emesh.
     MeshCacheData toCacheData() const;
 
     const std::vector<Vertex>& getVerticesCPU() const { return verticesCPU; }
@@ -85,7 +85,7 @@ public:
     const std::vector<uint32_t>& getIndices() const { return indicesCPU; }
     bool getHasUV() const { return hasUV; }
 
-    // Boite englobante en espace LOCAL du mesh.
+    // Boîte englobante en espace LOCAL du mesh.
     const glm::vec3& getBoundsMin() const { return boundsMin; }
     const glm::vec3& getBoundsMax() const { return boundsMax; }
 
@@ -144,7 +144,7 @@ private:
     std::vector<VertexSkin> skins;
 
     VkBuffer       skinBuffer = VK_NULL_HANDLE;
-    VkDevice device = VK_NULL_HANDLE;   // memorise pour le destructeur
+    VkDevice device = VK_NULL_HANDLE;   // mémorisé pour le destructeur
     VkDeviceMemory skinMemory = VK_NULL_HANDLE;
     void createSkinBuffer(const VulkanContext& ctx);
 

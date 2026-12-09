@@ -4,8 +4,8 @@
 #include <chrono>
 
 /*
-chronomètre des étapes d'une image, coté processeur
-Chaque mark() clot une étape : le temps depuis mark() précédent lui est compté.
+chronomètre des étapes d'une image, côté processeur.
+Chaque mark() clôt une étape : le temps depuis le mark() précédent lui est compté.
 Les moyennes sont refaites toutes les demi-secondes, pour qu'on puisse les lire.
 */
 class FrameProfiler {

@@ -6,19 +6,19 @@
 #include <string>
 
 /*
-format .animsm : json lisible et modifiable a la main
-dans le fichier les parametres et autres etats sont references par nom
-ils sont convertis en index au chargement
+format .animsm : du JSON lisible et modifiable à la main.
+Dans le fichier, les paramètres et les états sont référencés par nom ;
+ils sont convertis en index au chargement.
 */
 
 namespace AnimStateMachineSerializer {
-    // nom du fichier .animsm d une machine, sans caracteres interdits
+    // nom du fichier .animsm d'une machine, sans caractères interdits
     std::string fileNameFor(const std::string& machineName);
 
-    // throw si le fichier ne peut pas etre ecrit
+    // throw si le fichier ne peut pas être écrit
     void save(const AnimStateMachineAsset& sm, const std::string& path);
 
     // throw si le fichier est illisible
-    // references cassees ne bloquent pas : elles sont signalees dans warnings
+    // les références cassées ne bloquent pas : elles sont signalées dans warnings
     std::shared_ptr<AnimStateMachineAsset> load(const std::string& path, std::string& warnings);
 }

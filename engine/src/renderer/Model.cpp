@@ -26,7 +26,7 @@ namespace {
     glm::vec3 toVec(const aiVector3D& v) { return glm::vec3(v.x, v.y, v.z); }
     glm::quat toQuat(const aiQuaternion& q) { return glm::quat(q.w, q.x, q.y, q.z); }
 
-    //convertit les AI anims d'une scene en clip pour uen squelette donne 
+    // convertit les animations Assimp d'une scène en clips pour un squelette donné 
     std::vector<AnimationClip> extractClips(const aiScene* scene, const Skeleton& skeleton) {
         std::vector<AnimationClip> out;
 
@@ -50,8 +50,8 @@ namespace {
                 const aiNodeAnim* ch = anim->mChannels[c];
 
                 /*
-                l association se fait par noms, un fichier d'aniamtion separer 
-                n a pas les meme index mais bien les noms d os
+                l'association se fait par nom : un fichier d'animation séparé 
+                n'a pas les mêmes index, mais bien les noms d'os
                 */
                 int bi = skeleton.find(ch->mNodeName.C_Str());
                 if (bi < 0) {
@@ -71,8 +71,8 @@ namespace {
                 clip.channels.push_back(std::move(out_ch));
             }
             /*
-            certains export annoncent uen duree fausse donc on la reprend
-            sur la dernière cle reelle 
+            certains exports annoncent une durée fausse, donc on la reprend
+            sur la dernière clé réelle 
             */
             float maxKey =0.0f;
             for (const auto& c : clip.channels) {
@@ -86,7 +86,7 @@ namespace {
         return out;
     }
 
-    // Garde les 4 plus gros poids : on remplace le plus faible s'il est depasse.
+    // Garde les 4 plus gros poids : on remplace le plus faible s'il est dépassé.
     void addWeight(VertexSkin& s, int bone, float w) {
         int minSlot = 0;
         for (int k = 1; k < 4; ++k) {
@@ -108,8 +108,8 @@ void Model::loadModel(const std::string& filepath, bool yUpToZUp) {
     Assimp::Importer importer;
 
     /*
-    sans ca assimp divise chauqe os en noeuds 
-    la hierarchie triple donc de taille et les
+    sans ça, Assimp divise chaque os en nœuds : 
+    la hiérarchie triple donc de taille, et les
     canaux d'animation ne visent plus les os 
     */
     importer.SetPropertyBool(AI_CONFIG_IMPORT_FBX_PRESERVE_PIVOTS, false);
@@ -119,17 +119,17 @@ void Model::loadModel(const std::string& filepath, bool yUpToZUp) {
         aiProcess_GenSmoothNormals |
         aiProcess_CalcTangentSpace |
         aiProcess_JoinIdenticalVertices |
-        aiProcess_FlipUVs);   // Vulkan : origine UV en haut a gauche
+        aiProcess_FlipUVs);   // Vulkan : origine UV en haut à gauche
 
     if (!scene || (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE) || !scene->mRootNode) {
         throw std::runtime_error(std::string("Assimp: ") + importer.GetErrorString());
     }
 
-    // Dossier du fichier, pour prefixer les chemins de textures.
+    // Dossier du fichier, pour préfixer les chemins de textures.
     size_t slash = filepath.find_last_of("/\\");
     std::string baseDir = (slash == std::string::npos) ? "" : filepath.substr(0, slash + 1);
 
-    // --- 1) Lit TOUS les materiaux (couleur Kd + textures) ---
+    // --- 1) Lit TOUS les matériaux (couleur Kd + textures) ---
         for (unsigned int i = 0; i < scene->mNumMaterials; i++) {
         const aiMaterial* mat = scene->mMaterials[i];
         Material material{};
@@ -140,7 +140,7 @@ void Model::loadModel(const std::string& filepath, bool yUpToZUp) {
             material.baseColor = { kd.r, kd.g, kd.b };
         }
 
-        // Facteurs PBR (fournis par le glTF ; l'.obj gardera les valeurs par defaut).
+        // Facteurs PBR (fournis par le glTF ; l'.obj gardera les valeurs par défaut).
         float mv = 0.0f, rv = 0.5f;
         if (mat->Get(AI_MATKEY_METALLIC_FACTOR, mv)  == AI_SUCCESS) material.metallic  = mv;
         if (mat->Get(AI_MATKEY_ROUGHNESS_FACTOR, rv) == AI_SUCCESS) material.roughness = rv;
@@ -149,7 +149,7 @@ void Model::loadModel(const std::string& filepath, bool yUpToZUp) {
 
         // Texture diffuse (map_Kd).
         if (mat->GetTexture(aiTextureType_DIFFUSE, 0, &texPath) == AI_SUCCESS) {
-            material.referencesTexture = true;   // le .mtl VEUT une texture (fichier present ou non)
+            material.referencesTexture = true;   // le .mtl VEUT une texture (fichier présent ou non)
             std::string candidate = baseDir + texPath.C_Str();
             if (std::filesystem::exists(candidate)) {
                 material.diffuseTexturePath = candidate;
@@ -175,20 +175,20 @@ void Model::loadModel(const std::string& filepath, bool yUpToZUp) {
         materials.push_back(material);
     }
 
-    // Garde-fou : au moins un materiau par defaut (blanc) si le fichier n'en a aucun.
+    // Garde-fou : au moins un matériau par défaut (blanc) si le fichier n'en a aucun.
     if (materials.empty()) {
         materials.push_back(Material{});
     }
 
-    // --- 1bis) Squelette : la hierarchie de noeuds, AVANT la boucle des meshes ---
+    // --- 1bis) Squelette : la hiérarchie de nœuds, AVANT la boucle des meshes ---
     bool anyBones = false;
     for (unsigned int m = 0; m < scene->mNumMeshes; m++) {
         if (scene->mMeshes[m]->mNumBones > 0) { anyBones = true; break; }
     }
 
     if (anyBones) {
-        // On enregistre TOUS les noeuds, pas seulement ceux qui portent des poids :
-        // la chaine de parents doit etre complete pour composer les transformations.
+        // On enregistre TOUS les nœuds, pas seulement ceux qui portent des poids :
+        // la chaîne de parents doit être complète pour composer les transformations.
         std::function<void(const aiNode*, int)> addNode = [&](const aiNode* node, int parent) {
             BoneInfo b;
             b.name      = node->mName.C_Str();
@@ -199,7 +199,7 @@ void Model::loadModel(const std::string& filepath, bool yUpToZUp) {
             skeleton.bones.push_back(b);
             std::string key = normalizeBoneName(b.name);
             if (skeleton.nameToIndex.find(key) == skeleton.nameToIndex.end()) {
-                skeleton.nameToIndex[key] = idx;   // 1er gagne si doublon de nom
+                skeleton.nameToIndex[key] = idx;   // le 1er gagne si doublon de nom
             }
             for (unsigned int c = 0; c < node->mNumChildren; ++c) {
                 addNode(node->mChildren[c], idx);
@@ -209,7 +209,7 @@ void Model::loadModel(const std::string& filepath, bool yUpToZUp) {
         skeleton.globalInverse = glm::inverse(toGlm(scene->mRootNode->mTransformation));
     }
 
-    // --- 2) Parcourt les meshes : fusionne la geometrie ET enregistre un sous-mesh par mesh ---
+    // --- 2) Parcourt les meshes : fusionne la géométrie ET enregistre un sous-mesh par mesh ---
     for (unsigned int m = 0; m < scene->mNumMeshes; m++) {
         const aiMesh* mesh = scene->mMeshes[m];
 
@@ -217,7 +217,7 @@ void Model::loadModel(const std::string& filepath, bool yUpToZUp) {
         sub.indexOffset = static_cast<uint32_t>(indices.size());
         sub.materialIndex = static_cast<int>(mesh->mMaterialIndex);
         if (sub.materialIndex < 0 || sub.materialIndex >= static_cast<int>(materials.size())) {
-            sub.materialIndex = 0;   // clamp de securite
+            sub.materialIndex = 0;   // clamp de sécurité
         }
 
         uint32_t vertexOffset = static_cast<uint32_t>(vertices.size());
@@ -264,7 +264,7 @@ void Model::loadModel(const std::string& filepath, bool yUpToZUp) {
             vertices.push_back(vertex);
         }
 
-        // Indices (faces triangulees par aiProcess_Triangulate).
+        // Indices (faces triangulées par aiProcess_Triangulate).
         for (unsigned int f = 0; f < mesh->mNumFaces; f++) {
             const aiFace& face = mesh->mFaces[f];
             for (unsigned int j = 0; j < face.mNumIndices; j++) {
@@ -298,7 +298,7 @@ void Model::loadModel(const std::string& filepath, bool yUpToZUp) {
         submeshes.push_back(sub);
     }
 
-    // --- 3) Compat : les anciens accesseurs renvoient le 1er materiau ---
+    // --- 3) Compat : les anciens accesseurs renvoient le 1er matériau ---
     diffuseTexturePath = materials[0].diffuseTexturePath;
     normalTexturePath  = materials[0].normalTexturePath;
 
@@ -312,8 +312,8 @@ void Model::loadModel(const std::string& filepath, bool yUpToZUp) {
     }
 
     // Redressement Y-up -> Z-up : un quart de tour autour de X, (x, y, z) -> (x, -z, y).
-    // Le haut du modele (+Y) devient notre haut (+Z). On tourne positions, normales et tangentes ;
-    // le squelette garde ses donnees et recoit la meme rotation via axisFix.
+    // Le haut du modèle (+Y) devient notre haut (+Z). On tourne positions, normales et tangentes ;
+    // le squelette garde ses données et reçoit la même rotation via axisFix.
     if (yUpToZUp) {
         auto rotate = [](glm::vec3& v) { v = glm::vec3(v.x, -v.z, v.y); };
         for (auto& v : vertices) {
@@ -322,15 +322,15 @@ void Model::loadModel(const std::string& filepath, bool yUpToZUp) {
             rotate(v.tangent);
         }
         if (anyBones) {
-            skeleton.axisFix = glm::mat4(glm::mat3(1, 0, 0,     // colonnes : ou vont X, Y, Z
+            skeleton.axisFix = glm::mat4(glm::mat3(1, 0, 0,     // colonnes : où vont X, Y, Z
                                                    0, 0, 1,
                                                    0, -1, 0));
-            skeleton.axisFixInv = glm::transpose(skeleton.axisFix);   // inverse d une rotation
+            skeleton.axisFixInv = glm::transpose(skeleton.axisFix);   // inverse d'une rotation
         }
     }
 
     // Normalisation : la somme des 4 poids doit valoir 1.
-    // Les sommets sans aucun poids restent a zero : le shader retombera
+    // Les sommets sans aucun poids restent à zéro : le shader retombera
     // sur la position brute, ce qui est le comportement voulu.
     if (!skins.empty()) {
         skins.resize(vertices.size());
@@ -346,7 +346,7 @@ void Model::loadModel(const std::string& filepath, bool yUpToZUp) {
 std::vector<AnimationClip> Model::loadAnimations(const std::string& path, const Skeleton& skeleton) {
     Assimp::Importer importer;
     importer.SetPropertyBool(AI_CONFIG_IMPORT_FBX_PRESERVE_PIVOTS, false);
-    // pas de traitement de geometrie on veut que les courbes
+    // pas de traitement de la géométrie : on ne veut que les courbes d'animation
     const aiScene* scene = importer.ReadFile(path, 0);
     if (!scene || !scene->mRootNode) {
         throw std::runtime_error("Animation : lecture impossible : " + path);

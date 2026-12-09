@@ -28,7 +28,7 @@ private:
     VkDebugUtilsMessengerEXT debugMessenger;
 
 #ifdef NDEBUG
-    // build optimise : validation seulement sur demande (CDGE_VALIDATION=1 ./run.sh), elle ralentit chaque commande
+    // build optimisé : validation seulement sur demande (CDGE_VALIDATION=1 ./run.sh), elle ralentit chaque commande
     bool enableValidationLayers = std::getenv("CDGE_VALIDATION") != nullptr;
 #else
     bool enableValidationLayers = true;

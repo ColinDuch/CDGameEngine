@@ -6,7 +6,7 @@
 
 namespace {
 
-// Ciel degrade par defaut (equirectangulaire), tant qu'aucun HDRI n'est charge.
+// Ciel dégradé par défaut (équirectangulaire), tant qu'aucun HDRI n'est chargé.
 std::vector<unsigned char> generateDefaultSky(int w, int h) {
     std::vector<unsigned char> px(static_cast<size_t>(w) * h * 4);
     for (int y = 0; y < h; ++y) {
@@ -101,8 +101,8 @@ void EnvironmentMap::writeSet() {
 }
 
 void EnvironmentMap::setTexture(const std::string& p) {
-    vkDeviceWaitIdle(ctx.device);   // le set peut etre en cours d'utilisation
+    vkDeviceWaitIdle(ctx.device);   // le set peut être en cours d'utilisation
     texture = std::make_unique<Texture>(ctx, p);
     path = p;
-    writeSet();                     // meme set, nouvelle image : le handle ne change pas
+    writeSet();                     // même set, nouvelle image : le handle ne change pas
 }

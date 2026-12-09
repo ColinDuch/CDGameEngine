@@ -11,13 +11,13 @@
 
 /*
 --------------------------------------------------------------------------
-Panneau StateMachine : edition de l asset de l objet selectionne
-les modifications touchent l asset donc tout les objets qui le partagent
+Panneau StateMachine : édition de l'asset de l'objet sélectionné
+les modifications touchent l'asset, donc tous les objets qui le partagent
 --------------------------------------------------------------------------
 */
 
 namespace {
-    // base, base_1, base_2, ... husqu a un nom libre
+    // base, base_1, base_2, ... jusqu'à un nom libre
     template <typename Exists>
     std::string makeUnique(std::string base, const char* fallback, Exists exists) {
         if (base.empty()) base = fallback;
@@ -52,7 +52,7 @@ namespace {
 }
 
 void Application::renameAnimMachine(AnimStateMachineAsset& sm, const std::string& wanted) {
-    // unicite sur le nom de fichier : "a b" et "a_b" donneraient le meme fichier
+    // unicité sur le nom de fichier : "a b" et "a_b" donneraient le même fichier
     const std::string newName = makeUnique(wanted, "StateMachine", [&](const std::string& n) {
         for (const auto& m : animMachines) {
             if (m.get() != &sm && AnimStateMachineSerializer::fileNameFor(m->name) == AnimStateMachineSerializer::fileNameFor(n))
@@ -62,20 +62,20 @@ void Application::renameAnimMachine(AnimStateMachineAsset& sm, const std::string
     });
     if (newName == sm.name) return;
 
-    // l ancien fichier n est efface qu au prochain save, comme une suppression
+    // l'ancien fichier n'est effacé qu'au prochain save, comme une suppression
     pendingMachineDeletes.push_back(AnimStateMachineSerializer::fileNameFor(sm.name));
     sm.name= newName;
 }
 
 void Application::deleteAnimMachine(AnimStateMachineAsset* sm) {
-    // les objets qui l utilisent n ont plus de machine
+    // les objets qui l'utilisent n'ont plus de machine
     for (auto& o : sceneObjects) {
         if (o->stateMachine.asset.get() == sm) {
             o->stateMachine.asset = nullptr;
             o-> stateMachine.reset();
         }
     }
-    // le fichier n est efface qu prochain save : quitter sans enregistrer ne perd rien
+    // le fichier n'est effacé qu'au prochain save : quitter sans enregistrer ne perd rien
     pendingMachineDeletes.push_back(AnimStateMachineSerializer::fileNameFor(sm->name));
     animMachines.erase(std::remove_if(animMachines.begin(), animMachines.end(), [sm](const auto& m) {return m.get() == sm;}), animMachines.end());
 }
@@ -84,7 +84,7 @@ void Application::drawStateMachinePanel() {
     if (!showStateMachinePanel) return;
     ImGui::Begin(trWin("State machine", "statemachine").c_str(), &showStateMachinePanel, panelFlags);
 
-    // le play vide la selection : on, garde le dernier objet edite pour le debug en direct
+    // le Play vide la sélection : on garde le dernier objet édité pour le debug en direct
     if (selectedObjectIndex >= 0) smLastObject = selectedObjectIndex;
     const int objIndex = (selectedObjectIndex >= 0) ? selectedObjectIndex : (isPlaying ? smLastObject : -1);
 
@@ -104,7 +104,7 @@ void Application::drawStateMachinePanel() {
     const auto& clips = availableMeshes[meshIdx]->getClips();
     AnimStateMachineInstance& inst = obj->stateMachine;
 
-    // l instance ne voit l asset qu en const : on retrouve la version modifiable
+    // l'instance ne voit l'asset qu'en const : on retrouve la version modifiable
     AnimStateMachineAsset* sm = nullptr;
     for (const auto& m : animMachines) {
         if (m == inst.asset) sm = m.get();
@@ -149,9 +149,9 @@ void Application::drawStateMachinePanel() {
         return;
     }
 
-    // --- annuler / retablir ---
-    // une edition est terminee quand plus aucun widget n est actif :
-    // si le contenu a change depuis la copie, on empile l etat d avant
+    // --- annuler / rétablir ---
+    // une édition est terminée quand plus aucun widget n'est actif :
+    // si le contenu a changé depuis la copie, on empile l'état d'avant
     if (!ImGui::IsAnyItemActive()) {
         if (smUndoRef != sm) {
             smUndoRef = sm;
@@ -166,7 +166,7 @@ void Application::drawStateMachinePanel() {
         }
     }
 
-    // le tampon garde la saisie : le renommage (et celui du fichier) se fait a la validation
+    // le tampon garde la saisie : le renommage (et celui du fichier) se fait à la validation
     if (smRenameTarget != sm) {
         smRenameTarget = sm;
         smRenameBuf = sm->name;
@@ -194,7 +194,7 @@ void Application::drawStateMachinePanel() {
 
     const bool live = isPlaying && inst.values.size() == sm->params.size();
 
-    // parametres
+    // paramètres
     if(ImGui::CollapsingHeader(Lang::tr("Parameters"), ImGuiTreeNodeFlags_DefaultOpen)) {
         int removeIndex = -1;
         const ImGuiTableFlags tf = ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg;
@@ -271,7 +271,7 @@ void Application::drawStateMachinePanel() {
         }
     }
 
-    // etats
+    // états
     if (ImGui::CollapsingHeader(Lang::tr("States"), ImGuiTreeNodeFlags_DefaultOpen)) {
         int removeIndex = -1;
         const ImGuiTableFlags tf = ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg;
@@ -290,7 +290,7 @@ void Application::drawStateMachinePanel() {
                 ImGui::PushID(i);
                 ImGui::TableNextRow();
 
-                // l etat joue en ce moment ressort en vert
+                // l'état joué en ce moment ressort en vert
                 if (isPlaying && inst.current == i)
                     ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg1, ImGui::GetColorU32(ImVec4(0.2f, 0.6f, 0.25f, 0.45f)));
 
@@ -370,11 +370,11 @@ void Application::drawStateMachinePanel() {
                 AnimTransition& tr = sm->transitions[t];
                 ImGui::PushID(t);
 
-                // l ID apres ### reste fixe : renommer un etat ne referme pas le noeud
+                // l'ID après ### reste fixe : renommer un état ne referme pas le nœud
                 const std::string label = std::string(stateName(tr.from)) + "  ->  " + stateName(tr.to) + "###tr";
                 const bool open = ImGui::TreeNode(label.c_str());
 
-                // boutons cales a droite de la ligne
+                // boutons calés à droite de la ligne
                 ImGui::SameLine();
                 ImGui::SetCursorPosX(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - 75.0f);
                 if (ImGui::SmallButton("^") && t > 0) { moveFrom = t; moveTo = t - 1; }
@@ -425,7 +425,7 @@ void Application::drawStateMachinePanel() {
                             for (int p = 0; p < static_cast<int>(sm->params.size()); ++p) {
                                 if (ImGui::Selectable(sm->params[p].name.c_str(), cond.param == p)) {
                                     cond.param = p;
-                                    // operateur coherent avec le type choisi
+                                    // opérateur cohérent avec le type choisi
                                     const bool isFloat = sm->params[p].type == AnimParamType::Float;
                                     const bool opIsFloat = cond.op == AnimCondition::Op::Greater || cond.op == AnimCondition::Op::Less;
                                     if (isFloat != opIsFloat) cond.op = isFloat ? AnimCondition::Op::Greater : AnimCondition::Op::IsTrue;
@@ -476,7 +476,7 @@ void Application::drawStateMachinePanel() {
                 ImGui::PopID();
             }
 
-            // modifications de la liste APRES la boucle : jamais pendant qu on la parcourt
+            // modifications de la liste APRÈS la boucle : jamais pendant qu'on la parcourt
             if (removeIndex >= 0) sm->transitions.erase(sm->transitions.begin() + removeIndex);
             else if (moveFrom >= 0) std::swap(sm->transitions[moveFrom], sm->transitions[moveTo]);
 

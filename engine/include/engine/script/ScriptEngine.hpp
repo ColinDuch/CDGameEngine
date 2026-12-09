@@ -16,9 +16,9 @@ class AudioSystem;
 class Camera;
 struct GameCamera;
 
-// Un etat Lua par script : le script de scene (code/main.lua) et un script
-// par objet (SceneObject::scriptPath). Chaque script recoit un global `self`
-// = index de son objet (-1 pour le script de scene).
+// Un état Lua par script : le script de scène (code/main.lua) et un script
+// par objet (SceneObject::scriptPath). Chaque script reçoit un global `self`
+// = index de son objet (-1 pour le script de scène).
 class ScriptEngine {
 public:
     explicit ScriptEngine(std::vector<std::shared_ptr<SceneObject>>& objects);
@@ -34,7 +34,7 @@ public:
     void setCamera(const Camera* c) { camera = c; }
     void setGameCamera(GameCamera* g, float* yaw) { gameCamera = g; gameCamYaw = yaw; }
 
-    // vitesse du temps (0 = pause), damnde d'arrêt du Play et souris : possédées par l'app
+    // vitesse du temps (0 = pause), demande d'arrêt du Play et souris : possédées par l'app
     using CursorFn = std::function<void(bool visible)>;
     void setPlayControl(float* scale, bool* stop, CursorFn cursor) {
         timeScale = scale; stopRequest = stop; cursorFn = std::move(cursor);
@@ -48,7 +48,7 @@ public:
     // navigation des boutons au clavier et à la manette : -1 monter, 1 descendre, accept = valider
     void setHudNav(int move, bool accept) { navMove = move; navAccept = accept; }
 
-    // fait apparaitre un prefab en jeu : rend l'index du nouvel objet, -1 si échec
+    // fait apparaître un prefab en jeu : rend l'index du nouvel objet, -1 si échec
     using SpawnFn = std::function<int(const std::string& prefab, const glm::vec3& position)>;
     void setSpawner(SpawnFn fn) { spawner = std::move(fn); }
 
@@ -64,6 +64,11 @@ public:
 
     const std::string& getLog() const { return logText; }
 
+    // le HUD est pensé pour un écran virtuel de 1920 x 1080 pixels (le Full HD, le plus courant) ;
+    // drawHud l'étire à la taille réelle de la fenêtre. Les scripts placent tout dans ces unités-là
+    static constexpr float HUD_WIDTH = 1920.0f;
+    static constexpr float HUD_HEIGHT = 1080.0f;
+
     // HUD : ce que les scripts affichent à cette image, en pixels d'un écran 1920 x 1080,
     // dans l'ordre des appels : un rectangle puis texte, le texte est devant 
     struct HudItem {
@@ -73,7 +78,7 @@ public:
         float w = 0.0f, h = 0.0f;   // rectangle et image 
         float rounding = 0.0f;      // rectangle : rayon des coins
         float size = 32.0f;         // texte : hauteur en pixels
-        float align = 0.0f;         // texte : 0 gauche, 0.5 centre, 1 droite (x est ce point_là)
+        float align = 0.0f;         // texte : 0 gauche, 0.5 centre, 1 droite (x est ce point-là)
         float r = 1.0f, g = 1.0f, b = 1.0f, a = 1.0f;
         std::string text;   // texte, ou chemin de l'image dans le projet
     };
@@ -85,7 +90,7 @@ public:
 private:
     struct Instance {
         lua_State* L = nullptr;
-        int objectIndex = -1;      // -1 = script de scene
+        int objectIndex = -1;      // -1 = script de scène
         std::string path;
         bool ok = false;
     };
@@ -145,7 +150,7 @@ private:
     static int api_getVolume(lua_State* L);
 
     std::vector<Instance> instances;
-    std::vector<Instance> pending;      // ouverts pendant une boucle : rejoigennt instance à la fin
+    std::vector<Instance> pending;      // ouverts pendant une boucle : rejoignent instances à la fin
     std::string projectRoot;
     std::vector<std::shared_ptr<SceneObject>>& objects;
     GLFWwindow* windowHandle = nullptr;

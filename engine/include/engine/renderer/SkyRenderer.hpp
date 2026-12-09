@@ -8,7 +8,7 @@
 
 
 
-// Dessine la carte d'environnement en fond (triangle plein ecran).
+// Dessine la carte d'environnement en fond (triangle plein écran).
 class SkyRenderer {
 public:
     SkyRenderer(VkDevice device, VkRenderPass renderPass, VkDescriptorSetLayout envSetLayout);

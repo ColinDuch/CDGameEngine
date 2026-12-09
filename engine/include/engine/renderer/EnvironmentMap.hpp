@@ -9,8 +9,8 @@
 #include <memory>
 #include <string>
 
-// Carte d'environnement equirectangulaire (set 1, binding 0).
-// Globale a la scene : un seul descriptor set, reecrit sur place au chargement.
+// Carte d'environnement équirectangulaire (set 1, binding 0).
+// Globale à la scène : un seul descriptor set, réécrit sur place au chargement.
 class EnvironmentMap {
 public:
     EnvironmentMap(const VulkanContext& ctx, VkDescriptorPool pool);

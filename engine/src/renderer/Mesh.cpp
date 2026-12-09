@@ -4,14 +4,14 @@
 
 #include <filesystem>
 
-// ---- Buffers geometrie partages (vertex + index), crees une fois. ----
+// ---- Buffers de géométrie partagés (vertex + index), créés une fois. ----
 void Mesh::createGeometry(const VulkanContext& ctx,
                           const std::vector<Vertex>& verts,
                           const std::vector<uint32_t>& inds) {
     verticesCPU = verts;
     indicesCPU = inds;
 
-    // Boite englobante locale, pour le frustum culling.
+    // Boîte englobante locale, pour le frustum culling.
     if (verticesCPU.empty()) {
         boundsMin = boundsMax = glm::vec3(0.0f);
     } else {
@@ -26,7 +26,7 @@ void Mesh::createGeometry(const VulkanContext& ctx,
     indexBuffer = std::make_shared<IndexBuffer>(ctx, indicesCPU);
 }
 
-// ---- Cree un sous-mesh : textures (ou damier) + descriptor set + renderMode. ----
+// ---- Crée un sous-mesh : textures (ou damier) + descriptor set + renderMode. ----
 void Mesh::addSubMesh(const VulkanContext& ctx,
                       uint32_t indexOffset, uint32_t indexCount,
                       const std::string& diffusePath, const std::string& normalPath,
@@ -44,27 +44,27 @@ void Mesh::addSubMesh(const VulkanContext& ctx,
     sub.normalPath = normalPath;
     sub.referencesTexture = referencesTexture;
 
-    // Texture diffuse : la vraie, sinon un damier. Partagees via le cache.
+    // Texture diffuse : la vraie, sinon un damier. Partagées via le cache.
     sub.texture = diffusePath.empty() ? TextureCache::getChecker(ctx)
                                       : TextureCache::get(ctx, diffusePath);
 
-    // Normal map : la vraie, sinon une normale plate par defaut.
+    // Normal map : la vraie, sinon une normale plate par défaut.
     sub.normalTexture = normalPath.empty() ? TextureCache::getFlatNormal(ctx)
                                            : TextureCache::get(ctx, normalPath);
     sub.hasNormalMap = !normalPath.empty();
 
-    // Diagnostic + rendu, decide par sous-mesh :
+    // Diagnostic + rendu, décidé par sous-mesh :
     if (!hasUVSub) {
-        sub.renderMode = 2;              // pas d'UV -> damier magenta/noir (priorite absolue)
+        sub.renderMode = 2;              // pas d'UV -> damier magenta/noir (priorité absolue)
     } else if (referencesTexture) {
-        // Le .mtl reference une texture :
+        // Le .mtl référence une texture :
         if (!diffusePath.empty()) {
-            sub.renderMode = 0;          // ... fichier present -> texture
+            sub.renderMode = 0;          // ... fichier présent -> texture
         } else {
             sub.renderMode = 1;          // ... fichier manquant -> damier gris/blanc (alarme)
         }
     } else {
-        sub.renderMode = 4;              // aucune texture referencee -> couleur Kd du materiau
+        sub.renderMode = 4;              // aucune texture référencée -> couleur Kd du matériau
     }
 
     sub.descriptorSet = std::make_unique<DescriptorSet>(
@@ -87,7 +87,7 @@ void Mesh::buildFromCache(const VulkanContext& ctx,
     hasUV = cached.hasUV;
     createGeometry(ctx, cached.vertices, cached.indices);
 
-    // Chemins relatifs = relatifs au .emesh lui-meme ; absolus = laisses tels quels.
+    // Chemins relatifs = relatifs au .emesh lui-même ; absolus = laissés tels quels.
     std::filesystem::path baseDir = std::filesystem::path(cacheFilePath).parent_path();
     auto resolveTex = [&](const std::string& p) -> std::string {
         if (p.empty()) return p;
@@ -117,9 +117,9 @@ Mesh::Mesh(const VulkanContext& ctx,
            VkBuffer uniformBuffer, bool yUpToZUp)
     : texturePath(texturePath), modelPath(modelPath), yUpToZUp(yUpToZUp) {
 
-    // 1. Geometrie de projet deja cuite : rien a importer.
+    // 1. Géométrie de projet déjà cuite : rien à importer.
     if (MeshCache::isCacheFile(modelPath)) {
-        // un  .emesh garde la geometrie d origine (voir toCacheData) : on redresse au chargement 
+        // un .emesh garde la géométrie d'origine (voir toCacheData) : on redresse au chargement 
         MeshCacheData data =MeshCache::load(modelPath);
         if (yUpToZUp) {
             for (auto& v : data.vertices) {
@@ -133,9 +133,9 @@ Mesh::Mesh(const VulkanContext& ctx,
 
     }
 
-    // 2. Cache d'import a jour : on saute completement Assimp.
+    // 2. Cache d'import à jour : on saute complètement Assimp.
     const std::string cachePath = MeshCache::cachePathFor(modelPath);
-    if (!yUpToZUp && MeshCache::isFresh(cachePath, modelPath)) {    // le cache ne connait pas le redressement 
+    if (!yUpToZUp && MeshCache::isFresh(cachePath, modelPath)) {    // le cache ne connaît pas le redressement 
         MeshCacheData cached;
         bool ok = false;
         try { cached = MeshCache::load(cachePath); ok = true; }
@@ -148,7 +148,7 @@ Mesh::Mesh(const VulkanContext& ctx,
         }
     }
 
-    // 3. Import Assimp (lent), puis ecriture du cache pour la prochaine fois.
+    // 3. Import Assimp (lent), puis écriture du cache pour la prochaine fois.
     Model model(modelPath, yUpToZUp);
     hasUV = model.getHasUV();
     skeleton = model.getSkeleton();
@@ -162,7 +162,7 @@ Mesh::Mesh(const VulkanContext& ctx,
     for (const auto& sm : model.getSubMeshes()) {
         const Material& mat = materials[sm.materialIndex];
 
-        // Texture explicite (param) prioritaire, sinon celle du .mtl de ce materiau.
+        // Texture explicite (param) prioritaire, sinon celle du .mtl de ce matériau.
         std::string diffuse = !texturePath.empty() ? texturePath : mat.diffuseTexturePath;
         bool refTex = !texturePath.empty() || mat.referencesTexture;
 
@@ -173,7 +173,7 @@ Mesh::Mesh(const VulkanContext& ctx,
     }
 
     if (skins.empty() && !yUpToZUp) {
-            // Le cache est un confort : s'il echoue, on continue sans bruit.
+            // Le cache est un confort : s'il échoue, on continue sans bruit.
         try {
             MeshCacheData d = toCacheData();
             std::filesystem::path modelDir = std::filesystem::path(modelPath).parent_path();
@@ -189,7 +189,7 @@ Mesh::Mesh(const VulkanContext& ctx,
     }
 }
 
-// ---- Constructeur public "memoire" (import glTF) : un seul sous-mesh. ----
+// ---- Constructeur public "mémoire" (import glTF) : un seul sous-mesh. ----
 Mesh::Mesh(const VulkanContext& ctx,
            const std::vector<Vertex>& verts, const std::vector<uint32_t>& inds,
            const std::string& texturePath,
@@ -198,7 +198,7 @@ Mesh::Mesh(const VulkanContext& ctx,
            VkBuffer uniformBuffer)
     : texturePath(texturePath), modelPath(std::move(modelPath)) {
 
-    hasUV = true;   // les meshes importes glTF portent des UV (0,0 par defaut au pire)
+    hasUV = true;   // les meshes importés en glTF portent des UV (0,0 par défaut au pire)
     createGeometry(ctx, verts, inds);
 
     addSubMesh(ctx, 0, static_cast<uint32_t>(inds.size()),
@@ -209,17 +209,17 @@ Mesh::Mesh(const VulkanContext& ctx,
 
 // ---- Seuls skinBuffer/skinMemory sont des handles bruts : le reste est en shared_ptr. ----
 Mesh::~Mesh() {
-    if (device == VK_NULL_HANDLE) return;   // aucun buffer de skinning cree
+    if (device == VK_NULL_HANDLE) return;   // aucun buffer de skinning créé
     if (skinBuffer) { vkDestroyBuffer(device, skinBuffer, nullptr); skinBuffer = VK_NULL_HANDLE; }
     if (skinMemory) { vkFreeMemory(device, skinMemory, nullptr);    skinMemory = VK_NULL_HANDLE; }
 }
 
-// ---- Extraction de la geometrie vers le cache binaire. ----
+// ---- Extraction de la géométrie vers le cache binaire. ----
 MeshCacheData Mesh::toCacheData() const {
     MeshCacheData d;
     d.vertices = verticesCPU;
-    // un modele redresse est enregistre dans son sens d origine : le redressement est 
-    // refait au chargement, sinon il serait applique deux fois
+    // un modèle redressé est enregistré dans son sens d'origine : le redressement est 
+    // refait au chargement, sinon il serait appliqué deux fois
     if (yUpToZUp) {
         for (auto& v : d.vertices) {
             v.position = glm::vec3(v.position.x, v.position.z, -v.position.y);

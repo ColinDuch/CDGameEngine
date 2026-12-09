@@ -73,7 +73,7 @@ SkyRenderer::SkyRenderer(VkDevice device, VkRenderPass renderPass, VkDescriptorS
     cb.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
     cb.attachmentCount = 1; cb.pAttachments = &cba;
 
-    // Fond : pas de test ni d'ecriture de profondeur (dessine en premier).
+    // Fond : pas de test ni d'écriture de profondeur (dessiné en premier).
     VkPipelineDepthStencilStateCreateInfo ds{};
     ds.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
     ds.depthTestEnable = VK_FALSE;
@@ -125,7 +125,7 @@ void SkyRenderer::record(VkCommandBuffer cmd, VkDescriptorSet envSet, const glm:
                          VkExtent2D extent, float exposure) {
     if (envSet == VK_NULL_HANDLE) return;
 
-    // Ce pipeline utilise des etats dynamiques : on les fixe ici, donc
+    // Ce pipeline utilise des états dynamiques : on les fixe ici, donc
     // l'ordre d'appel dans le render pass n'a plus d'importance.
     VkViewport viewport{};
     viewport.x = 0.0f;
