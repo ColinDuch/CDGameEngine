@@ -44,7 +44,7 @@ public:
 
     void setTransparentPipeline(VkPipeline p) { transparentPipeline = p; }
     void setDrawOrder(const std::vector<int>& op, const std::vector<int>& tr) {
-        opaqueOrder = op; transparentOrder = tr;
+        opaqueOrder = op; transparentOrder = tr; hasDrawOrder = true;
     }
 
     void setPreviewTransparent(bool t) { previewTransparent = t; }
@@ -119,6 +119,7 @@ private:
     VkPipeline transparentPipeline = VK_NULL_HANDLE;
     std::vector<int> opaqueOrder;
     std::vector<int> transparentOrder;
+    bool hasDrawOrder = false;      // false : jamais fourni, on dessine tout ; true : liste du culling, même vide
 
     bool previewTransparent = false;
 

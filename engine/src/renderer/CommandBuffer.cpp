@@ -282,7 +282,7 @@ void CommandBuffer::recordFrame(uint32_t imageIndex, const std::function<void(Vk
 
     if (!previewMode) {
         // Opaques d'abord.
-        if (opaqueOrder.empty() && transparentOrder.empty()) {
+        if (!hasDrawOrder) {
             for (int i = 0; i < static_cast<int>(sceneObjects.size()); ++i) drawObject(i);
         } else {
             for (int idx : opaqueOrder) drawObject(idx);
