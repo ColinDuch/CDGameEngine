@@ -15,6 +15,11 @@ struct GameCamera {
     float height = 1.6f;            // point visé (ou les yeux), au-dessus de l'origine de la cible
     float pitch = -15.0f;           // degrés ; négatif = regarde vers le bas
 
+    // regarder autour : la valeur de départ du jeu, que les menu d'options du joueur peut changer (en lua)
+    float mouseSensitivity = 0.15f;     // degrés de rotation par pixel de souris
+    float stickSpeed = 140.0f;          // degrés par seconde, stick droit poussé à fond
+    bool invertY = false;               // vrai : pousser vers le haut fait regarder vers le bas et inversement
+
     // limites d'inclinaison en jeu, en degrés (négatif = regarde vers le bas)
     static constexpr float FIRST_PERSON_PITCH_LIMIT = 85.0f;    // ses pieds ou le ciel, sans aller jusqu'à la verticale 
     static constexpr float THIRD_PERSON_PITCH_MIN = -80.0f;     // caméra presque au-dessus du personnage 
@@ -30,16 +35,16 @@ struct GameCamera {
         switch (m) {
             case Mode::ThirdPerson: return "third_person";
             case Mode::FirstPerson: return "first_person";
-            case Mode::TopDown: return "top_down";
-            default: return "editor";
+            case Mode::TopDown:     return "top_down";
+            default:                return "editor";
         }
     }
     // false si le nom est inconnu (le mode n'est alors pas modifié)
     static bool modeFromName(const std::string& n, Mode& out) {
-        if (n == "editor") { out = Mode::Editor; return true;}
+        if (n == "editor")       { out = Mode::Editor;      return true;}
         if (n == "third_person") { out = Mode::ThirdPerson; return true; }
         if (n == "first_person") { out = Mode::FirstPerson; return true; }
-        if (n == "top_down") { out = Mode::TopDown; return true; }
+        if (n == "top_down")     { out = Mode::TopDown;     return true; }
         return false;
     }
 };

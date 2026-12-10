@@ -850,13 +850,17 @@ void Application::updateEditorCamera(float dx, float dy, float wheel, float whee
         camera->setState(orbitTarget - forward2 * orbitDistance, yaw, pitch); // 2) on repositionne
     };
     auto pan = [&](float px, float py) {                                // en pixels (ou équivalent)
-        const float k = orbitDistance * 0.0015f;
+        const float k = orbitDistance * editorNav.panPerPixel;
         const glm::vec3 offset = (-right * px + upVec * py) * k;
         orbitTarget += offset;
         camera->setState(camera->getPosition() + offset, camera->getYaw(), camera->getPitch());
     };
     auto zoom = [&](float steps) {                                      // > 0 = rapprocher
-        orbitDistance = glm::clamp(orbitDistance * std::pow(0.9f, steps), 0.5f, 5000.0f);
+        // chaque cran garde (100 - zommPercent) % de la distance : 10 % -> x0.9 par cran.
+        // Multiplier (plutôt que retirer des mètres) donne la même sensation de près comme de loin
+        const float keep = 1.0f - editorNav.zoomPercent / 100.0f;
+        orbitDistance = glm::clamp(orbitDistance * std::pow(keep, steps),
+                                   EditorNavigation::MIN_DISTANCE, EditorNavigation::MAX_DISTANCE);
         camera->setState(orbitTarget - forward * orbitDistance, camera->getYaw(), camera->getPitch());
     };
 
@@ -868,16 +872,16 @@ void Application::updateEditorCamera(float dx, float dy, float wheel, float whee
     // --- Glisser : orbite, Maj = déplacement, Alt + Ctrl = zoom ---
     if ((middle || altDrag) && (dx != 0.0f || dy != 0.0f)) {
         if (shift) pan(dx, dy);
-        else if (altDrag && io.KeyCtrl) zoom(-dy * 0.05f);
-        else orbit(dx * 0.3f, dy * 0.3f);
+        else if (altDrag && io.KeyCtrl) zoom(-dy * editorNav.dragZoomPerPixel);
+        else orbit(dx * editorNav.orbitDegPerPixel, dy * editorNav.orbitDegPerPixel);
         return;
     }
 
     // --- Pavé tactile : deux doigts (le défilement), hors sculpt où il règle le pinceau ---
     if (trackpadMode && !sculptEnabled && (wheel != 0.0f || wheelX != 0.0f)) {
         if (io.KeyCtrl) zoom(wheel);                      // les pincements arrivent souvent ainsi
-        else if (shift) pan(-wheelX * 20.0f, -wheel * 20.0f);
-        else orbit(-wheelX * 6.0f, -wheel * 6.0f);
+        else if (shift) pan(-wheelX * editorNav.trackpadPanPixels, -wheel * editorNav.trackpadPanPixels);
+        else orbit(-wheelX * editorNav.trackpadOrbitDeg, -wheel * editorNav.trackpadOrbitDeg);
         return;
     }
 
@@ -1358,10 +1362,9 @@ void Application::updateGameCamera(float dt) {
     const auto& target = sceneObjects[indexOfObject(gameCamera.targetId)];
 
     // --- regarder autour : la souris, puis les actions look_* (flèches, stick droit) ---
-    constexpr float MOUSE_DEG_PER_PIXEL = 0.15f;
-    constexpr float STICK_DEG_PER_SEC = 140.0f;
-    gameCamYaw   -= lookDelta.x * MOUSE_DEG_PER_PIXEL;     // souris à droite : on tourne à droite
-    gameCamPitch += lookDelta.y * MOUSE_DEG_PER_PIXEL;     // souris en haut : on regarde en haut
+    const float ySign = gameCamera.invertY ? -1.0f : 1.0f;
+    gameCamYaw   -= lookDelta.x * gameCamera.mouseSensitivity;          // souris à droite : on tourne à droite
+    gameCamPitch += lookDelta.y * gameCamera.mouseSensitivity * ySign;  // souris en haut : on regarde en haut
     lookDelta = glm::vec2(0.0f);
 
     const int l = gameInput.find("look_left"), r = gameInput.find("look_right");
@@ -1375,8 +1378,8 @@ void Application::updateGameCamera(float dt) {
         sx = InputMap::padValue(pad, -1, GLFW_GAMEPAD_AXIS_RIGHT_X, 1.0f) - InputMap::padValue(pad, -1, GLFW_GAMEPAD_AXIS_RIGHT_X, -1.0f);
         sy = InputMap::padValue(pad, -1, GLFW_GAMEPAD_AXIS_RIGHT_Y, -1.0f) - InputMap::padValue(pad, -1, GLFW_GAMEPAD_AXIS_RIGHT_Y, 1.0f);
     }
-    gameCamYaw   -= sx * STICK_DEG_PER_SEC * dt;
-    gameCamPitch += sy * STICK_DEG_PER_SEC * dt;
+    gameCamYaw   -= sx * gameCamera.stickSpeed * dt;
+    gameCamPitch += sy * gameCamera.stickSpeed * dt * ySign;
 
     const bool firstPerson = gameCamera.mode == GameCamera::Mode::FirstPerson;
     if (gameCamera.mode == GameCamera::Mode::TopDown) gameCamPitch = gameCamera.pitch;   // vue de dessus : angle fixe

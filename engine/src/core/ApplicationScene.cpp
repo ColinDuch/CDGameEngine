@@ -398,6 +398,12 @@ void Application::saveScene() {
     }
 }
 
+// "cle=valeur" : si la ligne commence par cette clé, lit le nombre. Valeur illisible : on garde l'ancienne 
+static void readFloat(const std::string& line, const std::string& key, float& out) {
+    if (line.rfind(key, 0) != 0) return;
+    try { out = std::stof(line.substr(key.size())); } catch (...) {}
+} 
+
 void Application::loadPrefs() {
     std::ifstream f("preferences.txt");
     if (f) {
@@ -409,6 +415,12 @@ void Application::loadPrefs() {
             }
             if (line.rfind("trackpad=", 0) == 0) trackpadMode = line.substr(9) == "1";
             if (line.rfind("maximizeplay=", 0) == 0) maximizeOnPlay = line.substr(13) == "1";
+            readFloat(line, "nav_orbit=",           editorNav.orbitDegPerPixel);
+            readFloat(line, "nav_pan=",             editorNav.panPerPixel);
+            readFloat(line, "nav_zoom=",            editorNav.zoomPercent);
+            readFloat(line, "nav_dragzoom=",        editorNav.dragZoomPerPixel);
+            readFloat(line, "nav_trackpad_orbit=",  editorNav.trackpadOrbitDeg);
+            readFloat(line, "nav_trackpad_pan=",    editorNav.trackpadPanPixels);
         }
     }
     if (languageIndex != 0 && languageIndex != 1) languageIndex = 0;
@@ -418,9 +430,15 @@ void Application::loadPrefs() {
 void Application::savePrefs() {
     std::ofstream f("preferences.txt");
     if (!f) return;
-    f << "language=" << languageIndex << "\n";
-    f << "trackpad=" << (trackpadMode ? 1 : 0) << "\n";
-    f << "maximizeplay=" << (maximizeOnPlay ? 1 : 0) << "\n";
+    f << "language="           << languageIndex               << "\n";
+    f << "trackpad="           << (trackpadMode ? 1 : 0)      << "\n";
+    f << "maximizeplay="       << (maximizeOnPlay ? 1 : 0)    << "\n";
+    f << "nav_orbit="          << editorNav.orbitDegPerPixel  << "\n";
+    f << "nav_pan="            << editorNav.panPerPixel       << "\n";
+    f << "nav_zoom="           << editorNav.zoomPercent       << "\n";
+    f << "nav_dragZoom="       << editorNav.dragZoomPerPixel  << "\n";
+    f << "nav_trackpad_orbit=" << editorNav.trackpadOrbitDeg  << "\n";
+    f << "nav_trackpad_pan="   << editorNav.trackpadPanPixels << "\n";
     input.writeTo(f);
 }
 
@@ -1102,10 +1120,10 @@ void Application::readHudNav(int& move, bool& accept) {
     bool ok = glfwGetKey(w, GLFW_KEY_ENTER) == GLFW_PRESS || glfwGetKey(w, GLFW_KEY_KP_ENTER) == GLFW_PRESS;
 
     if (const GLFWgamepadstate* pad = input.gamepadState()) {
-        up = up || pad->buttons[GLFW_GAMEPAD_BUTTON_DPAD_UP] == GLFW_PRESS || pad->axes[GLFW_GAMEPAD_AXIS_LEFT_Y] < -STICK_THRESHOLD;
+        up   = up   || pad->buttons[GLFW_GAMEPAD_BUTTON_DPAD_UP]   == GLFW_PRESS || pad->axes[GLFW_GAMEPAD_AXIS_LEFT_Y] < -STICK_THRESHOLD;
         down = down || pad->buttons[GLFW_GAMEPAD_BUTTON_DPAD_DOWN] == GLFW_PRESS || pad->axes[GLFW_GAMEPAD_AXIS_LEFT_Y] > STICK_THRESHOLD;
-        ok = ok || pad->buttons[GLFW_GAMEPAD_BUTTON_A] == GLFW_PRESS;
-    }
+        ok   = ok   || pad->buttons[GLFW_GAMEPAD_BUTTON_A]         == GLFW_PRESS;
+    }   
 
     move = (up && !navUpWas) ? -1 : ((down && !navDownWas) ? 1 : 0);
     accept = ok && !navAcceptWas;
@@ -1122,7 +1140,7 @@ void Application::updateGameplay(float deltaTime) {
         if (!window->isCursorLocked() && !io.WantCaptureMouse && vp->WorkSize.x > 0.0f && vp->WorkSize.y > 0.0f) {
             scripts->setHudMouse((io.MousePos.x - vp->WorkPos.x) * ScriptEngine::HUD_WIDTH / vp->WorkSize.x, 
                                  (io.MousePos.y - vp->WorkPos.y) * ScriptEngine::HUD_HEIGHT / vp->WorkSize.y,
-                                 io.MouseDown[0], ImGui::IsMouseClicked(ImGuiMouseButton_Left));
+                                  io.MouseDown[0], ImGui::IsMouseClicked(ImGuiMouseButton_Left));
         } else {
             scripts->setHudMouse(-1.0f, -1.0f, false, false);
         }

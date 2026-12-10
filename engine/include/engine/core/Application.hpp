@@ -6,6 +6,7 @@
 #include <engine/core/GameInput.hpp>
 #include <engine/core/GameCamera.hpp>
 #include <engine/core/FrameProfiler.hpp>
+#include <engine/core/EditorNavigation.hpp>
 
 #include <engine/audio/AudioSystem.hpp>
 
@@ -407,6 +408,7 @@ private:
     bool deselectKeyWas = false;
     bool orbitAroundSelection = true;
     bool trackpadMode = false;      // deux doigts = orbite, Maj = déplacement, Ctrl = zoom
+    EditorNavigation editorNav;     // vitesse de la caméra de l'éditeur (paramètres)
     bool maximizeOnPlay = true;     // en Play : le jeu, son HUD et la barre des menus seulement
     bool showEditorInPlay = false;  // panneaux réaffichés pendant ce Play (barre des menus)
 

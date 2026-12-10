@@ -335,6 +335,30 @@ void Application::drawSettingsPanel() {
     if (ImGui::IsItemHovered()) {
         ImGui::SetTooltip("%s", Lang::tr("In Play, hides the editor panels, the grid and the collisions: only the game and its HUD remain."));
     }
+
+    // vitesse de la caméra de l'éditeur : enregistrées à la fin du geste, pas à chaque image du glisser
+    if (ImGui::CollapsingHeader(Lang::tr("Navigation"), ImGuiTreeNodeFlags_DefaultOpen)) {
+        bool save = false;
+        auto slider = [&](const char* label, float* v, float lo, float hi, const char* format) {
+            ImGui::SliderFloat(label, v, lo, hi, format);
+            if (ImGui::IsItemDeactivatedAfterEdit()) save = true;
+        };
+        slider(Lang::tr("Orbit speed"), &editorNav.orbitDegPerPixel, 0.05f, 1.5f, "%.2f deg/px");
+        // le déplacement s'affiche en millimètres : 0.0015 m = 1.5 mm, plus lisible
+        float panMm = editorNav.panPerPixel * 1000.0f;
+        slider(Lang::tr("Pan speed"), &panMm, 0.3f, 6.0f, "%.1f mm/px");
+        editorNav.panPerPixel = panMm / 1000.0f;
+        slider(Lang::tr("Zoom per notch"), &editorNav.zoomPercent, 2.0f, 40.0f, "%.0f %%");
+        slider(Lang::tr("Drag zoom (Alt + Ctrl)"), &editorNav.dragZoomPerPixel, 0.01f, 0.2f, "%.2f");
+        slider(Lang::tr("Trackpad orbit"), &editorNav.trackpadOrbitDeg, 1.0f, 20.0f, "%.1f deg");
+        slider(Lang::tr("Trackpad pan"), &editorNav.trackpadPanPixels, 5.0f, 60.0f, "%.0f px");
+        if (ImGui::Button(Lang::tr("Reset navigation"))) {
+            editorNav = EditorNavigation{};     // une structure neuve : les valeurs par défaut
+            save = true;
+        }
+        if (save) savePrefs();
+    }
+
     ImGui::Checkbox(Lang::tr("Frustum culling"), &frustumCullingEnabled);
     ImGui::TextDisabled(Lang::tr("Culled: %d / %d"), culledCount, static_cast<int>(sceneObjects.size()));
     ImGui::Checkbox(Lang::tr("Show collisions"), &showColliders);
@@ -1073,6 +1097,11 @@ void Application::drawCameraPanel() {
         ImGui::DragFloat(firstPerson ? Lang::tr("Eye height") : Lang::tr("Height"), &gameCamera.height, 0.02f, -5.0f, 10.0f, "%.2f m");
         ImGui::DragFloat(gameCamera.mode == GameCamera::Mode::TopDown ? Lang::tr("Fixed angle") : Lang::tr("Pitch"),
                          &gameCamera.pitch, 0.5f, -Camera::PITCH_LIMIT, Camera::PITCH_LIMIT, "%.0f deg");
+        if (gameCamera.mode != GameCamera::Mode::TopDown) {     // vue de dessus : angle fixe, on ne regarde pas autour
+            ImGui::DragFloat(Lang::tr("Mouse sensitivity"), &gameCamera.mouseSensitivity, 0.005f, 0.02f, 1.0f, "%.3f deg/px");
+            ImGui::DragFloat(Lang::tr("Stick speed"), &gameCamera.stickSpeed, 1.0f, 20.0f, 500.0f, "%.0f deg/s");
+            ImGui::Checkbox(Lang::tr("Invert vertical axis"), &gameCamera.invertY);
+        }
         if (ti < 0) {
             ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.2f, 1.0f), "%s", Lang::tr("No target: the editor camera stays in Play."));
         }

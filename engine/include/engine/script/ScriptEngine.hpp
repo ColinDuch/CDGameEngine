@@ -66,7 +66,7 @@ public:
 
     // le HUD est pensé pour un écran virtuel de 1920 x 1080 pixels (le Full HD, le plus courant) ;
     // drawHud l'étire à la taille réelle de la fenêtre. Les scripts placent tout dans ces unités-là
-    static constexpr float HUD_WIDTH = 1920.0f;
+    static constexpr float HUD_WIDTH  = 1920.0f;
     static constexpr float HUD_HEIGHT = 1080.0f;
 
     // HUD : ce que les scripts affichent à cette image, en pixels d'un écran 1920 x 1080,
@@ -148,6 +148,9 @@ private:
     static int api_stopMusic(lua_State* L);
     static int api_setVolume(lua_State* L);
     static int api_getVolume(lua_State* L);
+    static int api_setCameraSensitivity(lua_State* L);
+    static int api_getCameraSensitivity(lua_State* L);
+    static int api_setCameraInvertY(lua_State* L);
 
     std::vector<Instance> instances;
     std::vector<Instance> pending;      // ouverts pendant une boucle : rejoignent instances à la fin

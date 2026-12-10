@@ -104,52 +104,55 @@ void ScriptEngine::registerApi(lua_State* L) {
         lua_settable(L, -3);
     };
 
-    reg("count", &ScriptEngine::api_count);
-    reg("getPosition", &ScriptEngine::api_getPosition);
-    reg("setPosition", &ScriptEngine::api_setPosition);
-    reg("getRotation", &ScriptEngine::api_getRotation);
-    reg("setRotation", &ScriptEngine::api_setRotation);
-    reg("log", &ScriptEngine::api_log);
-    reg("isKeyDown", &ScriptEngine::api_isKeyDown);
-    reg("setBool", &ScriptEngine::api_setBool);
-    reg("setFloat", &ScriptEngine::api_setFloat);
-    reg("setTrigger", &ScriptEngine::api_setTrigger);
-    reg("getAnimState", &ScriptEngine::api_getAnimState);
-    reg("isActionDown", &ScriptEngine::api_isActionDown);
-    reg("wasActionPressed", &ScriptEngine::api_wasActionPressed);
-    reg("wasActionReleased", &ScriptEngine::api_wasActionReleased);
-    reg("getActionValue", &ScriptEngine::api_getActionValue);
-    reg("getAxis", &ScriptEngine::api_getAxis);
-    reg("wasSequenceDone", &ScriptEngine::api_wasSequenceDone);
-    reg("move", &ScriptEngine::api_move);
-    reg("jump", &ScriptEngine::api_jump);
-    reg("isGrounded", &ScriptEngine::api_isGrounded);
-    reg("getVelocity", &ScriptEngine::api_getVelocity);
-    reg("getCameraYaw", &ScriptEngine::api_getCameraYaw);
-    reg("addForce", &ScriptEngine::api_addForce);
-    reg("addImpulse", &ScriptEngine::api_addImpulse);
-    reg("setVelocity", &ScriptEngine::api_setVelocity);
-    reg("raycast", &ScriptEngine::api_raycast);
-    reg("setCameraMode", &ScriptEngine::api_setCameraMode);
-    reg("setCameraTarget", &ScriptEngine::api_setCameraTarget);
-    reg("setCameraDistance", &ScriptEngine::api_setCameraDistance);
-    reg("setCameraYaw", &ScriptEngine::api_setCameraYaw);
-    reg("destroy", &ScriptEngine::api_destroy);
-    reg("exists", &ScriptEngine::api_exists);
-    reg("spawn", &ScriptEngine::api_spawn);
-    reg("hudText", &ScriptEngine::api_hudText);
-    reg("hudRect", &ScriptEngine::api_hudRect);
-    reg("hudImage", &ScriptEngine::api_hudImage);
-    reg("hudButton", &ScriptEngine::api_hudButton);
-    reg("setTimeScale", &ScriptEngine::api_setTimeScale);
-    reg("getTimeScale", &ScriptEngine::api_getTimeScale);
-    reg("setCursorVisible", &ScriptEngine::api_setCursorVisible);
-    reg("quit", &ScriptEngine::api_quit);
-    reg("playSound", &ScriptEngine::api_playSound);
-    reg("playMusic", &ScriptEngine::api_playMusic);
-    reg("stopMusic", &ScriptEngine::api_stopMusic);
-    reg("setVolume", &ScriptEngine::api_setVolume);
-    reg("getVolume", &ScriptEngine::api_getVolume);
+    reg("count",                &ScriptEngine::api_count);
+    reg("getPosition",          &ScriptEngine::api_getPosition);
+    reg("setPosition",          &ScriptEngine::api_setPosition);
+    reg("getRotation",          &ScriptEngine::api_getRotation);
+    reg("setRotation",          &ScriptEngine::api_setRotation);
+    reg("log",                  &ScriptEngine::api_log);
+    reg("isKeyDown",            &ScriptEngine::api_isKeyDown);
+    reg("setBool",              &ScriptEngine::api_setBool);
+    reg("setFloat",             &ScriptEngine::api_setFloat);
+    reg("setTrigger",           &ScriptEngine::api_setTrigger);
+    reg("getAnimState",         &ScriptEngine::api_getAnimState);
+    reg("isActionDown",         &ScriptEngine::api_isActionDown);
+    reg("wasActionPressed",     &ScriptEngine::api_wasActionPressed);
+    reg("wasActionReleased",    &ScriptEngine::api_wasActionReleased);
+    reg("getActionValue",       &ScriptEngine::api_getActionValue);
+    reg("getAxis",              &ScriptEngine::api_getAxis);
+    reg("wasSequenceDone",      &ScriptEngine::api_wasSequenceDone);
+    reg("move",                 &ScriptEngine::api_move);
+    reg("jump",                 &ScriptEngine::api_jump);
+    reg("isGrounded",           &ScriptEngine::api_isGrounded);
+    reg("getVelocity",          &ScriptEngine::api_getVelocity);
+    reg("getCameraYaw",         &ScriptEngine::api_getCameraYaw);
+    reg("addForce",             &ScriptEngine::api_addForce);
+    reg("addImpulse",           &ScriptEngine::api_addImpulse);
+    reg("setVelocity",          &ScriptEngine::api_setVelocity);
+    reg("raycast",              &ScriptEngine::api_raycast);
+    reg("setCameraMode",        &ScriptEngine::api_setCameraMode);
+    reg("setCameraTarget",      &ScriptEngine::api_setCameraTarget);
+    reg("setCameraDistance",    &ScriptEngine::api_setCameraDistance);
+    reg("setCameraYaw",         &ScriptEngine::api_setCameraYaw);
+    reg("destroy",              &ScriptEngine::api_destroy);
+    reg("exists",               &ScriptEngine::api_exists);
+    reg("spawn",                &ScriptEngine::api_spawn);
+    reg("hudText",              &ScriptEngine::api_hudText);
+    reg("hudRect",              &ScriptEngine::api_hudRect);
+    reg("hudImage",             &ScriptEngine::api_hudImage);
+    reg("hudButton",            &ScriptEngine::api_hudButton);
+    reg("setTimeScale",         &ScriptEngine::api_setTimeScale);
+    reg("getTimeScale",         &ScriptEngine::api_getTimeScale);
+    reg("setCursorVisible",     &ScriptEngine::api_setCursorVisible);
+    reg("quit",                 &ScriptEngine::api_quit);
+    reg("playSound",            &ScriptEngine::api_playSound);
+    reg("playMusic",            &ScriptEngine::api_playMusic);
+    reg("stopMusic",            &ScriptEngine::api_stopMusic);
+    reg("setVolume",            &ScriptEngine::api_setVolume);
+    reg("getVolume",            &ScriptEngine::api_getVolume);
+    reg("setCameraSensitivity", &ScriptEngine::api_setCameraSensitivity);
+    reg("getCameraSensitivity", &ScriptEngine::api_getCameraSensitivity);
+    reg("setCameraInvertY",     &ScriptEngine::api_setCameraInvertY);
 
     lua_setglobal(L, "Engine");
 }
@@ -491,6 +494,37 @@ int ScriptEngine::api_setCameraDistance(lua_State* L) {
 int ScriptEngine::api_setCameraYaw(lua_State* L) {
     ScriptEngine* self = selfFromUpvalue(L);
     if (self->gameCamYaw) *self->gameCamYaw = static_cast<float>(luaL_checknumber(L, 1));
+    return 0;
+}
+
+
+// setCameraSensitivity(souris, stick) : degrés par pixel et degrés par seconde.
+// Le stick est facultatif : setCameraSensitivity(0.2) ne change que la souris.
+// Comme les autres réglages de camera, la valeur du panneau Camera revient au Stop
+int ScriptEngine::api_setCameraSensitivity(lua_State* L) {
+    ScriptEngine* self = selfFromUpvalue(L);
+    if (!self->gameCamera) return 0;
+    self->gameCamera->mouseSensitivity = std::max(0.0f, static_cast<float>(luaL_checknumber(L, 1)));
+    if (!lua_isnoneornil(L, 2)) {
+        self->gameCamera->stickSpeed = std::max(0.0f, static_cast<float>(luaL_checknumber(L, 2)));
+    }
+    return 0;
+}
+
+// getCameraSensitivity() -> souris, stick : pour afficher les valeurs dans un menu d'options
+int ScriptEngine::api_getCameraSensitivity(lua_State* L) {
+    ScriptEngine* self = selfFromUpvalue(L);
+    const GameCamera defaults;
+    const GameCamera& g = self->gameCamera ? *self->gameCamera : defaults;
+    lua_pushnumber(L, g.mouseSensitivity);
+    lua_pushnumber(L, g.stickSpeed);
+    return 2;
+}
+
+// setCameraInvertY(true) : pousser vers le haut fait regarder en bas
+int ScriptEngine::api_setCameraInvertY(lua_State* L) {
+    ScriptEngine* self = selfFromUpvalue(L);
+    if (self->gameCamera) self->gameCamera->invertY = lua_toboolean(L, 1) != 0;
     return 0;
 }
 

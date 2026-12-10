@@ -524,3 +524,15 @@ Objects: %d   drawn: %d   culled: %d=Objets : %d   dessinés : %d   écartés : 
 playSound: cannot read '%s'=playSound : impossible de lire « %s »
 
 playMusic: cannot read '%s'=playMusic : impossible de lire « %s »
+
+Navigation=Navigation
+Orbit speed=Vitesse d'orbite
+Pan speed=Vitesse de déplacement
+Zoom per notch=Zoom par cran
+Drag zoom (Alt + Ctrl)=Zoom en glissant (Alt + Ctrl)
+Trackpad orbit=Orbite au pavé tactile
+Trackpad pan=Déplacement au pavé tactile
+Reset navigation=Réinitialiser la navigation
+Mouse sensitivity=Sensibilité de la souris
+Stick speed=Vitesse du stick
+Invert vertical axis=Inverser l'axe vertical

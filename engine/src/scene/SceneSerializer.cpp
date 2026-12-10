@@ -79,12 +79,12 @@ void SceneSerializer::save(const std::string& path,
     // --- Terrain ---
     w.key("terrain");
     w.beginObject();
-    w.key("resX"); w.value(static_cast<double>(terrainData.resX));
-    w.key("resY"); w.value(static_cast<double>(terrainData.resY));
-    w.key("sizeX"); w.value(static_cast<double>(terrainData.sizeX));
-    w.key("sizeY"); w.value(static_cast<double>(terrainData.sizeY));
-    w.key("uvTiling"); w.value(static_cast<double>(terrainData.uvTiling));
-    w.key("renderMode"); w.value(static_cast<double>(terrainData.renderMode));
+    w.key("resX");          w.value(static_cast<double>(terrainData.resX));
+    w.key("resY");          w.value(static_cast<double>(terrainData.resY));
+    w.key("sizeX");         w.value(static_cast<double>(terrainData.sizeX));
+    w.key("sizeY");         w.value(static_cast<double>(terrainData.sizeY));
+    w.key("uvTiling");      w.value(static_cast<double>(terrainData.uvTiling));
+    w.key("renderMode");    w.value(static_cast<double>(terrainData.renderMode));
     writeVec3(w, "position", terrainData.position);
     writeVec3(w, "rotation", terrainData.rotation);
     writeVec3(w, "scale", terrainData.scale);
@@ -121,16 +121,16 @@ void SceneSerializer::save(const std::string& path,
     w.beginArray();
     for (const auto& m : materialsData) {
         w.beginObject();
-        w.key("name"); w.value(m.name);
+        w.key("name");              w.value(m.name);
         writeVec4(w, "baseColor", m.baseColor);
         writeVec4(w, "emissive",  m.emissive);
-        w.key("metallic"); w.value(static_cast<double>(m.metallic));
-        w.key("roughness"); w.value(static_cast<double>(m.roughness));
-        w.key("aoStrength"); w.value(static_cast<double>(m.aoStrength));
-        w.key("normalStrength"); w.value(static_cast<double>(m.normalStrength));
-        w.key("heightScale"); w.value(static_cast<double>(m.heightScale));
-        w.key("alphaCutoff"); w.value(static_cast<double>(m.alphaCutoff));
-        w.key("uvTiling"); w.value(static_cast<double>(m.uvTiling));
+        w.key("metallic");          w.value(static_cast<double>(m.metallic));
+        w.key("roughness");         w.value(static_cast<double>(m.roughness));
+        w.key("aoStrength");        w.value(static_cast<double>(m.aoStrength));
+        w.key("normalStrength");    w.value(static_cast<double>(m.normalStrength));
+        w.key("heightScale");       w.value(static_cast<double>(m.heightScale));
+        w.key("alphaCutoff");       w.value(static_cast<double>(m.alphaCutoff));
+        w.key("uvTiling");          w.value(static_cast<double>(m.uvTiling));
         w.key("maps");
         w.beginArray();
         for (int i = 0; i < 8; ++i) w.value(m.mapPaths[i]);
@@ -183,11 +183,14 @@ void SceneSerializer::save(const std::string& path,
 
     w.key("gameCamera");
     w.beginObject();
-    w.key("mode");     w.value(std::string(GameCamera::modeName(gameCamera.mode)));
-    w.key("target");   w.value(static_cast<double>(gameCamera.targetId));
-    w.key("distance"); w.value(static_cast<double>(gameCamera.distance));
-    w.key("height");   w.value(static_cast<double>(gameCamera.height));
-    w.key("pitch");    w.value(static_cast<double>(gameCamera.pitch));
+    w.key("mode");              w.value(std::string(GameCamera::modeName(gameCamera.mode)));
+    w.key("target");            w.value(static_cast<double>(gameCamera.targetId));
+    w.key("distance");          w.value(static_cast<double>(gameCamera.distance));
+    w.key("height");            w.value(static_cast<double>(gameCamera.height));
+    w.key("pitch");             w.value(static_cast<double>(gameCamera.pitch));
+    w.key("mouseSensitivity");  w.value(static_cast<double>(gameCamera.mouseSensitivity));
+    w.key("stickSpeed");        w.value(static_cast<double>(gameCamera.stickSpeed));
+    w.key("invertY");           w.value(gameCamera.invertY ? 1 : 0);    // pas de booleen en JSON c'est 0 ou 1
     w.endObject();
 
     w.endObject();   // ferme la RACINE
@@ -212,10 +215,10 @@ SceneData SceneSerializer::load(const std::string& path) {
     SceneData scene;
 
     if (root.has("camera")) {
-        const JsonValue& cam = root["camera"];
-        scene.cameraPosition = readVec3(cam["position"]);
-        scene.cameraYaw   = static_cast<float>(cam["yaw"].asDouble());
-        scene.cameraPitch = static_cast<float>(cam["pitch"].asDouble());
+        const JsonValue& cam =  root["camera"];
+        scene.cameraPosition =  readVec3(cam["position"]);
+        scene.cameraYaw   =     static_cast<float>(cam["yaw"].asDouble());
+        scene.cameraPitch =     static_cast<float>(cam["pitch"].asDouble());
     }
 
     if (root.has("objects")) {
@@ -228,21 +231,21 @@ SceneData SceneSerializer::load(const std::string& path) {
     if (root.has("terrain")) {
         const JsonValue& t = root["terrain"];
         scene.terrain.hasTerrain = true;
-        scene.terrain.resX = static_cast<int>(t["resX"].asDouble());
-        scene.terrain.resY = static_cast<int>(t["resY"].asDouble());
-        scene.terrain.sizeX = static_cast<float>(t["sizeX"].asDouble());
-        scene.terrain.sizeY = static_cast<float>(t["sizeY"].asDouble());
-        scene.terrain.uvTiling = static_cast<float>(t["uvTiling"].asDouble());
-        scene.terrain.renderMode = static_cast<int>(t["renderMode"].asDouble());
-        scene.terrain.position = readVec3(t["position"]);
-        scene.terrain.rotation = readVec3(t["rotation"]);
-        scene.terrain.scale = readVec3(t["scale"]);
-        const JsonValue& L = t["layers"];
-        scene.terrain.layers = glm::vec4(
+        scene.terrain.resX =            static_cast<int>(t["resX"].asDouble());
+        scene.terrain.resY =            static_cast<int>(t["resY"].asDouble());
+        scene.terrain.sizeX =           static_cast<float>(t["sizeX"].asDouble());
+        scene.terrain.sizeY =           static_cast<float>(t["sizeY"].asDouble());
+        scene.terrain.uvTiling =        static_cast<float>(t["uvTiling"].asDouble());
+        scene.terrain.renderMode =      static_cast<int>(t["renderMode"].asDouble());
+        scene.terrain.position =        readVec3(t["position"]);
+        scene.terrain.rotation =        readVec3(t["rotation"]);
+        scene.terrain.scale =           readVec3(t["scale"]);
+        const JsonValue& L =            t["layers"];
+        scene.terrain.layers =          glm::vec4(
             static_cast<float>(L[0].asDouble()), static_cast<float>(L[1].asDouble()),
             static_cast<float>(L[2].asDouble()), static_cast<float>(L[3].asDouble()));
-        scene.terrain.texturePath = t["texturePath"].asString();
-        scene.terrain.heightmapFile = t["heightmapFile"].asString();
+        scene.terrain.texturePath =     t["texturePath"].asString();
+        scene.terrain.heightmapFile =   t["heightmapFile"].asString();
         if (t.has("layerMaterial")) {
             const JsonValue& lm = t["layerMaterial"];
             for (int i = 0; i < 4 && i < static_cast<int>(lm.size()); ++i)
@@ -252,13 +255,13 @@ SceneData SceneSerializer::load(const std::string& path) {
 
     if (root.has("environment")) {
         const JsonValue& e = root["environment"];
-        scene.environment.envPath = e["envPath"].asString();
-        scene.environment.exposure = static_cast<float>(e["exposure"].asDouble());
-        scene.environment.envIntensity = static_cast<float>(e["envIntensity"].asDouble());
-        scene.environment.showSky = e["showSky"].asDouble() != 0.0;
-        scene.environment.lightDirection = readVec3(e["lightDirection"]);
-        scene.environment.lightColor = readVec3(e["lightColor"]);
-        scene.environment.lightIntensity = static_cast<float>(e["lightIntensity"].asDouble());
+        scene.environment.envPath =         e["envPath"].asString();
+        scene.environment.exposure =        static_cast<float>(e["exposure"].asDouble());
+        scene.environment.envIntensity =    static_cast<float>(e["envIntensity"].asDouble());
+        scene.environment.showSky =         e["showSky"].asDouble() != 0.0;
+        scene.environment.lightDirection =  readVec3(e["lightDirection"]);
+        scene.environment.lightColor =      readVec3(e["lightColor"]);
+        scene.environment.lightIntensity =  static_cast<float>(e["lightIntensity"].asDouble());
         scene.environment.ambientStrength = static_cast<float>(e["ambientStrength"].asDouble());
     }
 
@@ -267,16 +270,16 @@ SceneData SceneSerializer::load(const std::string& path) {
         for (size_t i = 0; i < arr.size(); ++i) {
             const JsonValue& e = arr[i];
             MaterialData m;
-            m.name = e["name"].asString();
-            m.baseColor = readVec4(e["baseColor"]);
-            m.emissive = readVec4(e["emissive"]);
-            m.metallic = static_cast<float>(e["metallic"].asDouble());
-            m.roughness = static_cast<float>(e["roughness"].asDouble());
-            m.aoStrength = static_cast<float>(e["aoStrength"].asDouble());
-            m.normalStrength = static_cast<float>(e["normalStrength"].asDouble());
-            m.heightScale = static_cast<float>(e["heightScale"].asDouble());
-            m.alphaCutoff = static_cast<float>(e["alphaCutoff"].asDouble());
-            m.uvTiling = static_cast<float>(e["uvTiling"].asDouble());
+            m.name =            e["name"].asString();
+            m.baseColor =       readVec4(e["baseColor"]);
+            m.emissive =        readVec4(e["emissive"]);
+            m.metallic =        static_cast<float>(e["metallic"].asDouble());
+            m.roughness =       static_cast<float>(e["roughness"].asDouble());
+            m.aoStrength =      static_cast<float>(e["aoStrength"].asDouble());
+            m.normalStrength =  static_cast<float>(e["normalStrength"].asDouble());
+            m.heightScale =     static_cast<float>(e["heightScale"].asDouble());
+            m.alphaCutoff =     static_cast<float>(e["alphaCutoff"].asDouble());
+            m.uvTiling =        static_cast<float>(e["uvTiling"].asDouble());
             const JsonValue& maps = e["maps"];
             for (int k = 0; k < 8 && k < static_cast<int>(maps.size()); ++k)
                 m.mapPaths[k] = maps[k].asString();
@@ -303,8 +306,8 @@ SceneData SceneSerializer::load(const std::string& path) {
             NotifyData nd;
             nd.meshName = n.has("mesh") ? n["mesh"].asString() : std::string("");
             nd.clipName = n.has("clip") ? n["clip"].asString() : std::string("");
-            nd.time = n.has("time") ? static_cast<float>(n["time"].asDouble()) : 0.0f;
-            nd.name = n.has("name") ? n["name"].asString() : std::string("");
+            nd.time =     n.has("time") ? static_cast<float>(n["time"].asDouble()) : 0.0f;
+            nd.name =     n.has("name") ? n["name"].asString() : std::string("");
             if (nd.meshName.empty() || nd.clipName.empty() || nd.name.empty()) continue;
             scene.notifies.push_back(nd);
         }
@@ -357,54 +360,54 @@ void SceneSerializer::writeObject(JsonWriter& w, const SceneObject& obj,
         w.key("modelPath");   w.value(std::string(""));
         w.key("texturePath"); w.value(std::string(""));
     }
-    w.key("scriptPath");  w.value(obj.scriptPath);
+    w.key("scriptPath");    w.value(obj.scriptPath);
     writeVec3(w, "position", obj.position);
     writeVec3(w, "rotation", obj.getEulerDegrees());
     writeVec3(w, "scale", obj.scale);
-    w.key("metallic"); w.value(static_cast<double>(obj.metallic));
-    w.key("roughness"); w.value(static_cast<double>(obj.roughness));
-    w.key("worldUvScale"); w.value(static_cast<double>(obj.worldUvScale));
+    w.key("metallic");      w.value(static_cast<double>(obj.metallic));
+    w.key("roughness");     w.value(static_cast<double>(obj.roughness));
+    w.key("worldUvScale");  w.value(static_cast<double>(obj.worldUvScale));
     w.key("materialIndex"); w.value(static_cast<double>(obj.materialIndex));
-    w.key("parent"); w.value(static_cast<double>(obj.parent));
-    w.key("name"); w.value(obj.name);
-    w.key("id"); w.value(static_cast<double>(obj.id));
-    w.key("body"); w.value(std::string(SceneObject::bodyTypeName(obj.bodyType)));
-    w.key("mass"); w.value(static_cast<double>(obj.mass));
-    w.key("collider"); w.value(std::string(SceneObject::colliderName(obj.collider)));
-    w.key("animClip"); w.value(clipName);
-    w.key("animSpeed"); w.value(static_cast<double>(obj.animSpeed));
-    w.key("animLoop"); w.value(static_cast<double>(obj.animLoop ? 1 : 0));
-    w.key("animPlaying"); w.value(static_cast<double>(obj.animPlaying ? 1 : 0));
-    w.key("stateMachine"); w.value(obj.stateMachine.asset ? obj.stateMachine.asset->name : std::string(""));
-    w.key("prefab"); w.value(obj.prefab);
+    w.key("parent");        w.value(static_cast<double>(obj.parent));
+    w.key("name");          w.value(obj.name);
+    w.key("id");            w.value(static_cast<double>(obj.id));
+    w.key("body");          w.value(std::string(SceneObject::bodyTypeName(obj.bodyType)));
+    w.key("mass");          w.value(static_cast<double>(obj.mass));
+    w.key("collider");      w.value(std::string(SceneObject::colliderName(obj.collider)));
+    w.key("animClip");      w.value(clipName);
+    w.key("animSpeed");     w.value(static_cast<double>(obj.animSpeed));
+    w.key("animLoop");      w.value(static_cast<double>(obj.animLoop ? 1 : 0));
+    w.key("animPlaying");   w.value(static_cast<double>(obj.animPlaying ? 1 : 0));
+    w.key("stateMachine");  w.value(obj.stateMachine.asset ? obj.stateMachine.asset->name : std::string(""));
+    w.key("prefab");        w.value(obj.prefab);
     w.endObject();
 }
 
 SceneObjectData SceneSerializer::readObject(const JsonValue& o) {
     SceneObjectData data;
-    data.modelPath = o["modelPath"].asString();
-    data.yUpToZUp = o.has("yUpToZUp") && o["yUpToZUp"].isNumber() && o["yUpToZUp"].asDouble() != 0.0;
-    data.texturePath = o["texturePath"].asString();
-    data.position = readVec3(o["position"]);
-    data.rotation = readVec3(o["rotation"]);
-    data.scale = readVec3(o["scale"]);
-    data.scriptPath = o.has("scriptPath") ? o["scriptPath"].asString() : std::string("");
-    data.metallic = o.has("metallic") ? static_cast<float>(o["metallic"].asDouble()) : 0.0f;
-    data.roughness = o.has("roughness") ? static_cast<float>(o["roughness"].asDouble()) : 0.5f;
-    data.worldUvScale = o.has("worldUvScale") ? static_cast<float>(o["worldUvScale"].asDouble()) : 0.0f;
-    data.materialIndex = o.has("materialIndex") ? static_cast<int>(o["materialIndex"].asDouble()) : -1;
-    data.parent = o.has("parent") ? static_cast<int>(o["parent"].asDouble()) : -1;
-    data.name = o.has("name") ? o["name"].asString() : std::string("");
-    data.id = (o.has("id") && o["id"].isNumber()) ? static_cast<uint32_t>(o["id"].asDouble()) : 0;
-    data.bodyType = SceneObject::bodyTypeFromName(o.has("body") && o["body"].isString() ? o["body"].asString() : "");
-    data.mass = (o.has("mass") && o["mass"].isNumber()) ? static_cast<float>(o["mass"].asDouble()) : 1.0f;
-    data.collider = SceneObject::colliderFromName(o.has("collider") && o["collider"].isString() ? o["collider"].asString() : "");
-    data.animClipName = o.has("animClip") ? o["animClip"].asString() : std::string("");
-    data.animSpeed = o.has("animSpeed") ? static_cast<float>(o["animSpeed"].asDouble()) : 1.0f;
-    data.animLoop = o.has("animLoop") ? (o["animLoop"].asDouble() != 0.0) : true;
-    data.animPlaying = o.has("animPlaying") ? (o["animPlaying"].asDouble() != 0.0) : true;
-    data.stateMachine = o.has("stateMachine") ? o["stateMachine"].asString() : std::string("");
-    data.prefab = (o.has("prefab") && o["prefab"].isString()) ? o["prefab"].asString() : std::string("");
+    data.modelPath =        o["modelPath"].asString();
+    data.yUpToZUp =         o.has("yUpToZUp") && o["yUpToZUp"].isNumber() && o["yUpToZUp"].asDouble() != 0.0;
+    data.texturePath =      o["texturePath"].asString();
+    data.position =         readVec3(o["position"]);
+    data.rotation =         readVec3(o["rotation"]);
+    data.scale =            readVec3(o["scale"]);
+    data.scriptPath =       o.has("scriptPath") ? o["scriptPath"].asString() : std::string("");
+    data.metallic =         o.has("metallic") ? static_cast<float>(o["metallic"].asDouble()) : 0.0f;
+    data.roughness =        o.has("roughness") ? static_cast<float>(o["roughness"].asDouble()) : 0.5f;
+    data.worldUvScale =     o.has("worldUvScale") ? static_cast<float>(o["worldUvScale"].asDouble()) : 0.0f;
+    data.materialIndex =    o.has("materialIndex") ? static_cast<int>(o["materialIndex"].asDouble()) : -1;
+    data.parent =           o.has("parent") ? static_cast<int>(o["parent"].asDouble()) : -1;
+    data.name =             o.has("name") ? o["name"].asString() : std::string("");
+    data.id =               (o.has("id") && o["id"].isNumber()) ? static_cast<uint32_t>(o["id"].asDouble()) : 0;
+    data.bodyType =         SceneObject::bodyTypeFromName(o.has("body") && o["body"].isString() ? o["body"].asString() : "");
+    data.mass =             (o.has("mass") && o["mass"].isNumber()) ? static_cast<float>(o["mass"].asDouble()) : 1.0f;
+    data.collider =         SceneObject::colliderFromName(o.has("collider") && o["collider"].isString() ? o["collider"].asString() : "");
+    data.animClipName =     o.has("animClip") ? o["animClip"].asString() : std::string("");
+    data.animSpeed =        o.has("animSpeed") ? static_cast<float>(o["animSpeed"].asDouble()) : 1.0f;
+    data.animLoop =         o.has("animLoop") ? (o["animLoop"].asDouble() != 0.0) : true;
+    data.animPlaying =      o.has("animPlaying") ? (o["animPlaying"].asDouble() != 0.0) : true;
+    data.stateMachine =     o.has("stateMachine") ? o["stateMachine"].asString() : std::string("");
+    data.prefab =           (o.has("prefab") && o["prefab"].isString()) ? o["prefab"].asString() : std::string("");
     return data;
 }
 
