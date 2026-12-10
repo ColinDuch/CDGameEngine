@@ -843,7 +843,7 @@ void Application::updateEditorCamera(float dx, float dy, float wheel, float whee
     // les trois gestes de navigation, partagés par la souris et le pavé tactile
     auto orbit = [&](float dYaw, float dPitch) {
         const float yaw   = camera->getYaw() - dYaw;
-        const float pitch = glm::clamp(camera->getPitch() - dPitch, -89.0f, 89.0f);
+        const float pitch = glm::clamp(camera->getPitch() - dPitch, -Camera::PITCH_LIMIT, Camera::PITCH_LIMIT);
         camera->setState(camera->getPosition(), yaw, pitch);            // 1) on oriente
         glm::mat4 varViewMtrx2 = camera->getViewMatrix();
         glm::vec3 forward2 = -glm::vec3(varViewMtrx2[0][2], varViewMtrx2[1][2], varViewMtrx2[2][2]);
@@ -883,13 +883,6 @@ void Application::updateEditorCamera(float dx, float dy, float wheel, float whee
 
     // --- Zoom : molette (sauf en mode sculpt, où elle règle le pinceau) ---
     if (wheel != 0.0f && !sculptEnabled) zoom(wheel);
-
-    // --- Zoom : molette (sauf en mode sculpt, où elle règle le pinceau) ---
-    if (wheel != 0.0f && !sculptEnabled) {
-        orbitDistance = glm::clamp(orbitDistance * std::pow(0.9f, wheel), 0.5f, 5000.0f);
-        camera->setState(orbitTarget - forward * orbitDistance,
-            camera->getYaw(), camera->getPitch());
-    }
 
     // --- L'orbite suit la sélection (recalée seulement quand elle CHANGE) ---
     if (orbitAroundSelection) {
@@ -1388,8 +1381,9 @@ void Application::updateGameCamera(float dt) {
     const bool firstPerson = gameCamera.mode == GameCamera::Mode::FirstPerson;
     if (gameCamera.mode == GameCamera::Mode::TopDown) gameCamPitch = gameCamera.pitch;   // vue de dessus : angle fixe
     // à la première personne, on peut regarder ses pieds ; derrière le personnage, non
-    gameCamPitch = firstPerson ? glm::clamp(gameCamPitch, -85.0f, 85.0f)
-                               : glm::clamp(gameCamPitch, -80.0f, 60.0f);
+    gameCamPitch = firstPerson 
+        ? glm::clamp(gameCamPitch, -GameCamera::FIRST_PERSON_PITCH_LIMIT, GameCamera::FIRST_PERSON_PITCH_LIMIT)
+        : glm::clamp(gameCamPitch, GameCamera::THIRD_PERSON_PITCH_MIN, GameCamera::THIRD_PERSON_PITCH_MAX);
 
     const glm::vec3 pivot = target->position + glm::vec3(0.0f, 0.0f, gameCamera.height);
     const float yaw = glm::radians(gameCamYaw), pitch = glm::radians(gameCamPitch);
@@ -1404,14 +1398,13 @@ void Application::updateGameCamera(float dt) {
 
     // troisième personne et vue de dessus : la caméra recule depuis le point visé,
     // dans la direction opposée à son regard. Un obstacle sur le trajet la ramène devant lui.
-    constexpr float WALL_MARGIN = 0.25f;
     float wanted = gameCamera.distance;
-    const PhysicsWorld::RayHit hit = physics.raycast(pivot, -front, gameCamera.distance + WALL_MARGIN, target->id);
-    if (hit.hit) wanted = std::max(hit.distance - WALL_MARGIN, 0.3f);
+    const PhysicsWorld::RayHit hit = physics.raycast(pivot, -front, gameCamera.distance + GameCamera::WALL_MARGIN, target->id);
+    if (hit.hit) wanted = std::max(hit.distance - GameCamera::WALL_MARGIN, GameCamera::MIN_DISTANCE);
 
     // se rapprocher : tout de suite (sinon on verrait à travers le mur) ; s'éloigner : en douceur
     if (wanted < gameCamDist) gameCamDist = wanted;
-    else gameCamDist += (wanted - gameCamDist) * std::min(1.0f, 6.0f * dt);
+    else gameCamDist += (wanted - gameCamDist) * std::min(1.0f, GameCamera::RETURN_SPEED * dt);
 
     camera->setState(pivot - front * gameCamDist, gameCamYaw, gameCamPitch);
 }

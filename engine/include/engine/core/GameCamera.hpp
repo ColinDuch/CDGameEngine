@@ -15,6 +15,16 @@ struct GameCamera {
     float height = 1.6f;            // point visé (ou les yeux), au-dessus de l'origine de la cible
     float pitch = -15.0f;           // degrés ; négatif = regarde vers le bas
 
+    // limites d'inclinaison en jeu, en degrés (négatif = regarde vers le bas)
+    static constexpr float FIRST_PERSON_PITCH_LIMIT = 85.0f;    // ses pieds ou le ciel, sans aller jusqu'à la verticale 
+    static constexpr float THIRD_PERSON_PITCH_MIN = -80.0f;     // caméra presque au-dessus du personnage 
+    static constexpr float THIRD_PERSON_PITCH_MAX = 60.0f;      // au-dela, la caméra passerait sous le sol
+    
+    // bras à ressort (troisième personne et vue de dessus)
+    static constexpr float WALL_MARGIN = 0.25f;     // mètres gardés entre la caméra et un mur
+    static constexpr float MIN_DISTANCE = 0.3f;     // mètres : jamais plus près du point visé, même collé à un mur
+    static constexpr float RETURN_SPEED = 0.6f;     // recul après un mur : environ 1/6 de seconde pour revenir
+
     // le mode en toutes lettres : pour scene.json et pour les scripts Lua
     static const char* modeName(Mode m) {
         switch (m) {

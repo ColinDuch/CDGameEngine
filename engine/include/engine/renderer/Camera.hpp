@@ -10,6 +10,10 @@ class Camera {
 public:
     Camera(glm::vec3 position);
 
+    // inclinaison maximale, en degrés. Jamais 90 : le regard serait parallèle à l'axe "haut",
+    // et le repère de la caméra s'effondrerait (même raison que Math::upReference)
+    static constexpr float PITCH_LIMIT = 89.0f;
+
     void processKeyboard(const InputMap& input, float deltaTime);
     void processMouseMovement(float xoffset, float yoffset);
 

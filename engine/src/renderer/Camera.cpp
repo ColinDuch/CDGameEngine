@@ -31,8 +31,7 @@ void Camera::processMouseMovement(float xoffset, float yoffset) {
     yaw -= xoffset;
     pitch += yoffset;
 
-    if (pitch > 89.0f) pitch = 89.0f;
-    if (pitch < -89.0f) pitch = -89.0f;
+    pitch = glm::clamp(pitch, -PITCH_LIMIT, PITCH_LIMIT);
 
     updateVectors();
 }

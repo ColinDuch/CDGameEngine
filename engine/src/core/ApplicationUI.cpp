@@ -1072,7 +1072,7 @@ void Application::drawCameraPanel() {
         if (!firstPerson) ImGui::DragFloat(Lang::tr("Distance"), &gameCamera.distance, 0.05f, 0.5f, 100.0f, "%.2f m");
         ImGui::DragFloat(firstPerson ? Lang::tr("Eye height") : Lang::tr("Height"), &gameCamera.height, 0.02f, -5.0f, 10.0f, "%.2f m");
         ImGui::DragFloat(gameCamera.mode == GameCamera::Mode::TopDown ? Lang::tr("Fixed angle") : Lang::tr("Pitch"),
-                         &gameCamera.pitch, 0.5f, -89.0f, 89.0f, "%.0f deg");
+                         &gameCamera.pitch, 0.5f, -Camera::PITCH_LIMIT, Camera::PITCH_LIMIT, "%.0f deg");
         if (ti < 0) {
             ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.2f, 1.0f), "%s", Lang::tr("No target: the editor camera stays in Play."));
         }
