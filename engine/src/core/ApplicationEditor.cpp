@@ -566,7 +566,7 @@ void Application::drawTerrainPanel() {
     }
 
     if (ImGui::Button(Lang::tr("Checker"))) {
-        commandBuffer->setTerrainRenderMode(5);
+        commandBuffer->setTerrainRenderMode(RenderMode::TerrainChecker);
     }
 
     ImGui::Spacing();
@@ -635,7 +635,7 @@ void Application::drawTerrainPanel() {
     ImGui::Separator();
     ImGui::Text("%s", Lang::tr("Auto texturing (altitude / slope)"));
     if (ImGui::Button(Lang::tr("Enable (auto)"))) {
-        commandBuffer->setTerrainRenderMode(6);
+        commandBuffer->setTerrainRenderMode(RenderMode::TerrainLayers);
     }
     bool changed = false;
     changed |= ImGui::DragFloat(Lang::tr("Layer 1 up to"), &terrainLayers.x, 0.1f, -100.0f, 100.0f);

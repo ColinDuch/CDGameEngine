@@ -2,6 +2,7 @@
 
 #include <engine/renderer/SceneObject.hpp>
 #include <engine/renderer/Camera.hpp>
+#include <engine/renderer/RenderMode.hpp>
 
 #include <engine/core/GameCamera.hpp>
 
@@ -58,7 +59,7 @@ struct TerrainData {
     int   resX = 128, resY = 128;
     float sizeX = 100.0f, sizeY = 100.0f;
     float uvTiling = 10.0f;
-    int   renderMode = 5;
+    RenderMode renderMode = RenderMode::TerrainChecker;     // damier ou couches de matériaux
     glm::vec4 layers{0.0f, 5.0f, 10.0f, 0.6f};
     glm::vec3 position{0.0f};
     glm::vec3 rotation{0.0f};        // Euler, en degrés

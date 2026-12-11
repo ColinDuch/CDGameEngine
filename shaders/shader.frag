@@ -1,4 +1,6 @@
 #version 450
+#extension GL_GOOGLE_include_directive : require
+#include "render_modes.glsl"
 
 layout(binding = 0) uniform UniformBufferObject {
     mat4 view;
@@ -125,7 +127,7 @@ vec3 sampleAlbedoWorld() {
 }
 
 void main() {
-    if (fragRenderMode == 3) {
+    if (fragRenderMode == RENDER_GRID) {
         outColor = vec4(0.4, 0.4, 0.4, 1.0);
         return;
     }
@@ -140,7 +142,7 @@ void main() {
     vec3  mEmissive  = vec3(0.0);
     float mAlpha     = 1.0;
 
-    if (fragRenderMode == 2) {
+    if (fragRenderMode == RENDER_NO_UV) {
         vec3 n = abs(normalize(fragNormal));
         vec2 uv;
         if (n.x >= n.y && n.x >= n.z) {
@@ -155,50 +157,16 @@ void main() {
         float checker = mod(c.x + c.y, 2.0);
         baseColor = (checker < 1.0) ? vec3(0.05, 0.05, 0.05) : vec3(1.0, 0.0, 1.0);
         normal = normalize(fragNormal);
-    } else if (fragRenderMode == 1) {
+    } else if (fragRenderMode == RENDER_MISSING_TEXTURE) {
         float scale = 8.0;
         vec2 c = floor(fragTexCoord * scale);
         float checker = mod(c.x + c.y, 2.0);
         baseColor = (checker < 1.0) ? vec3(0.35) : vec3(0.85);
         normal = normalize(fragNormal);
-    } else if (fragRenderMode == 4) {
+    } else if (fragRenderMode == RENDER_MATERIAL_COLOR) {
         baseColor = pc.baseColor.rgb;   // couleur Kd du materiau
         normal = normalize(fragNormal);
-    } else if (fragRenderMode == 5) {
-        // Damier aligne sur le monde (Z-up, plan XY) : cale sur la grille, 1 unite/carreau.
-        vec2 w = fragWorldPos.xy;
-        float checker = mod(floor(w.x) + floor(w.y), 2.0);
-        baseColor = (checker < 1.0) ? vec3(0.35) : vec3(0.85);
-        normal = normalize(fragNormal);
-    } else if (fragRenderMode == 6) {
-        float h = fragWorldPos.z;
-        float slope = 1.0 - normalize(fragNormal).z;
-
-        float sandTop  = pc.baseColor.x;
-        float grassTop = pc.baseColor.y;
-        float rockTop  = pc.baseColor.z;
-        float slopeThr = pc.baseColor.w;
-
-        vec3 sand  = vec3(0.85, 0.74, 0.42);
-        vec3 grass = vec3(0.33, 0.55, 0.22);
-        vec3 rock  = vec3(0.46, 0.44, 0.41);
-        vec3 snow  = vec3(0.97, 0.98, 1.00);
-
-        float t1 = smoothstep(sandTop  - 1.0, sandTop  + 1.0, h);
-        float t2 = smoothstep(grassTop - 1.0, grassTop + 1.0, h);
-        float t3 = smoothstep(rockTop  - 1.0, rockTop  + 1.0, h);
-
-        vec3 tint = mix(sand, grass, t1);
-        tint = mix(tint, rock, t2);
-        tint = mix(tint, snow, t3);
-
-        float rockSlope = smoothstep(slopeThr - 0.1, slopeThr + 0.1, slope);
-        tint = mix(tint, rock, rockSlope * (1.0 - t3));
-
-        vec3 tex = texture(texSampler, fragTexCoord).rgb;
-        baseColor = tint * (0.55 + 0.45 * tex);   // teinte DOMINANTE, texture en modulation
-        normal = normalize(fragNormal);
-    } else if (fragRenderMode == 7) {
+    } else if (fragRenderMode == RENDER_MATERIAL) {
         // ---------- MATERIAU PBR PARTAGE (set 2) ----------
         vec2 uv = fragTexCoord * mat.uvTiling;
 
@@ -240,7 +208,7 @@ void main() {
         normal = ((mat.mapFlags & HAS_NORMAL) != 0)
                  ? applyNormalMap(mapNormal, uv, mat.normalStrength)
                  : normalize(fragNormal);
-    } else {
+    } else {        // RENDER_TEXTURE
         baseColor = (pc.worldUvScale > 0.0) ? sampleAlbedoWorld()
                                             : texture(texSampler, fragTexCoord).rgb;
 

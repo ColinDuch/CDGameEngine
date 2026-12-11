@@ -119,7 +119,7 @@ void CommandBuffer::recordFrame(uint32_t imageIndex, const std::function<void(Vk
 
         PushConstants pp;
         pp.model = glm::mat4(1.0f);
-        pp.renderMode = 7;
+        pp.renderMode = static_cast<int>(RenderMode::Material);
         pp.hasNormalMap = 0;
         pp.baseColor = glm::vec4(1.0f);
         pp.metallic = 0.0f;
@@ -146,7 +146,7 @@ void CommandBuffer::recordFrame(uint32_t imageIndex, const std::function<void(Vk
 
         PushConstants gridPush;
         gridPush.model = glm::mat4(1.0f);
-        gridPush.renderMode = 3;
+        gridPush.renderMode = static_cast<int>(RenderMode::Grid);
         gridPush.hasNormalMap = 0;
 
         vkCmdPushConstants(cmd, pipelineLayout,
@@ -186,7 +186,7 @@ void CommandBuffer::recordFrame(uint32_t imageIndex, const std::function<void(Vk
 
         PushConstants terrainPush;
         terrainPush.model = terrainModel;
-        terrainPush.renderMode = terrainRenderMode;
+        terrainPush.renderMode = static_cast<int>(terrainRenderMode);
         terrainPush.hasNormalMap = 0;
         terrainPush.baseColor = terrainLayers;
         terrainPush.metallic  = terrainMetallic;
@@ -259,7 +259,7 @@ void CommandBuffer::recordFrame(uint32_t imageIndex, const std::function<void(Vk
 
             PushConstants pushData;
             pushData.model = model;
-            pushData.renderMode = useMaterial ? 7 : sub.renderMode;
+            pushData.renderMode = static_cast<int>(useMaterial ? RenderMode::Material : sub.renderMode);
             pushData.hasNormalMap = sub.hasNormalMap ? 1 : 0;
             pushData.baseColor = glm::vec4(sub.baseColor, 1.0f);
             pushData.metallic  = object->metallic;

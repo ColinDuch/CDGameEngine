@@ -1,4 +1,6 @@
 #version 450
+#extension GL_GOOGLE_include_directive : require
+#include "render_modes.glsl"
 
 layout(location = 0) in vec2 fragTexCoord;
 layout(location = 1) in vec3 fragNormal;
@@ -177,8 +179,8 @@ void main() {
         normal = normalize(mat3(T, B, Ng) * normalize(tn));
     }
 
-    // Mode 5 : damier de debug cale sur le monde (1 unite par carreau).
-    if (fragRenderMode == 5) {
+    // damier de débug calé sur le monde (1 unité par carreau) ; sinon, les 4 couches claculées au-dessus 
+    if (fragRenderMode == RENDER_TERRAIN_CHECKER) {
         vec2 wxy = fragWorldPos.xy;
         float checker = mod(floor(wxy.x) + floor(wxy.y), 2.0);
         baseColor = (checker < 1.0) ? vec3(0.35) : vec3(0.85);

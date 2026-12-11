@@ -364,7 +364,7 @@ private:
         std::vector<ObjectState> objects;
         int   resX = 128, resY = 128;
         float sizeX = 100.0f, sizeY = 100.0f, uvTiling = 10.0f;
-        int   terrainRenderMode = 5;
+        RenderMode terrainRenderMode = RenderMode::TerrainChecker;
         glm::vec4 layers{0.0f, 5.0f, 10.0f, 0.6f};
         glm::vec3 tPos{0.0f}, tScale{1.0f};
         glm::quat tOri{1.0f, 0.0f, 0.0f, 0.0f};

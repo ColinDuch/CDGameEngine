@@ -8,6 +8,7 @@
 #include <engine/renderer/DescriptorSet.hpp>
 #include <engine/renderer/MeshCache.hpp>
 #include <engine/renderer/Skeleton.hpp>
+#include <engine/renderer/RenderMode.hpp>
 
 #include <glm/glm.hpp>
 
@@ -21,7 +22,7 @@ public:
     struct SubMeshRender {
         uint32_t indexOffset = 0;
         uint32_t indexCount = 0;
-        int renderMode = 0;
+        RenderMode renderMode = RenderMode::Texture;
         bool hasNormalMap = false;
         float metallic  = 0.0f;
         float roughness = 0.5f;

@@ -823,7 +823,7 @@ void Application::drawFileDialogs() {
             commandBuffer->setTerrain(
                 terrain->getVertexBufferHandle(), terrain->getIndexBufferHandle(),
                 terrain->getIndexCount(), terrain->getLayerSet(),terrain->getShadowIndexBufferHandle(), terrain->getShadowIndexCount());
-            commandBuffer->setTerrainRenderMode(0);   // texture chargée -> mode texture
+            commandBuffer->setTerrainRenderMode(RenderMode::TerrainLayers);   // texture chargée -> mode texture
         }
         ImGuiFileDialog::Instance()->Close();
     }

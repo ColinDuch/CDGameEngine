@@ -55,16 +55,16 @@ void Mesh::addSubMesh(const VulkanContext& ctx,
 
     // Diagnostic + rendu, décidé par sous-mesh :
     if (!hasUVSub) {
-        sub.renderMode = 2;              // pas d'UV -> damier magenta/noir (priorité absolue)
+        sub.renderMode = RenderMode::NoUV;                  // pas d'UV -> damier magenta/noir (priorité absolue)
     } else if (referencesTexture) {
         // Le .mtl référence une texture :
         if (!diffusePath.empty()) {
-            sub.renderMode = 0;          // ... fichier présent -> texture
+            sub.renderMode = RenderMode::Texture;           // ... fichier présent -> texture
         } else {
-            sub.renderMode = 1;          // ... fichier manquant -> damier gris/blanc (alarme)
+            sub.renderMode = RenderMode::MissingTexture;    // ... fichier manquant -> damier gris/blanc (alarme)
         }
     } else {
-        sub.renderMode = 4;              // aucune texture référencée -> couleur Kd du matériau
+        sub.renderMode = RenderMode::MaterialColor;         // aucune texture référencée -> couleur Kd du matériau
     }
 
     sub.descriptorSet = std::make_unique<DescriptorSet>(

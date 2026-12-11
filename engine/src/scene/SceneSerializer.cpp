@@ -84,7 +84,7 @@ void SceneSerializer::save(const std::string& path,
     w.key("sizeX");         w.value(static_cast<double>(terrainData.sizeX));
     w.key("sizeY");         w.value(static_cast<double>(terrainData.sizeY));
     w.key("uvTiling");      w.value(static_cast<double>(terrainData.uvTiling));
-    w.key("renderMode");    w.value(static_cast<double>(terrainData.renderMode));
+    w.key("view");          w.value(std::string(terrainViewName(terrainData.renderMode)));
     writeVec3(w, "position", terrainData.position);
     writeVec3(w, "rotation", terrainData.rotation);
     writeVec3(w, "scale", terrainData.scale);
@@ -236,7 +236,13 @@ SceneData SceneSerializer::load(const std::string& path) {
         scene.terrain.sizeX =           static_cast<float>(t["sizeX"].asDouble());
         scene.terrain.sizeY =           static_cast<float>(t["sizeY"].asDouble());
         scene.terrain.uvTiling =        static_cast<float>(t["uvTiling"].asDouble());
-        scene.terrain.renderMode =      static_cast<int>(t["renderMode"].asDouble());
+        // "view" en toutes lettres. Les scènes plus anciennes avaient un numéro "renderMode" : 5 voulait dire damier
+        if (t.has("view") && t["view"].isString()) {
+            scene.terrain.renderMode = terrainViewFromName(t["view"].asString());
+        } else {
+            const bool oldChecker = t.has("renderMode") && t["renderMode"].isNumber() && t["renderMode"].asDouble() == 5.0;
+            scene.terrain.renderMode = oldChecker ? RenderMode::TerrainChecker : RenderMode::TerrainLayers;
+        }
         scene.terrain.position =        readVec3(t["position"]);
         scene.terrain.rotation =        readVec3(t["rotation"]);
         scene.terrain.scale =           readVec3(t["scale"]);
