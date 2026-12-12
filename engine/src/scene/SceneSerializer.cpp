@@ -338,6 +338,10 @@ SceneData SceneSerializer::load(const std::string& path) {
         scene.gameCamera.distance = num("distance", 5.0f);
         scene.gameCamera.height   = num("height", 1.6f);
         scene.gameCamera.pitch    = num("pitch", -15.0f);
+        const GameCamera defaults;      // une scene plus ancienne n'a pas ces champs : valeurs par defaut
+        scene.gameCamera.mouseSensitivity = num("mouseSensitivity", defaults.mouseSensitivity);
+        scene.gameCamera.stickSpeed       = num("stickSpeed", defaults.stickSpeed);
+        scene.gameCamera.invertY          = num("invertY", 0.0f) != 0.0f;
     }
 
     return scene;

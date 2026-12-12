@@ -4,6 +4,7 @@
 #include <GLFW/glfw3.h>
 #include <optional>
 #include <vector>
+#include <string>
 
 struct QueueFamilyIndices {
     std::optional<uint32_t> graphicsFamily;
@@ -16,7 +17,9 @@ struct QueueFamilyIndices {
 
 class VulkanDevice {
 public:
-    VulkanDevice(VkInstance instance, VkSurfaceKHR surface);
+    // wantedGpu ; un morceau du nom du GPU voulu ("7700", "llvmpipe"), sans tenir compte des majuscules.
+    // Vide, ou introuvable : le GPU le mieux noté (une carte dédiée avant un GPU intégré)
+    VulkanDevice(VkInstance instance, VkSurfaceKHR surface, const std::string& wantedGpu = "");
     ~VulkanDevice();
 
     VulkanDevice(const VulkanDevice&) = delete;
@@ -27,9 +30,11 @@ public:
     VkQueue getGraphicsQueue() const { return graphicsQueue; }
     VkQueue getPresentQueue() const { return presentQueue; }
     QueueFamilyIndices getQueueFamilyIndices() const { return queueFamilyIndices; }
+    const std::vector<std::string>& getUsableGpuNames() const { return usableGpuNames;  } // pour Paramètres
+    const std::string& getGpuName() const { return gpuName; }                             // celui qui tourne
 
 private:
-    void pickPhysicalDevice();
+    void pickPhysicalDevice(const std::string& wantedGpu);
     void createLogicalDevice();
 
     bool isDeviceSuitable(VkPhysicalDevice candidate);
@@ -41,6 +46,8 @@ private:
     VkSurfaceKHR surface;
 
     VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
+    std::vector<std::string> usableGpuNames;
+    std::string gpuName;
     VkDevice device;
 
     VkQueue graphicsQueue;

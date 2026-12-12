@@ -336,6 +336,32 @@ void Application::drawSettingsPanel() {
         ImGui::SetTooltip("%s", Lang::tr("In Play, hides the editor panels, the grid and the collisions: only the game and its HUD remain."));
     }
 
+    // GPU : une liste des GPU utilisables, "Automatique" en premier
+    if (ImGui::CollapsingHeader(Lang::tr("Graphics card"), ImGuiTreeNodeFlags_DefaultOpen)) {
+        ImGui::TextDisabled(Lang::tr("In use: %s"), vulkanDevice->getGpuName().c_str());
+        const char* shown = gpuPreference.empty() ? Lang::tr("Automatic") : gpuPreference.c_str();
+        if (ImGui::BeginCombo(Lang::tr("GPU"), shown)) {
+            if (ImGui::Selectable(Lang::tr("Automatic"), gpuPreference.empty())) {
+                gpuPreference.clear();
+                savePrefs();
+            }
+            for (const auto& name : vulkanDevice->getUsableGpuNames()) {
+                if (ImGui::Selectable(name.c_str(), name == gpuPreference)) {
+                    gpuPreference = name;
+                    savePrefs();
+                }
+            }
+            ImGui::EndCombo();
+        }
+        // il faut redémarrer si le choix ne correspond pas au GPU qui tourne
+        const bool needRestart = gpuPreference.empty() ? !gpuAtStartup.empty()
+                                                       : gpuPreference != vulkanDevice->getGpuName();
+        if (needRestart) {
+            ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.2f, 1.0f), "%s", Lang::tr("Takes effect after a restart."));
+            if (!isPlaying && ImGui::Button(Lang::tr("Restart now"))) askRestart = true;
+        }
+    }
+
     // vitesse de la caméra de l'éditeur : enregistrées à la fin du geste, pas à chaque image du glisser
     if (ImGui::CollapsingHeader(Lang::tr("Navigation"), ImGuiTreeNodeFlags_DefaultOpen)) {
         bool save = false;
@@ -886,6 +912,7 @@ void Application::buildUI() {
     drawFileDialogs();
     drawFpsCounter();
     drawQuitPopup();
+    drawRestartPopup();
     drawHud();
 }
 
@@ -1540,4 +1567,32 @@ void Application::clearHudImages() {
         if (img.set != VK_NULL_HANDLE) ImGui_ImplVulkan_RemoveTexture(img.set);
     }
     hudImages.clear();
+}
+
+// "Redemarrer ?" : comme Quitter, mais dans main() relance le moteur sur le même projet
+void Application::drawRestartPopup() {
+    const std::string title = std::string(Lang::tr("Restart?")) + "###restart";
+    if (askRestart) {
+        ImGui::OpenPopup(title.c_str());
+        askRestart = false;
+    }
+    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+    if (!ImGui::BeginPopupModal(title.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return;
+
+    ImGui::Text("%s", Lang::tr("The engine closes and reopens with the chosen GPU."));
+    ImGui::Separator();
+    auto restart =[&](bool save) {
+        if (save) saveScene();
+        restartRequested = true;
+        quitting = true;            // la boucle de run() s'arrête à la fin de cette image
+        ImGui::CloseCurrentPopup();
+    };
+    if (!currentProjectDir.empty()) {
+        if (ImGui::Button(Lang::tr("Save and restart"))) restart(true);
+        ImGui::SameLine();
+    }
+    if (ImGui::Button(Lang::tr("Restart without saving"))) restart(false);
+    ImGui::SameLine();
+    if (ImGui::Button(Lang::tr("Cancel"))) ImGui::CloseCurrentPopup();
+    ImGui::EndPopup();
 }

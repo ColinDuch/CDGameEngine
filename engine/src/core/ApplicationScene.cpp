@@ -433,10 +433,11 @@ void Application::savePrefs() {
     f << "language="           << languageIndex               << "\n";
     f << "trackpad="           << (trackpadMode ? 1 : 0)      << "\n";
     f << "maximizeplay="       << (maximizeOnPlay ? 1 : 0)    << "\n";
+    f << "gpu="                << gpuPreference               << "\n";
     f << "nav_orbit="          << editorNav.orbitDegPerPixel  << "\n";
     f << "nav_pan="            << editorNav.panPerPixel       << "\n";
     f << "nav_zoom="           << editorNav.zoomPercent       << "\n";
-    f << "nav_dragZoom="       << editorNav.dragZoomPerPixel  << "\n";
+    f << "nav_dragzoom="       << editorNav.dragZoomPerPixel  << "\n";
     f << "nav_trackpad_orbit=" << editorNav.trackpadOrbitDeg  << "\n";
     f << "nav_trackpad_pan="   << editorNav.trackpadPanPixels << "\n";
     input.writeTo(f);

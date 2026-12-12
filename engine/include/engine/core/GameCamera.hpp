@@ -28,7 +28,7 @@ struct GameCamera {
     // bras à ressort (troisième personne et vue de dessus)
     static constexpr float WALL_MARGIN = 0.25f;     // mètres gardés entre la caméra et un mur
     static constexpr float MIN_DISTANCE = 0.3f;     // mètres : jamais plus près du point visé, même collé à un mur
-    static constexpr float RETURN_SPEED = 0.6f;     // recul après un mur : environ 1/6 de seconde pour revenir
+    static constexpr float RETURN_SPEED = 6.0f;     // recul après un mur : environ 1/6 de seconde pour revenir
 
     // le mode en toutes lettres : pour scene.json et pour les scripts Lua
     static const char* modeName(Mode m) {

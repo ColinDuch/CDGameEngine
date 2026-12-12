@@ -129,6 +129,16 @@ private:
 
     bool askQuit = false;     // la popup doit s'ouvrir
     bool quitting = false;    // sortie confirmée
+    // choix du GPU : "" = automatique. Lu dans preferences.txt AVANT de créer le GPU (voir initVulkanCore)
+    std::string gpuPreference;
+    std::string gpuAtStartup;       // ce qui a été demandé au démarrage : un autre choix demande de redemarrer
+    bool askRestart = false;        // la popup "Redémarrer ?" doit s'ouvrir
+    bool restartRequested = false;  // main() relancera le moteur après sa fermeture
+    void drawRestartPopup();
+public:
+    bool wantsRestart() const { return restartRequested; }
+    const std::string& getProjectDir() const { return currentProjectDir; }
+private:
     void drawQuitPopup();
 
     glm::vec3 orbitTarget{0.0f};

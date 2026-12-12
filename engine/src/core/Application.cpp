@@ -22,6 +22,7 @@
 #include <cstdio>
 #include <algorithm>
 #include <functional>
+#include <cstdlib>
 
 Application::Application() {
     initWindow();
@@ -81,13 +82,28 @@ void Application::initWindow() {
     camera = std::make_unique<Camera>(glm::vec3(2.0f, 2.0f, 2.0f));
 }
 
+// la valeur d'une seule ligne "cle=valeur" de preferences.txt, "" si absente
+static std::string readPrefLine(const std::string& key) {
+    std::ifstream f("preferences.txt");
+    std::string line;
+    while (std::getline(f, line)) {
+        if (line.rfind(key, 0) == 0) return line.substr(key.size());
+    }
+    return "";
+}
+
 void Application::initVulkanCore() {
     auto requiredExtensions = Window::getRequiredVulkanExtensions();
     vulkanInstance = std::make_unique<VulkanInstance>(requiredExtensions);
 
     surface = std::make_unique<Surface>(vulkanInstance->getHandle(), window->getHandle());
 
-    vulkanDevice = std::make_unique<VulkanDevice>(vulkanInstance->getHandle(), surface->getHandle());
+    // le GPU voulu : la variable CDGE_GPU (un test ponctuel), sinon le choix de Parametres.
+    // loadPrefs() ne tourne qu'au debut de run(), trop tard : on lit cette seule ligne ici
+    gpuPreference = readPrefLine("gpu=");
+    const char* gpuEnv = std::getenv("CDGE_GPU");
+    gpuAtStartup = gpuEnv ? gpuEnv : gpuPreference;
+    vulkanDevice = std::make_unique<VulkanDevice>(vulkanInstance->getHandle(), surface->getHandle(), gpuAtStartup);
     vulkanContext.physicalDevice = vulkanDevice->getPhysicalDevice();
     vulkanContext.device = vulkanDevice->getHandle();
     vulkanContext.graphicsQueue = vulkanDevice->getGraphicsQueue();

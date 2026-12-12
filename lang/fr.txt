@@ -536,3 +536,14 @@ Reset navigation=Réinitialiser la navigation
 Mouse sensitivity=Sensibilité de la souris
 Stick speed=Vitesse du stick
 Invert vertical axis=Inverser l'axe vertical
+
+Graphics card=Carte graphique
+In use: %s=En cours : %s
+Automatic=Automatique
+GPU=GPU
+Takes effect after a restart.=Prendra effet au redémarrage.
+Restart now=Redémarrer maintenant
+Restart?=Redémarrer ?
+The engine closes and reopens with the chosen GPU.=Le moteur se ferme et se rouvre avec le GPU choisi.
+Save and restart=Enregistrer et redémarrer
+Restart without saving=Redémarrer sans enregistrer

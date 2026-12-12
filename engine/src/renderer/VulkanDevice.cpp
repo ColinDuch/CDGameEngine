@@ -2,10 +2,12 @@
 #include <stdexcept>
 #include <set>
 #include <iostream>
+#include <algorithm>
+#include <cctype>
 
-VulkanDevice::VulkanDevice(VkInstance instance, VkSurfaceKHR surface) : instance(instance), surface(surface) {
+VulkanDevice::VulkanDevice(VkInstance instance, VkSurfaceKHR surface, const std::string& wantedGpu) : instance(instance), surface(surface) {
 
-    pickPhysicalDevice();
+    pickPhysicalDevice(wantedGpu);
     createLogicalDevice();
 }
 
@@ -13,7 +15,24 @@ VulkanDevice::~VulkanDevice() {
     vkDestroyDevice(device, nullptr);
 }
 
-void VulkanDevice::pickPhysicalDevice() {
+namespace {
+    std::string lowercase(std::string s) {
+        std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        return s;
+    }
+
+    const char* deviceTypeName(VkPhysicalDeviceType t) {
+        switch (t) {
+            case VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU:      return "carte dediee";
+            case VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU:    return "integre au processur";
+            case VK_PHYSICAL_DEVICE_TYPE_CPU:               return "rendu par le processeur";
+            case VK_PHYSICAL_DEVICE_TYPE_VIRTUAL_GPU:       return "virtuel";
+            default:                                        return "autre";
+        }
+    }
+}
+
+void VulkanDevice::pickPhysicalDevice(const std::string& wantedGpu) {
     uint32_t deviceCount = 0;
     vkEnumeratePhysicalDevices(instance, &deviceCount, nullptr);
 
@@ -24,15 +43,28 @@ void VulkanDevice::pickPhysicalDevice() {
     std::vector<VkPhysicalDevice> devices(deviceCount);
     vkEnumeratePhysicalDevices(instance, &deviceCount, devices.data());
 
+    const std::string wanted = lowercase(wantedGpu);
     int bestScore = -1;
     VkPhysicalDevice bestDevice = VK_NULL_HANDLE;
+    VkPhysicalDevice wantedDevice = VK_NULL_HANDLE;
 
+    // le journal liste tout : c'est la qu'on trouve le nom exact à demander
+    std::cout << "GPU trouves :" << std::endl;
     for (const auto& candidate : devices) {
-        if (!isDeviceSuitable(candidate)) {
-            continue;
+        VkPhysicalDeviceProperties props;
+        vkGetPhysicalDeviceProperties(candidate, &props);
+        const bool usable = isDeviceSuitable(candidate);
+        std::cout << "  - " << props.deviceName << " (" << deviceTypeName(props.deviceType) << ")"
+                  << (usable ? "" : " : inutilisable") << std::endl;
+        if (!usable) continue;
+
+        usableGpuNames.push_back(props.deviceName);
+        if (!wanted.empty() && wantedDevice == VK_NULL_HANDLE
+            && lowercase(props.deviceName).find(wanted) != std::string::npos) {
+            wantedDevice = candidate;       // le premier dont le nom contient le morceau demandé
         }
 
-        int score = rateDeviceSuitability(candidate);
+        const int score = rateDeviceSuitability(candidate);
         if (score > bestScore) {
             bestScore = score;
             bestDevice = candidate;
@@ -42,13 +74,17 @@ void VulkanDevice::pickPhysicalDevice() {
     if (bestDevice == VK_NULL_HANDLE) {
         throw std::runtime_error("failed to find a suitable GPU!");
     }
+    if (!wanted.empty() && wantedDevice == VK_NULL_HANDLE) {
+        std::cout << "GPU demande \"" << wantedGpu << "\" introuvable ou inutilisable : choix automatique" << std::endl;
+    }
 
-    physicalDevice = bestDevice;
+    physicalDevice = (wantedDevice != VK_NULL_HANDLE) ? wantedDevice : bestDevice;
     queueFamilyIndices = findQueueFamilies(physicalDevice);
 
     VkPhysicalDeviceProperties props;
     vkGetPhysicalDeviceProperties(physicalDevice, &props);
-    std::cout << "GPU sélectionné : " << props.deviceName << std::endl;
+    gpuName = props.deviceName;
+    std::cout << "GPU sélectionné : " << gpuName << (wantedDevice != VK_NULL_HANDLE ? "(demandé)" : " (automatique)") << std::endl;
 }
 
 bool VulkanDevice::isDeviceSuitable(VkPhysicalDevice candidate) {
