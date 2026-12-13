@@ -6,8 +6,6 @@
 
 #include <engine/renderer/UniformBufferObject.hpp>
 #include <engine/renderer/GriGeometry.hpp>
-#include <engine/renderer/CheckerTexture.hpp>
-#include <engine/renderer/DefaultNormal.hpp>
 #include <engine/renderer/Frustum.hpp>
 
 #include <engine/scene/AnimStateMachineSerializer.hpp>

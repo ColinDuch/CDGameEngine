@@ -181,8 +181,8 @@ private:
     std::unique_ptr<Pipeline> transparentPipeline;
     std::unique_ptr<VertexBuffer> gridVertexBuffer;
     uint32_t gridVertexCount = 0;
-    std::unique_ptr<Texture> gridDummyTexture;
-    std::unique_ptr<Texture> gridDummyNormal;
+    std::shared_ptr<Texture> gridDummyTexture;      // partagée avec TextureCache
+    std::shared_ptr<Texture> gridDummyNormal;
     std::unique_ptr<DescriptorSet> gridDescriptorSet;
     std::unique_ptr<Framebuffer> framebuffer;
     std::unique_ptr<EnvironmentMap> environment;
@@ -386,6 +386,9 @@ private:
         std::vector<GameAction> gameActions;
         std::vector<GameSequence> gameSequences;
     };
+
+    // Nombre max d'actions annulables (Ctrl+Z). Au-delà, la plus ancienne est oubliée.
+    static constexpr size_t UNDO_LIMIT = 50;
 
     std::vector<Snapshot> undoStack, redoStack;
     std::shared_ptr<std::vector<float>> heightsCache;

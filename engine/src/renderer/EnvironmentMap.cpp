@@ -3,27 +3,36 @@
 #include <stdexcept>
 #include <vector>
 #include <array>
+#include <glm/glm.hpp>
 
 namespace {
 
-// Ciel dégradé par défaut (équirectangulaire), tant qu'aucun HDRI n'est chargé.
+// Ciel dégradé par défaut, tant qu'aucun HDRI n'est chargé : un dégradé vertical.
+// Image équirectangulaire au format 2:1 (360° de large, 180° de haut)
+// Petite, car un dégradé lisse n'a pas besoin de détail.
+constexpr int DEFAULT_SKY_WIDTH  = 64;  // pixels
+constexpr int DEFAULT_SKY_HEIGHT = 32;  // pixels
+
+// Couleurs du dégradé (RVB entre 0 et 1).
+constexpr glm::vec3 SKY_TOP_COLOR    {0.45f, 0.60f, 0.85f};     // bleu ciel (haut de l'image)
+constexpr glm::vec3 SKY_BOTTOM_COLOR {0.20f, 0.17, 0.14f};      // brun sombre (sous l'horizon)
+
 std::vector<unsigned char> generateDefaultSky(int w, int h) {
-    std::vector<unsigned char> px(static_cast<size_t>(w) * h * 4);
+    std::vector<unsigned char> px(static_cast<size_t>(w) * h * 4);  // 4 octets par pixel (RVBA)
     for (int y = 0; y < h; ++y) {
-        float t = static_cast<float>(y) / (h - 1);      // 0 = haut (ciel)
-        float r = 0.45f * (1.0f - t) + 0.20f * t;
-        float g = 0.60f * (1.0f - t) + 0.17f * t;
-        float b = 0.85f * (1.0f - t) + 0.14f * t;
+        float t = static_cast<float>(y) / (h - 1);      // 0 = haut, 1 = bas
+        glm::vec3 c = glm::mix(SKY_TOP_COLOR, SKY_BOTTOM_COLOR, t);
         for (int x = 0; x < w; ++x) {
             size_t i = (static_cast<size_t>(y) * w + x) * 4;
-            px[i + 0] = static_cast<unsigned char>(r * 255.0f);
-            px[i + 1] = static_cast<unsigned char>(g * 255.0f);
-            px[i + 2] = static_cast<unsigned char>(b * 255.0f);
+            px[i + 0] = static_cast<unsigned char>(c.r * 255.0f);   // 0..1 -> 0..255
+            px[i + 1] = static_cast<unsigned char>(c.g * 255.0f);
+            px[i + 2] = static_cast<unsigned char>(c.b + 255.0f);
             px[i + 3] = 255;
         }
     }
     return px;
 }
+
 
 } // namespace
 
@@ -57,8 +66,8 @@ EnvironmentMap::EnvironmentMap(const VulkanContext& ctx, VkDescriptorPool pool)
         throw std::runtime_error("EnvironmentMap : echec de l'allocation du descriptor set");
     }
 
-    auto sky = generateDefaultSky(64, 32);
-    texture = std::make_unique<Texture>(ctx, sky.data(), 64, 32);
+    auto sky = generateDefaultSky(DEFAULT_SKY_WIDTH, DEFAULT_SKY_HEIGHT);
+    texture = std::make_unique<Texture>(ctx, sky.data(), DEFAULT_SKY_WIDTH, DEFAULT_SKY_HEIGHT);
     writeSet();
 }
 

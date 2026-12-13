@@ -6,8 +6,6 @@
 
 #include <engine/renderer/UniformBufferObject.hpp>
 #include <engine/renderer/GriGeometry.hpp>
-#include <engine/renderer/CheckerTexture.hpp>
-#include <engine/renderer/DefaultNormal.hpp>
 #include <engine/renderer/Frustum.hpp>
 
 #include <glm/gtc/type_ptr.hpp>
@@ -874,8 +872,7 @@ void Application::buildUI() {
         int layerMatIdx = sceneObjects[i]->materialIndex;
         bool transp = false;
         if (layerMatIdx >= 0 && layerMatIdx < static_cast<int>(materials.size())) {
-            transp = (materials[layerMatIdx]->params().baseColor.a < 0.999f)
-                  || materials[layerMatIdx]->hasMap(MAP_OPACITY);
+            transp = materials[layerMatIdx]->isTransparent();
         }
         (transp ? transparentOrder : opaqueOrder).push_back(i);
     }

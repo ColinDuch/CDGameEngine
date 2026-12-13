@@ -335,6 +335,20 @@ float Terrain::heightAtWorld(float wx, float wy) const {
     return h0 * (1 - ty) + h1 * ty;
 }
 
+// ---- Raycast souris -> terrain ----
+// On avance le long du rayon par pas réguliers jusqu'à passer sous le sol,
+// puis on affine le point d'impact par dichotomie.
+namespace {
+    // Pas minimum (unités monde). Le pas normal est la taille d'une case de la grille,
+    // mais jamais plus petit : sinon un terrain très fin coûterais trop de pas.
+    constexpr float RAY_MIN_STEPS = 0.25f;
+    // nombre max de pas : avec le pas minimum, le rayon porte au moins 1000 unités.
+    constexpr int RAY_MAX_STEPS = 4000;
+    // Dichotomie : chaque itération coupe l'intervale en deux.
+    // 24 itérations = pas divisé par 2^24 (~16 millions) : largement assez précis.
+    constexpr int RAY_REFINE_ITERATIONS = 24;
+}
+
 bool Terrain::raycast(const glm::vec3& ro, const glm::vec3& rd, glm::vec3& outHit) const {
     auto inside = [&](const glm::vec3& p) {
         return p.x >= -sizeX * 0.5f && p.x <= sizeX * 0.5f &&
@@ -342,20 +356,19 @@ bool Terrain::raycast(const glm::vec3& ro, const glm::vec3& rd, glm::vec3& outHi
     };
 
     float cell = std::min(sizeX / (resX - 1), sizeY / (resY - 1));
-    float dt = std::max(cell, 0.25f);
-    const int maxSteps = 4000;
+    float dt = std::max(cell, RAY_MIN_STEPS);
 
     float t = 0.0f;
     float prevDiff = ro.z - heightAtWorld(ro.x, ro.y);
 
-    for (int i = 0; i < maxSteps; ++i) {
+    for (int i = 0; i < RAY_MAX_STEPS; ++i) {
         t += dt;
         glm::vec3 varPoint = ro + rd * t;
         float diff = varPoint.z - heightAtWorld(varPoint.x, varPoint.y);
 
         if (prevDiff > 0.0f && diff <= 0.0f && inside(varPoint)) {
             float a = t - dt, b = t;
-            for (int k = 0; k < 24; ++k) {
+            for (int k = 0; k < RAY_REFINE_ITERATIONS; ++k) {
                 float m = 0.5f * (a + b);
                 glm::vec3 pm = ro + rd * m;
                 float d = pm.z - heightAtWorld(pm.x, pm.y);

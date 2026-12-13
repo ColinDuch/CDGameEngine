@@ -8,8 +8,6 @@
 
 #include <engine/renderer/UniformBufferObject.hpp>
 #include <engine/renderer/GriGeometry.hpp>
-#include <engine/renderer/CheckerTexture.hpp>
-#include <engine/renderer/DefaultNormal.hpp>
 #include <engine/renderer/Frustum.hpp>
 
 #include <glm/gtc/type_ptr.hpp>
@@ -1049,7 +1047,7 @@ void Application::pushUndo() {
 
 void Application::pushUndo(Snapshot s) {
     undoStack.push_back(std::move(s));
-    if (undoStack.size() > 50) undoStack.erase(undoStack.begin());
+    if (undoStack.size() > UNDO_LIMIT) undoStack.erase(undoStack.begin());
     redoStack.clear();
 }
 

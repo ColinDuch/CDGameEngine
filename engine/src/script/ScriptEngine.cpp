@@ -153,7 +153,6 @@ void ScriptEngine::registerApi(lua_State* L) {
     reg("setCameraSensitivity", &ScriptEngine::api_setCameraSensitivity);
     reg("getCameraSensitivity", &ScriptEngine::api_getCameraSensitivity);
     reg("setCameraInvertY",     &ScriptEngine::api_setCameraInvertY);
-
     lua_setglobal(L, "Engine");
 }
 
@@ -433,7 +432,8 @@ int ScriptEngine::api_raycast(lua_State* L) {
                             static_cast<float>(luaL_checknumber(L, 3)));
     const glm::vec3 dir(static_cast<float>(luaL_checknumber(L, 4)), static_cast<float>(luaL_checknumber(L, 5)),
                         static_cast<float>(luaL_checknumber(L, 6)));
-    const float maxDistance = static_cast<float>(luaL_optnumber(L, 7, 100.0));  // 100m si absent
+    constexpr double DEFAULT_RAY_DIATNCE = 100.0f;      // portée si le script ne la donne pas (mètres)
+    const float maxDistance = static_cast<float>(luaL_optnumber(L, 7, DEFAULT_RAY_DIATNCE));
     const PhysicsWorld::RayHit hit =self->physics ? self->physics->raycast(origin, dir, maxDistance)
                                 : PhysicsWorld::RayHit{};
 
@@ -451,12 +451,14 @@ int ScriptEngine::api_raycast(lua_State* L) {
         }
     }
 
+    // 9 valeurs rendues à Lua : touché, distance, point (3), normal (3), objet.
+    constexpr int RAYCAST_RESULTS = 9;
     lua_pushboolean(L,1);
     lua_pushnumber(L, hit.distance);
     lua_pushnumber(L, hit.point.x);     lua_pushnumber(L, hit.point.y);     lua_pushnumber(L, hit.point.z);
     lua_pushnumber(L, hit.normal.x);    lua_pushnumber(L, hit.normal.y);    lua_pushnumber(L, hit.normal.z);
     lua_pushinteger(L, index);
-    return 9;
+    return RAYCAST_RESULTS;
 }
 
 

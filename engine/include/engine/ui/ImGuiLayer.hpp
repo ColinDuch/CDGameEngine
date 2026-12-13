@@ -22,6 +22,5 @@ public:
 
 private:
     VkDevice device;
-    VkDescriptorPool descriptorPool;
     ImFont* hudFont = nullptr;
 };

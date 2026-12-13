@@ -10,8 +10,12 @@ namespace Config {
     inline constexpr int WindowHeight = 600;
     inline constexpr const char* WindowTitle = "GameEngine";
 
-    // Rendu
+    // Nombre max de tirroirs (descriptor sets) dans la réserve du moteur :
+    // un pas matériau, plus le terrain, la grille, l'environnement, ...
     inline constexpr uint32_t DescriptorPoolCapacity = 256;
+    // Nombre max de textures qu'ImGui peut afficher en même temps
+    // (police, images du HUD, ...). ImGui crée lui-même sa réserve de cette taille.
+    inline constexpr uint32_t ImGuiTextureCapacity = 1000;
 
     // Scène
     inline constexpr const char* SceneExportPath = "scene_export.gltf";

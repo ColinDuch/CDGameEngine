@@ -69,6 +69,17 @@ public:
     const MaterialParams& params() const { return paramData; }
 
     bool hasMap(int slot) const { return (paramData.mapFlags & (1 << slot)) != 0; }
+
+    // Opacité en dessous de laquelle le matériau devient transparent.
+    // 0.999 et pas 1.0 : marge pour les arrondis (le slider peut laisser 0.99999).
+    static constexpr float OPAQUE_ALPHA = 0.999f;
+
+    // Transparent = opacité baissée OU carte d'opacité chargée.
+    // Décide si l'objet passe dans la passe transparente (triée, dessinée après les opaques).
+    bool isTransparent() const {
+        return paramData.baseColor.a < OPAQUE_ALPHA || hasMap(MAP_OPACITY);
+    }
+
     const std::string& getMapPath(int slot) const { return mapPaths[slot]; }
 
     const std::string& getName() const { return name; }

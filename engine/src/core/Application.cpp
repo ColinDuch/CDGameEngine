@@ -5,8 +5,7 @@
 
 #include <engine/renderer/UniformBufferObject.hpp>
 #include <engine/renderer/GriGeometry.hpp>
-#include <engine/renderer/CheckerTexture.hpp>
-#include <engine/renderer/DefaultNormal.hpp>
+#include <engine/renderer/TextureCache.hpp>
 #include <engine/renderer/Frustum.hpp>
 
 #include <glm/gtc/type_ptr.hpp>
@@ -212,19 +211,16 @@ void Application::initRenderResources() {
         4);
 
     // Descriptor set dédié à la grille : UBO (binding 0) + textures bidon.
-    // Jamais échantillonnées (mode 3 sort avant), mais Vulkan veut des samplers valides.
-    {
-        auto checker = generateCheckerboard(256, 8);
-        gridDummyTexture = std::make_unique<Texture>(vulkanContext, checker.data(), 256, 256);
-        auto flat = generateFlatNormal();
-        gridDummyNormal = std::make_unique<Texture>(vulkanContext, flat.data(), 2, 2);
-        gridDescriptorSet = std::make_unique<DescriptorSet>(
-            vulkanDevice->getHandle(), descriptorPool->getHandle(), descriptorSetLayout->getHandle(),
-            uniformBuffer->getHandle(),
-            gridDummyTexture->getImageView(), gridDummyTexture->getSampler(),
-            gridDummyNormal->getImageView(), gridDummyNormal->getSampler()
-        );
-    }
+    // Jamais échatillonnées (le mode Grid sort avant), mais Vulkan veut des textures valides.
+    // On réutilise celles du cache, partagées avec les meshes.
+    gridDummyTexture = TextureCache::getChecker(vulkanContext);
+    gridDummyNormal  = TextureCache::getFlatNormal(vulkanContext);
+    gridDescriptorSet = std::make_unique<DescriptorSet>(
+        vulkanDevice->getHandle(), descriptorPool->getHandle(), descriptorSetLayout->getHandle(),
+        uniformBuffer->getHandle(),
+        gridDummyTexture->getImageView(), gridDummyTexture->getSampler(),
+        gridDummyNormal->getImageView(), gridDummyNormal->getSampler()
+    );
 
     framebuffer = std::make_unique<Framebuffer>(
         vulkanDevice->getHandle(), renderPass->getHandle(),
@@ -478,8 +474,7 @@ void Application::drawFrame() {
 
     bool previewTransp = false;
     if (selectedMaterial >= 0 && selectedMaterial < static_cast<int>(materials.size())) {
-        previewTransp = materials[selectedMaterial]->params().baseColor.a < 0.999f
-                     || materials[selectedMaterial]->hasMap(MAP_OPACITY);
+        previewTransp = materials[selectedMaterial]->isTransparent();
     }
     commandBuffer->setPreviewTransparent(previewTransp);
 
