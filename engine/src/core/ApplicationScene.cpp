@@ -253,8 +253,6 @@ void Application::saveScene() {
         td.position   = terrain->position;
         td.rotation   = terrain->getEulerDegrees();
         td.scale      = terrain->scale;
-        td.texturePath = terrain->getTexturePath().empty() ? std::string("")
-            : "assets/textures/" + fs::path(terrain->getTexturePath()).filename().string();
         td.heightmapFile = "terrain.bin";
 
         EnvironmentData ed;
@@ -348,7 +346,6 @@ void Application::saveScene() {
             copyAsset(mesh->getModelPath(),   "models");
             copyAsset(mesh->getTexturePath(), "textures");
         }
-        copyAsset(terrain->getTexturePath(), "textures");
 
         // Copie des 4 matériaux du terrain
         for (int i = 0; i < 4; ++i) {
@@ -617,7 +614,6 @@ void Application::loadScene() {
             terrain->setEulerDegrees(td.rotation);
             terrain->scale = td.scale;
             terrain->setUvTiling(td.uvTiling);
-            if (!td.texturePath.empty()) terrain->setTexture(resolve(td.texturePath));
 
             terrainLayers = td.layers;
             commandBuffer->setTerrainLayers(td.layers);
@@ -625,7 +621,7 @@ void Application::loadScene() {
 
             commandBuffer->setTerrain(
                 terrain->getVertexBufferHandle(), terrain->getIndexBufferHandle(),
-                terrain->getIndexCount(), terrain->getLayerSet(),terrain->getShadowIndexBufferHandle(), terrain->getShadowIndexCount());
+                terrain->getIndexCount(), terrain->getUniformSet(),terrain->getShadowIndexBufferHandle(), terrain->getShadowIndexCount());
 
             // Reflété dans l'UI
             terrainResX = td.resX;   terrainResY = td.resY;
@@ -813,18 +809,6 @@ void Application::drawFileDialogs() {
     if (ImGuiFileDialog::Instance()->Display("ExportGltfDlg")) {
         if (ImGuiFileDialog::Instance()->IsOk()) {
             exportScene(ImGuiFileDialog::Instance()->GetFilePathName());
-        }
-        ImGuiFileDialog::Instance()->Close();
-    }
-
-    if (ImGuiFileDialog::Instance()->Display("LoadTerrainTexDlg")) {
-        if (ImGuiFileDialog::Instance()->IsOk()) {
-            std::string filePath = ImGuiFileDialog::Instance()->GetFilePathName();
-            terrain->setTexture(filePath);
-            commandBuffer->setTerrain(
-                terrain->getVertexBufferHandle(), terrain->getIndexBufferHandle(),
-                terrain->getIndexCount(), terrain->getLayerSet(),terrain->getShadowIndexBufferHandle(), terrain->getShadowIndexCount());
-            commandBuffer->setTerrainRenderMode(RenderMode::TerrainLayers);   // texture chargée -> mode texture
         }
         ImGuiFileDialog::Instance()->Close();
     }

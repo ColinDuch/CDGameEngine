@@ -499,7 +499,7 @@ void Application::drawTerrainPanel() {
         terrain->setShadowStride(sstride);
         commandBuffer->setTerrain(
             terrain->getVertexBufferHandle(), terrain->getIndexBufferHandle(),
-            terrain->getIndexCount(), terrain->getLayerSet(),
+            terrain->getIndexCount(), terrain->getUniformSet(),
             terrain->getShadowIndexBufferHandle(), terrain->getShadowIndexCount()
         );
     }
@@ -556,14 +556,6 @@ void Application::drawTerrainPanel() {
     if (ImGui::DragFloat(Lang::tr("Tiling (units)"), &terrainUvTiling, 0.1f, 0.1f, 200.0f)) {
         terrain->setUvTiling(terrainUvTiling);
     }
-    if (ImGui::Button(Lang::tr("Load a texture..."))) {
-        
-        IGFD::FileDialogConfig config;
-        config.path = "assets/textures";
-        ImGuiFileDialog::Instance()->OpenDialog(
-            "LoadTerrainTexDlg", Lang::tr("Choose a terrain texture"), ".png,.jpg,.jpeg", config
-        );
-    }
 
     if (ImGui::Button(Lang::tr("Checker"))) {
         commandBuffer->setTerrainRenderMode(RenderMode::TerrainChecker);
@@ -574,7 +566,7 @@ void Application::drawTerrainPanel() {
         terrain->rebuild(terrainResX, terrainResY, terrainSizeX, terrainSizeY);
         commandBuffer->setTerrain(
         terrain->getVertexBufferHandle(), terrain->getIndexBufferHandle(),
-        terrain->getIndexCount(), terrain->getLayerSet(),terrain->getShadowIndexBufferHandle(), terrain->getShadowIndexCount());
+        terrain->getIndexCount(), terrain->getUniformSet(),terrain->getShadowIndexBufferHandle(), terrain->getShadowIndexCount());
     }
 
     ImGui::TextDisabled(Lang::tr("%d x %d vertices, %d triangles"),
@@ -583,11 +575,11 @@ void Application::drawTerrainPanel() {
     ImGui::Separator();
     ImGui::Text("%s", Lang::tr("Procedural generation (noise)"));
     ImGui::DragFloat(Lang::tr("Amplitude"),   &noiseParams.amplitude,   0.1f,  0.0f, 500.0f);
-    ImGui::DragFloat(Lang::tr("Scale"),     &noiseParams.scale,       0.5f,  1.0f, 1000.0f);
-    ImGui::DragInt  ("Octaves",     &noiseParams.octaves,     1,     1,    8);
+    ImGui::DragFloat(Lang::tr("Scale"),       &noiseParams.scale,       0.5f,  1.0f, 1000.0f);
+    ImGui::DragInt  ("Octaves",               &noiseParams.octaves,     1,     1,    8);
     ImGui::DragFloat(Lang::tr("Persistence"), &noiseParams.persistence, 0.01f, 0.0f, 1.0f);
     ImGui::DragFloat(Lang::tr("Lacunarity"),  &noiseParams.lacunarity,  0.01f, 1.0f, 4.0f);
-    ImGui::DragInt  ("Seed",        &noiseParams.seed);
+    ImGui::DragInt  ("Seed",                  &noiseParams.seed);
 
     if (ImGui::Button(Lang::tr("Random seed"))) {
         noiseParams.seed = rand();
@@ -1011,7 +1003,7 @@ void Application::applySnapshot(const Snapshot& s) {
         terrain->rebuild(s.resX, s.resY, s.sizeX, s.sizeY);
         commandBuffer->setTerrain(
             terrain->getVertexBufferHandle(), terrain->getIndexBufferHandle(),
-            terrain->getIndexCount(), terrain->getLayerSet(),terrain->getShadowIndexBufferHandle(), terrain->getShadowIndexCount());
+            terrain->getIndexCount(), terrain->getUniformSet(),terrain->getShadowIndexBufferHandle(), terrain->getShadowIndexCount());
     }
 
     // --- Relief ---

@@ -1,8 +1,6 @@
 #include <engine/renderer/Terrain.hpp>
 #include <engine/renderer/BufferUtils.hpp>
 #include <engine/renderer/CommandUtils.hpp>
-#include <engine/renderer/CheckerTexture.hpp>
-#include <engine/renderer/DefaultNormal.hpp>
 
 #include <engine/core/MathUtils.hpp>
 
@@ -97,30 +95,17 @@ void Terrain::generateNoise(const NoiseParams& p) {
     uploadVertices();
 }
 
-Terrain::Terrain(const VulkanContext& ctx,
-                 VkDescriptorPool pool, VkDescriptorSetLayout layout, VkBuffer uniformBuffer,
+Terrain::Terrain(const VulkanContext& ctx, 
+                 VkDescriptorPool pool, VkBuffer uniformBuffer,
                  int resX, int resY, float sizeX, float sizeY)
-    : ctx(ctx), pool(pool), layout(layout), uniformBuffer(uniformBuffer) {
-
-    // Damier + normale plate (comme la grille). Le descriptor set reste stable.
-    auto checker = generateCheckerboard(256, 8);
-    diffuseTex = std::make_unique<Texture>(ctx, checker.data(), 256, 256);
-    auto flat = generateFlatNormal();
-    normalTex = std::make_unique<Texture>(ctx, flat.data(), 2, 2);
-
-    descriptorSet = std::make_unique<DescriptorSet>(
-        ctx.device, pool, layout, uniformBuffer,
-        diffuseTex->getImageView(), diffuseTex->getSampler(),
-        normalTex->getImageView(), normalTex->getSampler()
-    );
-
+    : ctx(ctx), pool(pool), uniformBuffer(uniformBuffer) {
     rebuild(resX, resY, sizeX, sizeY);
-    createLayerResources();
+    createUniformSet();
 }
 
 Terrain::~Terrain() {
     destroyGpuBuffers();
-    if (layerLayout) vkDestroyDescriptorSetLayout(ctx.device, layerLayout, nullptr);
+    if (uniformLayout) vkDestroyDescriptorSetLayout(ctx.device, uniformLayout, nullptr);
 }
 
 void Terrain::rebuild(int newResX, int newResY, float newSizeX, float newSizeY) {
@@ -323,21 +308,6 @@ void Terrain::setUvTiling(float worldUnitsPerTile) {
         v.texCoord = glm::vec2(v.position.x / uvTiling, v.position.y / uvTiling);
     }
     uploadVertices();
-}
-
-void Terrain::setTexture(const std::string& path) {
-    vkDeviceWaitIdle(ctx.device);
-    texturePath = path;                              // <-- ajoute cette ligne
-    diffuseTex = std::make_unique<Texture>(ctx, path);
-
-    // On recrée le descriptor set avec la nouvelle texture diffuse.
-    descriptorSet = std::make_unique<DescriptorSet>(
-        ctx.device, pool, layout, uniformBuffer,
-        diffuseTex->getImageView(), diffuseTex->getSampler(),
-        normalTex->getImageView(), normalTex->getSampler()
-    );
-
-    hasTexture = true;
 }
 
 float Terrain::heightAtWorld(float wx, float wy) const {
@@ -614,78 +584,43 @@ bool Terrain::loadHeightmapImage(const std::string& path, float minHeight, float
     return true;
 }
 
-void Terrain::createLayerResources() {
-    VkDescriptorSetLayoutBinding b[5]{};
-    b[0].binding = 0;
-    b[0].descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-    b[0].descriptorCount = 1;
-    b[0].stageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
-    for (int i = 1; i <= 4; ++i) {
-        b[i].binding = i;
-        b[i].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-        b[i].descriptorCount = 1;
-        b[i].stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
-    }
+void Terrain::createUniformSet() {
+    // 1) Le plan du tirroir : une seule case (binding 0), l'UBO,
+    //    lue par terrain.vert (matrices) et terrain.frag (lumière).
+    VkDescriptorSetLayoutBinding uboBinding{};
+    uboBinding.binding          = 0;
+    uboBinding.descriptorType   = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+    uboBinding.descriptorCount  = 1;
+    uboBinding.stageFlags       = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
 
     VkDescriptorSetLayoutCreateInfo info{};
-    info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-    info.bindingCount = 5;
-    info.pBindings = b;
-    if (vkCreateDescriptorSetLayout(ctx.device, &info, nullptr, &layerLayout) != VK_SUCCESS)
-        throw std::runtime_error("Terrain : echec du layout des couches");
+    info.sType                  = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+    info.bindingCount           = 1;
+    info.pBindings              = &uboBinding;
+    if (vkCreateDescriptorSetLayout(ctx.device, &info, nullptr, &uniformLayout) != VK_SUCCESS)
+        throw std::runtime_error("Terrain : echec du layout unifome");
 
+    // 2) Le tirroir lui-même, pris dans le pool.
     VkDescriptorSetAllocateInfo alloc{};
-    alloc.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-    alloc.descriptorPool = pool;
-    alloc.descriptorSetCount = 1;
-    alloc.pSetLayouts = &layerLayout;
-    if (vkAllocateDescriptorSets(ctx.device, &alloc, &layerSet) != VK_SUCCESS)
-        throw std::runtime_error("Terrain : echec du set des couches");
+    alloc.sType                 = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+    alloc.descriptorPool        = pool;
+    alloc.descriptorSetCount    = 1;
+    alloc.pSetLayouts           = &uniformLayout;
+    if (vkAllocateDescriptorSets(ctx.device, &alloc, &uniformSet) != VK_SUCCESS)
+        throw std::runtime_error("Terrain : echec du set uniforme");
 
-    // Damier par défaut sur les 4 couches.
-    auto checker = generateCheckerboard(256, 8);
-    for (int i = 0; i < 4; ++i)
-        layers[i] = std::make_unique<Texture>(ctx, checker.data(), 256, 256);
-
-    writeLayerSet();
-}
-
-void Terrain::writeLayerSet() {
+    // 3) On range l'UBO dans le case 0. Une seule fois : le buffer ne change jamais.
     VkDescriptorBufferInfo buf{};
-    buf.buffer = uniformBuffer;
-    buf.offset = 0;
-    buf.range  = VK_WHOLE_SIZE;
+    buf.buffer                  = uniformBuffer;
+    buf.offset                  = 0;
+    buf.range                   = VK_WHOLE_SIZE;
 
-    VkDescriptorImageInfo imgs[4]{};
-    VkWriteDescriptorSet w[5]{};
-
-    w[0].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-    w[0].dstSet = layerSet;
-    w[0].dstBinding = 0;
-    w[0].descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-    w[0].descriptorCount = 1;
-    w[0].pBufferInfo = &buf;
-
-    for (int i = 0; i < 4; ++i) {
-        imgs[i].imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-        imgs[i].imageView = layers[i]->getImageView();
-        imgs[i].sampler   = layers[i]->getSampler();
-
-        w[i + 1].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-        w[i + 1].dstSet = layerSet;
-        w[i + 1].dstBinding = i + 1;
-        w[i + 1].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-        w[i + 1].descriptorCount = 1;
-        w[i + 1].pImageInfo = &imgs[i];
-    }
-
-    vkUpdateDescriptorSets(ctx.device, 5, w, 0, nullptr);
-}
-
-void Terrain::setLayerTexture(int index, const std::string& path) {
-    if (index < 0 || index > 3) return;
-    vkDeviceWaitIdle(ctx.device);
-    layers[index] = std::make_unique<Texture>(ctx, path);
-    layerPaths[index] = path;
-    writeLayerSet();     // même set : le handle ne change pas
+    VkWriteDescriptorSet write{};
+    write.sType                 = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+    write.dstSet                = uniformSet;
+    write.dstBinding            = 0;
+    write.descriptorType        = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+    write.descriptorCount       = 1;
+    write.pBufferInfo           = &buf;
+    vkUpdateDescriptorSets(ctx.device, 1, &write, 0, nullptr);
 }

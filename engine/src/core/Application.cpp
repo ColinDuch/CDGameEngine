@@ -197,15 +197,15 @@ void Application::initRenderResources() {
 
     terrain = std::make_unique<Terrain>(
         vulkanContext,
-        descriptorPool->getHandle(), descriptorSetLayout->getHandle(),
-        uniformBuffer->getHandle(),
+        descriptorPool->getHandle(), uniformBuffer->getHandle(),
         terrainResX, terrainResY, terrainSizeX, terrainSizeY
     );
 
-    // Le terrain a son propre shader qui n'utilise PAS le set 2 : d'où VK_NULL_HANDLE.
+    // Pipeline du terrain : set 0 = UBO (getUniformLayout), set 1 = environnement + ombre,
+    // sets 2 à 5 = les 4 matéraiux des couches (d'où les 4 en dernier argument).
     terrainPipeline = std::make_unique<Pipeline>(
         vulkanDevice->getHandle(), renderPass->getHandle(), swapchain->getExtent(),
-        terrain->getLayerLayout(), environment->getLayout(),
+        terrain->getUniformLayout(), environment->getLayout(),
         materialLayout,
         VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
         "shaders/terrain_vert.spv", "shaders/terrain_frag.spv",
@@ -345,7 +345,7 @@ void Application::initCommandsAndSync() {
 
     commandBuffer->setTerrain(
         terrain->getVertexBufferHandle(), terrain->getIndexBufferHandle(),
-        terrain->getIndexCount(), terrain->getLayerSet(),terrain->getShadowIndexBufferHandle(), terrain->getShadowIndexCount());
+        terrain->getIndexCount(), terrain->getUniformSet(),terrain->getShadowIndexBufferHandle(), terrain->getShadowIndexCount());
     
     commandBuffer->setEnvironment(environment->getSet());
     commandBuffer->setSky(skyRenderer.get(), showSky);

@@ -9,8 +9,6 @@
 
 #include <engine/renderer/VulkanContext.hpp>
 #include <engine/renderer/Vertex.hpp>
-#include <engine/renderer/Texture.hpp>
-#include <engine/renderer/DescriptorSet.hpp>
 
 struct NoiseParams {
         float amplitude   = 15.0f;   // hauteur max du relief (unités monde)
@@ -28,7 +26,7 @@ struct NoiseParams {
 class Terrain {
 public:
     Terrain(const VulkanContext& ctx,
-            VkDescriptorPool pool, VkDescriptorSetLayout layout, VkBuffer uniformBuffer,
+            VkDescriptorPool pool, VkBuffer uniformBuffer,
             int resX, int resY, float sizeX, float sizeY);
     ~Terrain();
 
@@ -47,14 +45,11 @@ public:
     void uploadVertices();
 
     void setUvTiling(float worldUnitsPerTile);
-    void setTexture(const std::string& path); 
     float uvTiling = 10.0f;     // texture répétée toutes les N unités monde
-    bool  hasTexture = false;
 
     VkBuffer        getVertexBufferHandle()  const { return vertexBuffer; }
     VkBuffer        getIndexBufferHandle()   const { return indexBuffer; }
     uint32_t        getIndexCount()          const { return indexCount; }
-    VkDescriptorSet getDescriptorSetHandle() const { return descriptorSet->getHandle(); }
     // Grille allégée dédiée à la carte d'ombre.
     VkBuffer getShadowIndexBufferHandle() const { return shadowIndexBuffer; }
     uint32_t getShadowIndexCount()        const { return shadowIndexCount; }
@@ -67,7 +62,6 @@ public:
     float getSizeY() const { return sizeY; }
 
     float       getUvTiling() const { return uvTiling; }
-    std::string getTexturePath() const { return texturePath; }
 
     void saveHeightmap(const std::string& path) const;
     void loadHeightmap(const std::string& path);
@@ -87,10 +81,10 @@ public:
     glm::quat orientation{1.0f, 0.0f, 0.0f, 0.0f};
     glm::vec3 scale{1.0f, 1.0f, 1.0f};
 
-    void setLayerTexture(int index, const std::string& path);
-    VkDescriptorSetLayout getLayerLayout() const { return layerLayout; }
-    VkDescriptorSet       getLayerSet()    const { return layerSet; }
-    const std::string&    getLayerPath(int i) const { return layerPaths[i]; }
+    // set 0 du shader terrain. Case 0 = l'UBO (caméra, lumière).
+    // les autres cases sont libres (future splatmap).
+    VkDescriptorSetLayout getUniformLayout() const { return uniformLayout; }
+    VkDescriptorSet       getUniformSet()    const { return uniformSet; }
 
     glm::mat4 getModelMatrix() const;
     glm::vec3 getEulerDegrees() const;
@@ -108,7 +102,6 @@ private:
 
     const VulkanContext&  ctx;
     VkDescriptorPool      pool;
-    VkDescriptorSetLayout layout;
     VkBuffer              uniformBuffer;
 
     int   resX = 0, resY = 0;         // nombre de sommets par axe (>= 2)
@@ -139,19 +132,10 @@ private:
     void createShadowIndexBuffer();
     void destroyShadowIndexBuffer();
 
-    std::unique_ptr<Texture>       diffuseTex;
-    std::unique_ptr<Texture>       normalTex;
-    std::unique_ptr<DescriptorSet> descriptorSet;
+    void createUniformSet();
 
-    std::string texturePath;   // chemin de la texture chargée (pour la sauvegarde)
-
-    void createLayerResources();
-    void writeLayerSet();
-
-    VkDescriptorSetLayout layerLayout = VK_NULL_HANDLE;
-    VkDescriptorSet       layerSet = VK_NULL_HANDLE;
-    std::unique_ptr<Texture> layers[4];
-    std::string layerPaths[4];
+    VkDescriptorSetLayout uniformLayout = VK_NULL_HANDLE;
+    VkDescriptorSet       uniformSet    = VK_NULL_HANDLE;
 
     uint64_t version = 0;
 

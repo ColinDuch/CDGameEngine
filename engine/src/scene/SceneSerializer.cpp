@@ -95,7 +95,6 @@ void SceneSerializer::save(const std::string& path,
     w.value(static_cast<double>(terrainData.layers.z));
     w.value(static_cast<double>(terrainData.layers.w));
     w.endArray();
-    w.key("texturePath");   w.value(terrainData.texturePath);
     w.key("heightmapFile"); w.value(terrainData.heightmapFile);
     w.key("layerMaterial");
     w.beginArray();
@@ -250,7 +249,6 @@ SceneData SceneSerializer::load(const std::string& path) {
         scene.terrain.layers =          glm::vec4(
             static_cast<float>(L[0].asDouble()), static_cast<float>(L[1].asDouble()),
             static_cast<float>(L[2].asDouble()), static_cast<float>(L[3].asDouble()));
-        scene.terrain.texturePath =     t["texturePath"].asString();
         scene.terrain.heightmapFile =   t["heightmapFile"].asString();
         if (t.has("layerMaterial")) {
             const JsonValue& lm = t["layerMaterial"];

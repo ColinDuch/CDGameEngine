@@ -64,7 +64,6 @@ struct TerrainData {
     glm::vec3 position{0.0f};
     glm::vec3 rotation{0.0f};        // Euler, en degrés
     glm::vec3 scale{1.0f};
-    std::string texturePath;
     std::string heightmapFile = "terrain.bin";
     int layerMaterial[4] = { -1, -1, -1, -1 };
 };
