@@ -814,13 +814,13 @@ void Application::buildUI() {
 
     // ancrage sur la grille des texels
     {
-        glm::vec3 sdir = glm::normalize(lightDirection);
-        if (glm::length(lightDirection) < 0.0001f) sdir = glm::vec3(0.0f, 0.0f, -1.0f);
+        glm::vec3 sdir = Math::safeNormalize(lightDirection, Math::DOWN);
         glm::vec3 sup = Math::upReference(sdir);
         
         glm::mat4 lightView = glm::lookAt(shadowCenter -sdir * (shadowRadius * 2.0f),
                                          shadowCenter, sup);
-        const float texel = 2.0f * shadowRadius /2048.0f; // taille de la shadow map
+        // taille d'un texel = largeur couverte (le diamètre) / nombre de texels
+        const float texel = 2.0f * shadowRadius / shadowMap->getSize();
 
         glm::vec3 varLightSpacePose = glm::vec3(lightView * glm::vec4(shadowCenter,1.0f));
         varLightSpacePose.x = std::floor(varLightSpacePose.x / texel) * texel;
@@ -855,7 +855,7 @@ void Application::buildUI() {
                 glm::vec3 lo = mesh->getBoundsMin();
                 glm::vec3 hi = mesh->getBoundsMax();
 
-                glm::vec3 wmin( 1e30f), wmax(-1e30f);
+                glm::vec3 wmin(Math::INF), wmax(-Math::INF);
                 for (int c = 0; c < 8; ++c) {
                     glm::vec3 corner((c & 1) ? hi.x : lo.x,
                                      (c & 2) ? hi.y : lo.y,

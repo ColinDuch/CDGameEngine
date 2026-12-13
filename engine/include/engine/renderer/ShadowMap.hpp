@@ -15,7 +15,11 @@
 // Le résultat est échantillonné par shader.frag / terrain.frag (set 1, binding 1).
 class ShadowMap {
 public:
-    ShadowMap(const VulkanContext& ctx, uint32_t size = 2048);
+
+    // Côté de la carte d'ombres, en texels. Plus grand = ombres plus fines, mais plus de VRAM.
+    static constexpr uint32_t DEFAULT_SIZE = 2048;
+
+    ShadowMap(const VulkanContext& ctx, uint32_t size = DEFAULT_SIZE);
     ~ShadowMap();
 
     ShadowMap(const ShadowMap&) = delete;
@@ -35,6 +39,7 @@ public:
 
     VkImageView getImageView() const { return imageView; }
     VkSampler   getSampler()   const { return sampler; }
+    uint32_t    getSize()      const { return size; }
 
     void createSkinnedPipeline(VkDescriptorSetLayout boneLayout);
 

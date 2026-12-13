@@ -25,8 +25,7 @@ constexpr VkFormat SHADOW_FORMAT = VK_FORMAT_D32_SFLOAT;
 
 glm::mat4 ShadowMap::computeLightSpace(const glm::vec3& lightDirection,
                                        const glm::vec3& center, float radius) {
-    glm::vec3 dir = glm::normalize(lightDirection);
-    if (glm::length(lightDirection) < 0.0001f) dir = glm::vec3(0.0f, 0.0f, -1.0f);
+    glm::vec3 dir = Math::safeNormalize(lightDirection, Math::DOWN);
 
     // On recule la "caméra" du soleil pour englober toute la sphère.
     glm::vec3 eye = center - dir * (radius * 2.0f);

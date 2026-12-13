@@ -142,7 +142,7 @@ void Application::initRenderResources() {
     descriptorSetLayout = std::make_unique<DescriptorSetLayout>(vulkanDevice->getHandle());
     descriptorPool = std::make_unique<DescriptorPool>(vulkanDevice->getHandle(), Config::DescriptorPoolCapacity);
     environment = std::make_unique<EnvironmentMap>(vulkanContext, descriptorPool->getHandle());
-    shadowMap = std::make_unique<ShadowMap>(vulkanContext, 2048);
+    shadowMap = std::make_unique<ShadowMap>(vulkanContext, ShadowMap::DEFAULT_SIZE);
     environment->setShadowMap(shadowMap->getImageView(), shadowMap->getSampler());
 
     // Matériaux : le layout doit exister AVANT la création des pipelines.

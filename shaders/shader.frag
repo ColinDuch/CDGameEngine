@@ -116,7 +116,8 @@ float shadowFactor(vec3 worldPos, vec3 N, vec3 L) {
 // La texture ne s'etire donc jamais, quelle que soit l'echelle de l'objet.
 vec3 sampleAlbedoWorld() {
     vec3 n = abs(normalize(fragNormal));
-    vec3 w = n / max(n.x + n.y + n.z, 1e-5);   // poids des trois projections
+    const float MIN_WEIGHT_SUM = 1e-5;      // évite une division par zéro (normale nulle)
+    vec3 w = n / max(n.x + n.y + n.z, MIN_WEIGHT_SUM);  // poids des trois projections
 
     vec3 p = fragWorldPos / pc.worldUvScale;   // scale = taille reelle d'une tuile
     vec3 cx = texture(texSampler, p.zy).rgb;   // face regardant X

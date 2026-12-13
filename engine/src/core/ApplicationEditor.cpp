@@ -84,8 +84,7 @@ void Application::drawGizmo() {
     if (!ImGuizmo::IsUsing() || activeId != gizmoActiveObject) {
         if (sunSelected) {
             // Repère dont l'axe -Z pointe dans la direction d'éclairage.
-            glm::vec3 varLightDir = glm::normalize(lightDirection);
-            if (glm::length(lightDirection) < 0.0001f) varLightDir = glm::vec3(0.0f, 0.0f, -1.0f);
+            glm::vec3 varLightDir = Math::safeNormalize(lightDirection, Math::DOWN);
             glm::vec3 upRef = Math::upReference(varLightDir);
             glm::vec3 varRight = glm::normalize(glm::cross(upRef, varLightDir));
             glm::vec3 varUp = glm::cross(varLightDir, varRight);
@@ -245,12 +244,19 @@ void Application::selectObject(int i, bool additive, bool range) {
 }
 
 namespace{
+
+    // Composante du rayon en dessous de laquelle il est considéré parallèle à un axe
+    // (diviser par elle donnerait des valeurs énormes et imprécises).
+    constexpr float PARALLEL_EPSILON = 1e-8f;
+    // Déterminant en dessous duquel le rayon est considéré parallèle au plan du triangle.
+    constexpr float MIN_DETERMINANT = 1e-12f;
+
     // rayon contre boîte alignée sur les axes (méthode dite des "slabs")
     // t = position du point d'entrée le long du rayon
     bool rayBox(const glm::vec3& o, const glm::vec3& d, const glm::vec3& bmin, const glm::vec3& bmax, float& t) {
-        float tMin = 0.0f, tMax = 1e30f;
+        float tMin = 0.0f, tMax = Math::INF;
         for (int a = 0; a < 3; ++a) {
-            if (std::abs(d[a]) < 1e-8f) {
+            if (std::abs(d[a]) < PARALLEL_EPSILON) {
                 if (o[a] < bmin[a] || o[a] > bmax[a]) return false;     // parallèle et à côté
                 continue;
             }
@@ -271,7 +277,7 @@ namespace{
         const glm::vec3 e2 = c - a;
         const glm::vec3 p = glm::cross(d, e2);
         const float det = glm::dot(e1, p);
-        if (std::abs(det) < 1e-12f) return false;       // rayon parallèle au triangle 
+        if (std::abs(det) < MIN_DETERMINANT) return false;       // rayon parallèle au triangle 
 
         const float inv = 1.0f / det;
         const glm::vec3 s = o - a;
@@ -283,6 +289,19 @@ namespace{
 
         t = glm::dot(e2, q) * inv;
         return t > 0.0f;        // devant la caméra seulement
+    }
+
+    // w du clip space = profondeur du point devant la caméra.
+    // En dessous de ce seuil, le point est derrière (ou collé à) la caméra : pas de projection.
+    constexpr float MIN_CLIP_W = 0.0001f;
+
+    // Clip space -> pixels à l'écran. Renvoie false si le point est derrière la caméra.
+    bool clipToScreen(const glm::vec4& clip, float width, float height, ImVec2& out) {
+        if (clip.w <= MIN_CLIP_W) return false;
+        const glm::vec3 ndc = glm::vec3(clip) / clip.w;     // écran normalisé, de -1 à 1
+        out = ImVec2((ndc.x * 0.5f + 0.5f) * width,         // -1..1 -> 0..largeur
+                     (ndc.y * 0.5f + 0.5f) * height);
+        return true;
     }
 }
 
@@ -305,7 +324,7 @@ bool Application::mouseRay(glm::vec3& origin, glm::vec3& dir) const {
 
 int Application::pickObject(const glm::vec3& origin, const glm::vec3& dir) const {
     int best = -1;
-    float bestDist = 1e30f;
+    float bestDist = Math::INF;
 
     for (int i = 0; i < static_cast<int>(sceneObjects.size()); ++i) {
         const auto& o = sceneObjects[i];
@@ -736,20 +755,18 @@ void Application::updateBrush() {
     }
 
     // Anneau : cercle LOCAL drapé, reprojeté via la matrice du terrain (M).
-    const int nbSegments = 48;
+    constexpr int nbSegments = 48;      // cercle assez rond sans coûter cher
+    constexpr float RING_LIFT = 0.02f;  // décollé du sol (unités monde) pour ne pas s'y enfoncer
     ImVec2 pts[nbSegments];
     bool ok = true;
     for (int i = 0; i < nbSegments; ++i) {
         float a = (float)i / nbSegments * Math::TWO_PI;
         glm::vec3 wp = hit + glm::vec3(std::cos(a) * brushRadius,
             std::sin(a) * brushRadius, 0.0f);
-        wp.z = terrain->heightAtWorld(wp.x, wp.y) + 0.02f;
+        wp.z = terrain->heightAtWorld(wp.x, wp.y) + RING_LIFT;
 
         glm::vec4 clip = projectionMatrix * view * terrainModel * glm::vec4(wp, 1.0f);
-        if (clip.w <= 0.0001f) { ok = false; break; }
-        glm::vec3 n = glm::vec3(clip) / clip.w;
-        pts[i] = ImVec2((n.x * 0.5f + 0.5f) * width,
-                        (n.y * 0.5f + 0.5f) * height);
+        if (!clipToScreen(clip, width, height, pts[i])) { ok = false; break; }
     }
     if (ok) {
         ImGui::GetBackgroundDrawList()->AddPolyline(
@@ -1091,7 +1108,7 @@ void Application::characterCapsule(const SceneObject& o, float& radius, float& h
 
     // les pieds : le point le plus bas de la boîte tournée, au centre horizontal,
     // en axes du MONDE par rapport à la position de l'objet (la capsule ne tourne pas)
-    glm::vec3 lo(1e30f), hi(-1e30f);
+    glm::vec3 lo(Math::INF), hi(-Math::INF);
     for (int c = 0; c < 8; ++c) {
         const glm::vec3 corner((c & 1) ? bmax.x : bmin.x, (c & 2) ? bmax.y : bmin.y, (c & 4) ? bmax.z : bmin.z);
         const glm::vec3 p = rot * (corner * o.scale);
@@ -1118,12 +1135,10 @@ void Application::drawColliders() {
 
     // un segment du monde vers l'écran ; rien si un bout est derrière la caméra
     auto line3D = [&](const glm::vec3& a, const glm::vec3& b, ImU32 color, float thickness) {
-        const glm::vec4 ca = viewProj * glm::vec4(a, 1.0f);
-        const glm::vec4 cb = viewProj * glm::vec4(b, 1.0f);
-        if (ca.w <= 0.0001f || cb.w <= 0.0001f) return;
-        const glm::vec3 na = glm::vec3(ca) / ca.w, nb = glm::vec3(cb) / cb.w;
-        dl->AddLine(ImVec2((na.x * 0.5f + 0.5f) * width, (na.y * 0.5f + 0.5f) * height),
-            ImVec2((nb.x * 0.5f + 0.5f) * width, (nb.y * 0.5f + 0.5f) * height), color, thickness);
+       ImVec2 sa, sb;
+       if (!clipToScreen(viewProj * glm::vec4(a, 1.0f), width, height, sa)) return;
+       if (!clipToScreen(viewProj * glm::vec4(b, 1.0f), width, height, sb)) return;
+       dl->AddLine(sa, sb, color, thickness);
     };
 
     // les 12 arêtes d'une boîte. Un coin est numéroté par 3 bits : bit 0 = x max, bit 1 = y max, bit 2 = z max
@@ -1211,12 +1226,7 @@ void Application::drawColliders() {
         bool front[8];
         for (int c = 0; c < 8; ++c) {
             const glm::vec3 corner((c & 1) ? bmax.x : bmin.x, (c & 2) ? bmax.y : bmin.y, (c & 4) ? bmax.z : bmin.z);
-            const glm::vec4 clip = mvp * glm::vec4(corner, 1.0f);
-            front[c] = clip.w > 0.0001f;
-            if (front[c]) {
-                const glm::vec3 n = glm::vec3(clip) / clip.w;
-                pts[c] = ImVec2((n.x * 0.5f + 0.5f) * width, (n.y * 0.5f + 0.5f) * height);
-            }
+            front[c] = clipToScreen(mvp * glm::vec4(corner, 1.0f), width, height, pts[c]);
         }
 
         // vert = dynamique, bleu = statique, orange = ignoré (enfant), plus vif si sélectionné
@@ -1233,18 +1243,13 @@ void Application::drawColliders() {
 
 void Application::drawSunGizmo() {
     if (!showSunGizmo || isPlaying) return;
-    if (glm::length(lightDirection) < 0.0001f) return;
+    if (glm::length(lightDirection) < Math::MIN_DIRECTION_LENGTH) return;    // Pas de soleil à dessiner
 
     ImGuiIO& io = ImGui::GetIO();
     glm::mat4 vp = projectionMatrix * camera->getViewMatrix();
 
     auto project = [&](const glm::vec3& w, ImVec2& out) -> bool {
-        glm::vec4 clip = vp * glm::vec4(w, 1.0f);
-        if (clip.w <= 0.0001f) return false;
-        glm::vec3 n = glm::vec3(clip) / clip.w;
-        out = ImVec2((n.x * 0.5f + 0.5f) * io.DisplaySize.x,
-                     (n.y * 0.5f + 0.5f) * io.DisplaySize.y);
-        return true;
+        return clipToScreen(vp * glm::vec4(w, 1.0f), io.DisplaySize.x, io.DisplaySize.y, out);
     };
 
     glm::vec3 d = glm::normalize(lightDirection);
