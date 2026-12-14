@@ -55,63 +55,19 @@ void Application::drawMenuBar() {
         if (ImGui::MenuItem(Lang::tr("Animation editor"), nullptr, editorMode == EditorMode::Animation))
             setEditorMode(EditorMode::Animation); 
 
-        if (ImGui::BeginMenu(Lang::tr("Options"))) {
-
-            if (ImGui::BeginMenu(Lang::tr("Windows"))) {
-                ImGui::MenuItem(Lang::tr("Assets"), nullptr, &showAssetsPanel);
-                ImGui::MenuItem(Lang::tr("Hierarchy"), nullptr, &showHierarchyPanel);
-                ImGui::MenuItem(Lang::tr("Inspector"), nullptr, &showInspectorPanel);
-                ImGui::MenuItem(Lang::tr("Lighting"), nullptr, &showLightPanel);
-                ImGui::MenuItem(Lang::tr("Sun gizmo"), nullptr, &showSunGizmo);
-                ImGui::MenuItem(Lang::tr("Camera"), nullptr, &showCameraPanel);
-                ImGui::MenuItem(Lang::tr("FPS counter"), nullptr, &showFpsCounter);
-                ImGui::MenuItem(Lang::tr("Profiler"), nullptr, &showProfiler);
-                ImGui::MenuItem(Lang::tr("World axes"), nullptr, &showAxisGizmo);
-                ImGui::MenuItem(Lang::tr("Script console"), nullptr, &showScriptConsole);
-                ImGui::MenuItem(Lang::tr("Animation"), nullptr, &showAnimationPanel);
-                ImGui::MenuItem(Lang::tr("Materials"), nullptr, &showMaterialPanel);
-                ImGui::MenuItem(Lang::tr("Controls"), nullptr, &showInputPanel);
-                ImGui::MenuItem(Lang::tr("Game controls"), nullptr, &showGameInputPanel);
-                ImGui::MenuItem(Lang::tr("Prefabs"), nullptr, &showPrefabsPanel);
-                ImGui::MenuItem(Lang::tr("State machine"), nullptr, &showStateMachinePanel);
-                ImGui::EndMenu();
-            }
-
-            ImGui::MenuItem(Lang::tr("Lock the interface"), nullptr, &uiLocked);
-
-            ImGui::Separator();
-
-            if (ImGui::BeginMenu(Lang::tr("Theme"))) {
-                
-                if (ImGui::MenuItem(Lang::tr("Dark"), nullptr, currentTheme == 0)) {
-                    currentTheme = 0;
-                    ImGui::StyleColorsDark();
-                }
-                if (ImGui::MenuItem(Lang::tr("Light"), nullptr, currentTheme == 1)) {
-                    currentTheme = 1;
-                    ImGui::StyleColorsLight();
-                }
-                if (ImGui::MenuItem(Lang::tr("Classic"), nullptr, currentTheme == 2)) {
-                    currentTheme = 2;
-                    ImGui::StyleColorsClassic();
-                }
-                ImGui::EndMenu();
-            }
-
-            if (ImGui::BeginMenu(Lang::tr("Language"))) {
-                if (ImGui::MenuItem("English", nullptr, languageIndex == 0)) {
-                    languageIndex = 0;
-                    Lang::load("");
-                    savePrefs();
-                }
-                if (ImGui::MenuItem("Français", nullptr, languageIndex == 1)) {
-                    languageIndex = 1;
-                    Lang::load("lang/fr.txt");
-                    savePrefs();
-                }
-                ImGui::EndMenu();
-            }
-
+        // les panneaux de l'éditeur ; tous les réglages sont dans Paramètres
+        if (ImGui::BeginMenu(Lang::tr("Windows"))) {
+            ImGui::MenuItem(Lang::tr("Assets"), nullptr, &showAssetsPanel);
+            ImGui::MenuItem(Lang::tr("Hierarchy"), nullptr, &showHierarchyPanel);
+            ImGui::MenuItem(Lang::tr("Inspector"), nullptr, &showInspectorPanel);
+            ImGui::MenuItem(Lang::tr("Lighting"), nullptr, &showLightPanel);
+            ImGui::MenuItem(Lang::tr("Camera"), nullptr, &showCameraPanel);
+            ImGui::MenuItem(Lang::tr("Script console"), nullptr, &showScriptConsole);
+            ImGui::MenuItem(Lang::tr("Animation"), nullptr, &showAnimationPanel);
+            ImGui::MenuItem(Lang::tr("Materials"), nullptr, &showMaterialPanel);
+            ImGui::MenuItem(Lang::tr("Game controls"), nullptr, &showGameInputPanel);
+            ImGui::MenuItem(Lang::tr("Prefabs"), nullptr, &showPrefabsPanel);
+            ImGui::MenuItem(Lang::tr("State machine"), nullptr, &showStateMachinePanel);
             ImGui::EndMenu();
         }
 
@@ -350,7 +306,7 @@ void Application::drawSettingsPage() {
     ImGui::Separator();
 
     // colonne de gauche : les rubriques, dans l'ordre de l'enum
-    static const char* const names[] = { "General", "Navigation", "Graphics", "Editing", "Appearance" };
+    static const char* const names[] = { "General", "Navigation", "Controls", "Display", "Graphics", "Editing", "Appearance" };
     static_assert(std::size(names) == static_cast<size_t>(SettingsCategory::Count),
                   "chaque rubrique de SettingsCategory doit avoir un nom");
     ImGui::BeginChild("##categories", ImVec2(SIDEBAR_WIDTH, 0.0f), ImGuiChildFlags_Borders);
@@ -366,6 +322,8 @@ void Application::drawSettingsPage() {
     switch (settingsCategory) {
         case SettingsCategory::General:    drawSettingsGeneral();    break;
         case SettingsCategory::Navigation: drawSettingsNavigation(); break;
+        case SettingsCategory::Controls:   drawSettingsControls();   break;
+        case SettingsCategory::Display:    drawSettingsDisplay();    break;
         case SettingsCategory::Graphics:   drawSettingsGraphics();   break;
         case SettingsCategory::Editing:    drawSettingsEditing();    break;
         case SettingsCategory::Appearance: drawSettingsAppearance(); break;
@@ -376,7 +334,35 @@ void Application::drawSettingsPage() {
     ImGui::End();
 }
 
+// Langue de l'interface. Un index inconnu (vieux preferences.txt) = anglais.
+void Application::applyLanguage(int index) {
+    if (index < 0 || index >= Lang::LANGUAGE_COUNT) index = 0;
+    languageIndex = index;
+    Lang::load(Lang::LANGUAGES[index].file);
+}
+
+// Thème de couleurs. Remplace les couleurs, y compris celles changées dans "Couleurs avancées".
+void Application::applyTheme(Theme t) {
+    currentTheme = t;
+    switch (t) {
+        case Theme::Dark:    ImGui::StyleColorsDark();    break;
+        case Theme::Light:   ImGui::StyleColorsLight();   break;
+        case Theme::Classic: ImGui::StyleColorsClassic(); break;
+        case Theme::Count:   break;
+    }
+}
+
 void Application::drawSettingsGeneral() {
+    // chaque langue est affichée sous son propre nom
+    if (ImGui::BeginCombo(Lang::tr("Language"), Lang::LANGUAGES[languageIndex].name)) {
+        for (int i = 0; i < Lang::LANGUAGE_COUNT; ++i) {
+            if (ImGui::Selectable(Lang::LANGUAGES[i].name, i == languageIndex)) {
+                applyLanguage(i);
+                savePrefs();
+            }
+        }
+        ImGui::EndCombo();
+    }
     if (ImGui::Checkbox(Lang::tr("Maximize on Play"), &maximizeOnPlay)) savePrefs();
     if (ImGui::IsItemHovered()) {
         ImGui::SetTooltip("%s", Lang::tr("In Play, hides the editor panels, the grid and the collisions: only the game and its HUD remain."));
@@ -412,6 +398,32 @@ void Application::drawSettingsNavigation() {
         save = true;
     }
     if (save) savePrefs();
+
+    // la caméra de l'éditeur (pas celle du jeu, réglée dans le panneau Caméra avec la scène)
+    ImGui::SeparatorText(Lang::tr("Editor camera"));
+    ImGui::DragFloat(Lang::tr("Near plane"), &cameraNear, 0.01f, 0.01f, 100.0f, "%.3f");
+    ImGui::DragFloat(Lang::tr("Far plane"),  &cameraFar,  10.0f,  10.0f, 200000.0f, "%.0f");
+    float sp = camera->getMovementSpeed();
+    if (ImGui::DragFloat(Lang::tr("Fly speed"), &sp, 0.5f, 0.1f, 2000.0f, "%.1f")) camera->setMovementSpeed(sp);
+}
+
+// ce qui s'affiche par-dessus la scène dans l'éditeur
+void Application::drawSettingsDisplay() {
+    // la grille est reconstruite à la fin du geste, pas à chaque image du glisser
+    ImGui::SeparatorText(Lang::tr("Reference grid"));
+    ImGui::Checkbox(Lang::tr("Show grid"), &gridVisible);
+    ImGui::DragInt(Lang::tr("Extent (tiles)"), &gridHalfSize, 1.0f, 1, 500);
+    if (ImGui::IsItemDeactivatedAfterEdit()) regenerateGrid();
+    ImGui::DragFloat(Lang::tr("Step (units)"), &gridStep, 0.1f, 0.1f, 50.0f);
+    if (ImGui::IsItemDeactivatedAfterEdit()) regenerateGrid();
+
+    ImGui::SeparatorText(Lang::tr("On-screen helpers"));
+    ImGui::Checkbox(Lang::tr("World axes"), &showAxisGizmo);
+    ImGui::Checkbox(Lang::tr("Sun gizmo"), &showSunGizmo);
+    ImGui::Checkbox(Lang::tr("FPS counter"), &showFpsCounter);
+    ImGui::Checkbox(Lang::tr("Profiler"), &showProfiler);
+    ImGui::Checkbox(Lang::tr("Show collisions"), &showColliders);
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("Wireframe of the physics shapes: green for dynamic, blue for static"));
 }
 
 void Application::drawSettingsGraphics() {
@@ -439,6 +451,10 @@ void Application::drawSettingsGraphics() {
         ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.2f, 1.0f), "%s", Lang::tr("Takes effect after a restart."));
         if (!isPlaying && ImGui::Button(Lang::tr("Restart now"))) askRestart = true;
     }
+    // zone couverte par la carte d'ombres autour du regard. Auto : elle grandit avec l'altitude
+    ImGui::SeparatorText(Lang::tr("Shadows"));
+    ImGui::Checkbox(Lang::tr("Auto shadow radius"), &shadowAutoRadius);
+    ImGui::DragFloat(Lang::tr("Shadow radius"), &shadowRadius, 1.0f, 1.0f, 2000.0f, "%.0f");
 }
 
 void Application::drawSettingsEditing() {
@@ -448,13 +464,23 @@ void Application::drawSettingsEditing() {
     ImGui::SliderFloat(Lang::tr("Translation (tiles)"), &snapTranslate, 0.1f, 20.0f, "%.2f");
     ImGui::SliderFloat(Lang::tr("Rotation (degrees)"), &snapRotate, 1.0f, 180.0f, "%.0f");
     ImGui::SliderFloat(Lang::tr("Scale (step)"), &snapScale, 0.05f, 5.0f, "%.2f");
-
-    ImGui::SeparatorText(Lang::tr("Display"));
-    ImGui::Checkbox(Lang::tr("Show collisions"), &showColliders);
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("Wireframe of the physics shapes: green for dynamic, blue for static"));
 }
 
 void Application::drawSettingsAppearance() {
+    // les noms dans l'ordre de l'anum Theme
+    static const char* const themeNames[] = { "Dark", "Light", "Classic" };
+    static_assert(std::size(themeNames) == static_cast<size_t>(Theme::Count),
+                  "chaque thème doit avoir un nom");
+    const int current = static_cast<int>(currentTheme);
+    if (ImGui::BeginCombo(Lang::tr("Theme"), Lang::tr(themeNames[current]))) {
+        for (int i = 0; i < static_cast<int>(Theme::Count); ++i) {
+            if (ImGui::Selectable(Lang::tr(themeNames[i]), i == current)) applyTheme(static_cast<Theme>(i));
+        }
+        ImGui::EndCombo();
+    }
+
+    ImGui::Checkbox(Lang::tr("Lock the interface"), &uiLocked);
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("Panels can no longer be unlock, split or resized."));
     // l'éditeur de style d'ImGui : un outil de développeur, replié par défaut
     if (ImGui::CollapsingHeader(Lang::tr("Advanced colors"))) {
         ImGui::ShowStyleEditor();
@@ -838,7 +864,6 @@ void Application::buildUI() {
         updateViewportPick();   // après le gizmo : il a la priorité sur le clic
         drawGameInputPanel();
         drawPrefabsPanel();
-        drawInputPanel();
     } else if (editorMode == EditorMode::Animation) {
         drawHierarchyPanel();
         drawAnimationPanel();
@@ -1071,10 +1096,8 @@ void Application::drawScriptConsole() {
     ImGui::End();
 }
 
-void Application::drawInputPanel() {
-    if (!showInputPanel) return;
-
-    ImGui::Begin(trWin("Controls", "controls").c_str(), &showInputPanel, panelFlags);
+void Application::drawSettingsControls() {
+    // les touches de l'éditeur (pas celles du jeu : elles appartiennent au projet, panneau Contrôles du jeu)
 
     if (input.gamepadConnected()) {
         ImGui::TextDisabled(Lang::tr("Gamepad: %s"), input.gamepadName().c_str());
@@ -1131,7 +1154,6 @@ void Application::drawInputPanel() {
         savePrefs();
     }
 
-    ImGui::End();
 }
 
 void Application::drawCameraPanel() {
@@ -1150,15 +1172,6 @@ void Application::drawCameraPanel() {
     ImGui::Text(Lang::tr("Yaw / Pitch: %.1f  %.1f"), camera->getYaw(), camera->getPitch());
     ImGui::Text(Lang::tr("Field of view: %.1f"), camera->getFov());
     ImGui::TextDisabled(Lang::tr("Orbit distance: %.2f"), orbitDistance);
-
-    ImGui::Separator();
-    ImGui::DragFloat(Lang::tr("Near plane"), &cameraNear, 0.01f, 0.01f, 100.0f, "%.3f");
-    ImGui::DragFloat(Lang::tr("Far plane"),  &cameraFar,  10.0f,  10.0f, 200000.0f, "%.0f");
-    ImGui::Checkbox(Lang::tr("Auto shadow radius"), &shadowAutoRadius);
-    ImGui::DragFloat(Lang::tr("Shadow radius"), &shadowRadius, 1.0f, 1.0f, 2000.0f, "%.0f");
-    float sp = camera->getMovementSpeed();
-    if (ImGui::DragFloat(Lang::tr("Fly speed"), &sp, 0.5f, 0.1f, 2000.0f, "%.1f"))
-        camera->setMovementSpeed(sp);
     
     // ---- Caméra de jeu ----
     ImGui::SeparatorText(Lang::tr("Game camera"));    

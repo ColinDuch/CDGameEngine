@@ -418,8 +418,7 @@ void Application::loadPrefs() {
             readFloat(line, "nav_trackpad_pan=",    editorNav.trackpadPanPixels);
         }
     }
-    if (languageIndex != 0 && languageIndex != 1) languageIndex = 0;
-    Lang::load(languageIndex == 1 ? "lang/fr.txt" : "");
+    applyLanguage(languageIndex);   // vérifie l'index, puis charge le fichier
 }
 
 void Application::savePrefs() {

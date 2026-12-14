@@ -68,7 +68,7 @@ public:
     Application& operator=(const Application&) = delete;
     int selectedObjectIndex = -1;
 
-    int languageIndex = 0;   // 0 = English, 1 = Français
+    int languageIndex = 0;   // case de Lang::LANGUAGES : 0 = English
     
 
 private:
@@ -95,12 +95,14 @@ private:
 
     // ---- Page Paramètres (plein écran, sous la barre des menus) ----
     // Une rubrique = une fonction de dessin. Count doit rester en dernier : c'est le nombr de rubriques.
-    enum class SettingsCategory : int { General, Navigation, Graphics, Editing, Appearance, Count };
+    enum class SettingsCategory : int { General, Navigation, Controls, Display, Graphics, Editing, Appearance, Count };
     bool settingsOpen = false;   // la page recouvre l'éditeur
     SettingsCategory settingsCategory = SettingsCategory::General;
     void drawSettingsPage();
     void drawSettingsGeneral();
     void drawSettingsNavigation();
+    void drawSettingsControls();
+    void drawSettingsDisplay();
     void drawSettingsGraphics();
     void drawSettingsEditing();
     void drawSettingsAppearance();
@@ -265,7 +267,11 @@ private:
     bool showHierarchyPanel = true;
     bool showInspectorPanel = true;
     bool showLightPanel = false;
-    int currentTheme = 2;
+    // Thèmes de couleurs d'ImGui. Count doit rester en dernier : c'est le nombre de thèmes.
+    enum class Theme : int { Dark, Light, Classic, Count };
+    Theme currentTheme = Theme::Classic;        // celui qu'ImGuiLayer applique au démarrage
+    void applyTheme(Theme t);
+    void applyLanguage(int index);
     std::string sceneFilePath = "scene.json";
     std::string sceneMessage;
     bool requestOpenConfirm = false;
@@ -450,10 +456,8 @@ private:
     InputMap input;
     GameInput gameInput;    // actions de jeu du projet (input.json)
     PhysicsWorld physics;   // Jolt : initialisé avec l'application
-    bool showInputPanel = false;
     int  rebindAction = -1;    // action en cours de réassignation (-1 = aucune)
     bool rebindPad = false;    // true = on attend un bouton de manette
-    void drawInputPanel();
     bool showGameInputPanel = false;
     void drawGameInputPanel();
     int gameRebindAction = -1;      // action de jeu en cours de capture (-1 = aucune)

@@ -545,16 +545,6 @@ void Application::drawTerrainPanel() {
     ImGui::TextDisabled("%s", Lang::tr("Wheel: adjust radius"));
 
     ImGui::Separator();
-    ImGui::Text("%s", Lang::tr("Reference grid"));
-    if (ImGui::Checkbox(Lang::tr("Show grid"), &gridVisible)) {
-        commandBuffer->setGridVisible(gridVisible);
-    }
-    ImGui::DragInt(Lang::tr("Extent (tiles)"), &gridHalfSize, 1.0f, 1, 500);
-    if (ImGui::IsItemDeactivatedAfterEdit()) regenerateGrid();
-    ImGui::DragFloat(Lang::tr("Step (units)"), &gridStep, 0.1f, 0.1f, 50.0f);
-    if (ImGui::IsItemDeactivatedAfterEdit()) regenerateGrid();
-
-    ImGui::Separator();
 
     if (ImGui::Checkbox(Lang::tr("Show ground"), &terrainVisible)) {
         commandBuffer->setTerrainVisible(terrainVisible);
