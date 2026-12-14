@@ -56,6 +56,7 @@ Moteur de jeu vidéo 3D en **C++ / Vulkan** avec éditeur intégré, développé
 - **Bras à ressort** : un obstacle entre la cible et la caméra la ramène devant lui
 - À la première personne, le corps du personnage est caché mais garde son ombre
 - Souris capturée pendant le Play pour regarder autour (`Tab` la libère), plus les actions `look_*` (flèches, stick droit)
+- **Sensibilité** de la souris et vitesse du stick réglables, **axe vertical inversable**, depuis le panneau Caméra ou depuis Lua (pour un menu d'options en jeu)
 
 ### Matériaux
 
@@ -83,6 +84,9 @@ Moteur de jeu vidéo 3D en **C++ / Vulkan** avec éditeur intégré, développé
 - **Hiérarchie en arbre** avec parentage par glisser-déposer ; la position monde est conservée au reparentage (comportement Blender)
 - **Sélection multiple** (Ctrl+clic, Maj+clic) et **duplication** de la sélection avec ses descendants
 - Caméra style Blender : orbite, panoramique, zoom, centrage sur la sélection, plus un mode vol libre
+- **Vitesses de navigation réglables** (orbite, panoramique, zoom, pavé tactile) dans les Paramètres, mémorisées dans `preferences.txt` ; **mode pavé tactile** et Alt + clic pour les ordinateurs portables sans souris à trois boutons
+- **Choix de la carte graphique** dans les Paramètres, avec un bouton pour redémarrer le moteur et l'appliquer (utile sur un portable à deux GPU)
+- **Agrandir en Play** (Paramètres) : les panneaux de l'éditeur, la grille et les collisions se cachent, il ne reste que le jeu et son HUD
 - Plans de coupe (near/far), vitesse de vol et rayon d'ombre réglables
 - Gizmos de manipulation (translation / rotation / échelle) avec alignement ; rotation interne en quaternions
 - Gizmo du soleil orientable, widget d'axes du monde, grille de repère paramétrable
@@ -99,6 +103,22 @@ Moteur de jeu vidéo 3D en **C++ / Vulkan** avec éditeur intégré, développé
 - Les objets créés ou détruits pendant le Play reviennent à leur état d'édition au Stop
 - Erreurs explicites dans la Console : paramètre ou action inconnus signalés avec le numéro de ligne
 - Callbacks `start`, `update(dt)` et `onNotify(name, objectIndex)`
+- **Pause et ralenti** : une échelle de temps (`Engine.setTimeScale`) qui ralentit ou fige la physique, les animations et le `dt` des scripts
+- **Fin du jeu** depuis un script (`Engine.quit`), qui revient à l'éditeur dans le moteur
+
+### HUD et menus
+
+- Dessin en mode immédiat depuis Lua : **textes**, **rectangles** (barres de vie, fonds) et **images**, redessinés à chaque image, dans l'ordre des appels
+- Un **écran virtuel de 1920 × 1080** adapté à la taille de la fenêtre : le HUD garde sa disposition quelle que soit la résolution
+- **Boutons** cliquables à la souris, et navigables au clavier (flèches, Entrée) et à la manette (croix, stick gauche, A) sans code supplémentaire
+- De quoi faire un écran titre, un menu pause ou un écran de fin (voir [HUD et menus](#hud-et-menus-1))
+
+### Son
+
+- Bibliothèque **miniaudio** : WAV, MP3, FLAC et OGG
+- **Effets sonores** joués d'un appel, avec volume et hauteur (vitesse de lecture) ; plusieurs peuvent se superposer
+- **Musique** lue en continu depuis le disque (pas de gros fichier en mémoire), avec **fondu enchaîné** d'un morceau à l'autre
+- Trois **volumes** qui se multiplient : général, musique et effets, réglables depuis Lua et remis à 1 au Stop
 
 ### Import / export
 
@@ -109,6 +129,9 @@ Moteur de jeu vidéo 3D en **C++ / Vulkan** avec éditeur intégré, développé
 - **Cache de géométrie** au format binaire `.emesh` : un modèle importé une fois se recharge sans repasser par Assimp (de l'ordre de cinq fois plus rapide)
 - **Cache de textures** partagé : un même fichier utilisé par cinquante sous-meshes n'est chargé et stocké qu'une seule fois
 - Cache d'import global dans `~/.cache/CDGameEngine/`, jetable à tout moment (`rm -rf`)
+- Compilation **optimisée par défaut** (RelWithDebInfo) et validation Vulkan désactivée hors débogage : environ sept fois plus d'images par seconde qu'en Debug
+- **Profileur d'image** (**Options → Fenêtres → Profileur**) : temps passé dans les entrées, les scripts, la physique, l'enregistrement des commandes, l'interface et l'attente du GPU
+- Physique dimensionnée pour plusieurs milliers d'objets (65 536 corps)
 
 ### Projets
 
@@ -137,7 +160,7 @@ Détail :
 - `vulkan-icd-loader` — loader Vulkan
 - `vulkan-intel`, `nvidia-utils` — pilotes GPU (adapter selon la carte : `vulkan-radeon` pour AMD, etc.)
 
-Recommandé pour le développement : `vulkan-validation-layers`, qui signale les erreurs Vulkan dans le terminal. Sans elles, le moteur démarre quand même, avec un simple avertissement.
+Recommandé pour le développement : `vulkan-validation-layers`, qui signale les erreurs Vulkan dans le terminal. Elles ne sont actives qu'avec `CDGE_VALIDATION=1` (voir plus bas) ou dans un build Debug.
 
 Il faut aussi le **SDK Vulkan** (headers + `glslc` pour compiler les shaders) : soit le SDK officiel installé à la main avec son environnement sourcé, soit `sudo pacman -S --needed vulkan-headers shaderc`.
 
@@ -145,7 +168,7 @@ Optionnel : `clang`, pour le script d'analyse des avertissements (voir plus bas)
 
 ### Dépendances gérées automatiquement (rien à installer)
 
-- **GLFW**, **GLM** et **Jolt Physics** sont téléchargés et compilés par CMake (via `FetchContent`) — c'est pour ça que `git` est requis. La toute première configuration prend donc un peu plus de temps.
+- **GLFW**, **GLM**, **Jolt Physics** et **miniaudio** sont téléchargés et compilés par CMake (via `FetchContent`) — c'est pour ça que `git` est requis. La toute première configuration prend donc un peu plus de temps.
 - **ImGui** (branche docking), **ImGuizmo**, **ImGuiFileDialog** et **stb_image** sont embarqués dans `engine/third_party/`.
 
 ## Compilation et lancement
@@ -187,7 +210,23 @@ cmake --build build
 
 > Après une réinstallation système, un renommage du dossier ou un clonage du dépôt, supprimer d'abord un éventuel ancien dossier de build : `rm -rf build`. CMake y mémorise des chemins absolus.
 
-Sur PC portable hybride (Optimus), pour forcer le GPU dédié : `prime-run ./build/bin/game`.
+### Options de lancement
+
+| Variable | Effet |
+|---|---|
+| `CDGE_VALIDATION=1 ./run.sh` | Active les couches de validation Vulkan : chaque erreur d'utilisation de Vulkan est signalée dans le terminal. Plus lent, à réserver au débogage |
+| `CDGE_GPU="RX 7700" ./run.sh` | Force une carte graphique pour ce lancement (un morceau de son nom suffit, sans tenir compte des majuscules). Prioritaire sur le choix des Paramètres |
+
+Les cartes détectées sont listées au démarrage, après `GPU trouves :`. Le plus simple reste le menu **Paramètres → Carte graphique**, qui mémorise le choix.
+
+Le build par défaut est optimisé (RelWithDebInfo) tout en gardant les noms de fonctions pour les plantages : `gdb -batch -ex run -ex bt ./build/bin/game` affiche la fonction et la ligne en cause. Pour un vrai build Debug, dans un dossier séparé :
+
+```bash
+cmake -S . -B build-debug -DCMAKE_BUILD_TYPE=Debug
+cmake --build build-debug
+```
+
+Sur un PC portable hybride, choisir le GPU dédié dans les Paramètres (ou `prime-run ./build/bin/game` pour une carte NVIDIA). Le GPU intégré fonctionne, mais l'image doit alors être recopiée vers l'écran relié à l'autre carte, ce qui peut la ralentir fortement et provoquer des défauts d'affichage.
 
 ### Analyse avec Clang
 
@@ -232,6 +271,9 @@ Les touches de l'éditeur ci-dessous sont **réassignables** dans **Options → 
 | Basculer en caméra libre | `Tab` |
 | Se déplacer (caméra libre) | `Z` `Q` `S` `D`, `Espace` / `Maj` |
 | Accélérer | `Ctrl` |
+| Sans souris à trois boutons | `Alt` + clic gauche glissé remplace le clic molette (`Alt` + `Ctrl` glissé : zoom) |
+
+Les vitesses d'orbite, de panoramique et de zoom se règlent dans **Paramètres → Navigation**. Le **mode pavé tactile** y fait orbiter la vue au défilement à deux doigts (`Maj` : panoramique, `Ctrl` ou pincement : zoom).
 
 ### Édition
 
@@ -345,6 +387,8 @@ La rubrique **Caméra de jeu** du panneau Caméra choisit ce que voit le joueur 
 
 Sans cible, la caméra de l'éditeur reste active. La souris tourne la caméra et `Tab` la libère pour accéder à l'interface ; les actions `look_left`, `look_right`, `look_up` et `look_down` font de même au clavier et au stick droit. Pour déplacer un personnage par rapport à ce que voit le joueur, le script lit l'orientation de la caméra avec `Engine.getCameraYaw()`. Les réglages modifiés par un script pendant le Play sont rétablis au Stop.
 
+La **sensibilité de la souris** (en degrés par pixel), la **vitesse du stick** (en degrés par seconde) et l'**inversion de l'axe vertical** se règlent dans la même rubrique et sont enregistrées avec la scène. Un menu d'options en jeu peut les changer avec `Engine.setCameraSensitivity` et `Engine.setCameraInvertY`.
+
 ## Prefabs
 
 Un prefab est un objet enregistré comme modèle : une caisse, une balle, un ennemi, avec ses réglages, sa physique, sa machine à états et son script.
@@ -381,6 +425,68 @@ end
 ```
 
 Chaque script a son propre état Lua : chaque balle a donc son propre compteur `life`. Attention à un `start()` qui ferait apparaître son propre prefab : il tournerait en boucle.
+
+## HUD et menus
+
+Le HUD se dessine depuis Lua, **à chaque image** : on ne crée pas d'éléments qui restent à l'écran, on redessine ce qu'on veut voir dans `update`. Un élément non redessiné disparaît. Les éléments s'empilent dans l'ordre des appels : le premier est derrière.
+
+Les coordonnées sont celles d'un **écran virtuel de 1920 × 1080**, origine en haut à gauche, adapté à la taille réelle de la fenêtre. Les couleurs vont de 0 à 1. Les chemins d'images sont relatifs au dossier du projet.
+
+```lua
+-- code/main.lua : une barre de vie et un menu pause
+local vie, enPause = 0.7, false
+
+function update(dt)
+    -- barre de vie : un fond sombre, puis la partie remplie
+    Engine.hudRect(40, 40, 400, 28, 0.1, 0.1, 0.1, 0.8, 6)
+    Engine.hudRect(40, 40, 400 * vie, 28, 0.85, 0.2, 0.2, 1, 6)
+    Engine.hudText(50, 42, "Vie", 22)
+
+    if Engine.wasActionPressed("pause") then
+        enPause = not enPause
+        Engine.setTimeScale(enPause and 0 or 1)     -- 0 : tout se fige
+        Engine.setCursorVisible(enPause)            -- la souris pour cliquer
+    end
+
+    if enPause then
+        Engine.hudRect(0, 0, 1920, 1080, 0, 0, 0, 0.6)
+        Engine.hudText(960, 300, "Pause", 72, 1, 1, 1, 1, "center")
+        if Engine.hudButton(810, 450, 300, 70, "Reprendre") then
+            enPause = false
+            Engine.setTimeScale(1)
+            Engine.setCursorVisible(false)
+        end
+        if Engine.hudButton(810, 550, 300, 70, "Quitter") then Engine.quit() end
+    end
+end
+```
+
+Les boutons se choisissent à la souris, aux flèches haut / bas, à la croix ou au stick gauche, et se valident d'un clic, avec `Entrée` ou avec `A` (croix sur PlayStation). Le choix au clavier suit l'ordre des appels à `hudButton`. Le script n'a rien à faire de plus.
+
+En pause (`setTimeScale(0)`), le `dt` des scripts vaut 0 mais `update` est toujours appelé : les menus et les actions de jeu continuent de fonctionner.
+
+## Son
+
+Les sons se jouent depuis Lua avec un chemin relatif au dossier du projet, par exemple `assets/sons/saut.wav`. Le moteur lit le **WAV**, le **MP3**, le **FLAC** et l'**OGG**.
+
+```lua
+function start()
+    Engine.playMusic("assets/sons/theme.ogg", 0.6)      -- volume 0.6, fondu d'une seconde
+end
+
+function update(dt)
+    if Engine.wasActionPressed("jump") then
+        Engine.playSound("assets/sons/saut.wav", 1, 0.9 + math.random() * 0.2)   -- hauteur un peu variée
+    end
+end
+```
+
+- Un **effet** (`playSound`) est chargé en entier puis joué ; plusieurs peuvent se superposer. Pour la `hauteur`, 1 est la vitesse normale, 2 une octave au-dessus et plus rapide.
+- La **musique** (`playMusic`) est lue au fil de l'eau depuis le disque. Lancer un autre morceau fait un fondu enchaîné : l'ancien s'efface pendant que le nouveau monte.
+- Les **volumes** `master`, `music` et `effects` se multiplient : `master` agit sur tout. Ils sont remis à 1 au Stop.
+- Un fichier introuvable est signalé une seule fois dans la Console, sans arrêter le script.
+
+Le son est pour l'instant « dans la tête » : il ne dépend pas de la position des objets. Le son 3D est prévu.
 
 ## Scripting
 
@@ -460,6 +566,9 @@ end
 | `Engine.setCameraMode("third_person")` | `"editor"`, `"third_person"`, `"first_person"` ou `"top_down"` |
 | `Engine.setCameraTarget(i)` | Objet suivi par la caméra |
 | `Engine.setCameraDistance(mètres)` | Distance de la caméra à sa cible |
+| `Engine.setCameraSensitivity(souris, stick)` | Sensibilité souris en degrés par pixel et, facultatif, vitesse du stick en degrés par seconde |
+| `Engine.getCameraSensitivity()` | Rend `souris, stick` |
+| `Engine.setCameraInvertY(true)` | Inverse l'axe vertical de la souris et du stick |
 
 **Objets**
 
@@ -470,6 +579,32 @@ end
 | `Engine.exists(i)` | `false` si l'objet a été détruit ou si l'index n'existe pas |
 
 Un objet détruit garde sa place dans la liste : les index des autres objets ne changent jamais pendant le Play.
+
+**HUD** (écran virtuel 1920 × 1080, couleurs de 0 à 1, paramètres entre crochets facultatifs)
+
+| Fonction | Rôle |
+|---|---|
+| `Engine.hudText(x, y, "texte", [taille], [r, g, b, a], [alignement])` | Texte de 32 px par défaut ; alignement `"left"`, `"center"` ou `"right"` par rapport à `x` |
+| `Engine.hudRect(x, y, largeur, hauteur, [r, g, b, a], [arrondi])` | Rectangle plein, coins arrondis en option |
+| `Engine.hudImage(x, y, largeur, hauteur, "chemin", [r, g, b, a])` | Image du projet, teintée en option |
+| `Engine.hudButton(x, y, largeur, hauteur, "texte", [taille])` | Bouton ; rend `cliqué, survolé` |
+
+**Jeu**
+
+| Fonction | Rôle |
+|---|---|
+| `Engine.setTimeScale(échelle)` / `Engine.getTimeScale()` | Vitesse du temps : 1 normale, 0.5 ralenti, 0 pause ; remise à 1 au Stop |
+| `Engine.setCursorVisible(true)` | Affiche la souris (pour un menu) ou la recapture (`false`) |
+| `Engine.quit()` | Termine le jeu ; dans l'éditeur, équivaut à Stop, à la fin de l'image |
+
+**Son**
+
+| Fonction | Rôle |
+|---|---|
+| `Engine.playSound("chemin", [volume], [hauteur])` | Joue un effet ; volume et hauteur à 1 par défaut |
+| `Engine.playMusic("chemin", [volume], [fondu])` | Lance une musique en boucle, avec un fondu en secondes (1 par défaut) |
+| `Engine.stopMusic([fondu])` | Arrête la musique en fondu (1 s par défaut) |
+| `Engine.setVolume("music", 0.5)` / `Engine.getVolume("music")` | Volume `"master"`, `"music"` ou `"effects"`, de 0 à 1 |
 
 Les scripts sont rechargés à chaque **Play** : il suffit de faire Stop puis Play pour tester une modification. Les erreurs s'affichent dans la Console de script ; un script en erreur est désactivé jusqu'au prochain Play.
 
@@ -485,7 +620,7 @@ Le format est volontairement simple — une ligne `texte_anglais=traduction`, `#
 CDGameEngine/
 ├── engine/
 │   ├── include/
-│   ├── src/          # core, physics, renderer, scene, script, ui
+│   ├── src/          # audio, core, physics, renderer, scene, script, ui
 │   └── third_party/  # ImGui, ImGuizmo, ImGuiFileDialog, stb_image
 ├── game/             # exécutable
 ├── shaders/          # sources GLSL + .spv générés
@@ -498,14 +633,13 @@ CDGameEngine/
 
 ## Feuille de route
 
-1. **HUD et menus** : textes, barres de vie, écran titre et pause
-2. **Sons** : effets et musique, déclenchés depuis Lua
-3. **Niveaux et sauvegarde** : changer de scène en jeu, enregistrer la partie
-4. **Export du jeu** : un exécutable autonome, sans l'éditeur
-5. **Prefabs liés** : instances mises à jour avec leur prefab, prefabs avec enfants
-6. **Navigateur d'assets** : dossiers, groupes et onglets par type
-7. **Lumières** ponctuelles et projecteurs, **végétation** au pinceau, **effets** et particules
-8. **Cinématiques**, puis une **fenêtre de démarrage** dédiée et, à plus long terme, les jeux 2D
+1. **Son 3D** : des sons placés dans la scène, plus ou moins forts selon la distance
+2. **Niveaux et sauvegarde** : changer de scène en jeu, enregistrer la partie
+3. **Export du jeu** : un exécutable autonome, sans l'éditeur, avec les versions **Windows** et **macOS**
+4. **Prefabs liés** : instances mises à jour avec leur prefab, prefabs avec enfants
+5. **Navigateur d'assets** : dossiers, groupes et onglets par type
+6. **Lumières** ponctuelles et projecteurs, **végétation** et **peinture de texture** au pinceau sur le terrain, **effets** et particules
+7. **Cinématiques**, puis une **fenêtre de démarrage** dédiée et, à plus long terme, les jeux 2D
 
 Physique, plus tard : zones de déclenchement et événements de collision dans Lua, formes issues du mesh, matériaux physiques (rebond, friction), physique des objets enfants. Aussi : le déplacement issu de l'animation (root motion), les cascaded shadow maps pour les grands terrains, et une barre de chargement pour les gros projets.
 
@@ -516,7 +650,7 @@ Le code du moteur est distribué sous **Mozilla Public License 2.0** (voir `LICE
 ## Notes
 
 - `build/`, `build-release/`, `build-clang/`, les `.spv`, `logs/`, `imgui.ini` et `preferences.txt` sont régénérables ou personnels : ils ne sont pas versionnés (voir `.gitignore`).
-- GLFW, GLM et Jolt Physics étant récupérés par CMake, une connexion Internet est nécessaire à la première configuration.
+- GLFW, GLM, Jolt Physics et miniaudio étant récupérés par CMake, une connexion Internet est nécessaire à la première configuration.
 - Les assets fournis avec un moteur doivent être librement redistribuables. Le contenu créé par Epic (mannequin d'Unreal, MetaHumans, Megascans) est licencié pour un usage avec Unreal Engine uniquement et n'a donc pas sa place ici.
 - Le personnage de test provient de Mixamo et appartient à Adobe. Il sert uniquement à tester les fonctionnalités et doit être remplacé avant toute distribution.
 
