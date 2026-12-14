@@ -67,7 +67,7 @@ namespace {
 }
 
 void Terrain::generateNoise(const NoiseParams& p) {
-    float scale = (p.scale > MIN_NOISE_SCALE); 
+    float scale = std::max(p.scale, MIN_NOISE_SCALE); 
 
     // Limite les octaves à ce que la grille peut représenter (Nyquist) :
     // on n'ajoute pas de détail plus fin que ~2 cellules -> pas d'aliasing,
@@ -347,7 +347,7 @@ float Terrain::heightAtWorld(float wx, float wy) const {
 namespace {
     // Pas minimum (unités monde). Le pas normal est la taille d'une case de la grille,
     // mais jamais plus petit : sinon un terrain très fin coûterais trop de pas.
-    constexpr float RAY_MIN_STEPS = 0.25f;
+    constexpr float RAY_MIN_STEP = 0.25f;
     // nombre max de pas : avec le pas minimum, le rayon porte au moins 1000 unités.
     constexpr int RAY_MAX_STEPS = 4000;
     // Dichotomie : chaque itération coupe l'intervale en deux.
@@ -362,7 +362,7 @@ bool Terrain::raycast(const glm::vec3& ro, const glm::vec3& rd, glm::vec3& outHi
     };
 
     float cell = std::min(sizeX / (resX - 1), sizeY / (resY - 1));
-    float dt = std::max(cell, RAY_MIN_STEPS);
+    float dt = std::max(cell, RAY_MIN_STEP);
 
     float t = 0.0f;
     float prevDiff = ro.z - heightAtWorld(ro.x, ro.y);

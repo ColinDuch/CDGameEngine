@@ -432,8 +432,8 @@ int ScriptEngine::api_raycast(lua_State* L) {
                             static_cast<float>(luaL_checknumber(L, 3)));
     const glm::vec3 dir(static_cast<float>(luaL_checknumber(L, 4)), static_cast<float>(luaL_checknumber(L, 5)),
                         static_cast<float>(luaL_checknumber(L, 6)));
-    constexpr double DEFAULT_RAY_DIATNCE = 100.0f;      // portée si le script ne la donne pas (mètres)
-    const float maxDistance = static_cast<float>(luaL_optnumber(L, 7, DEFAULT_RAY_DIATNCE));
+    constexpr double DEFAULT_RAY_DISTANCE = 100.0;      // portée si le script ne la donne pas (mètres)
+    const float maxDistance = static_cast<float>(luaL_optnumber(L, 7, DEFAULT_RAY_DISTANCE));
     const PhysicsWorld::RayHit hit =self->physics ? self->physics->raycast(origin, dir, maxDistance)
                                 : PhysicsWorld::RayHit{};
 

@@ -993,6 +993,7 @@ void Application::addPhysicsBody(const SceneObject& o) {
 }
 
 void Application::startPlay() {
+    settingsOpen = false;   // le bouton Play reste accessible depuis la page Paramètres
     // Instantané de l'état d'édition, pour pouvoir tout restaurer au Stop.
     playObjectCount = sceneObjects.size();  // ce qui sera créé pendant le Play viendra après 
     playNextObjectId = nextObjectId;

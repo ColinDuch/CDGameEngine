@@ -73,7 +73,6 @@ void Application::drawMenuBar() {
                 ImGui::MenuItem(Lang::tr("Controls"), nullptr, &showInputPanel);
                 ImGui::MenuItem(Lang::tr("Game controls"), nullptr, &showGameInputPanel);
                 ImGui::MenuItem(Lang::tr("Prefabs"), nullptr, &showPrefabsPanel);
-                ImGui::MenuItem(Lang::tr("Settings"), nullptr, &showSettingsPanel);
                 ImGui::MenuItem(Lang::tr("State machine"), nullptr, &showStateMachinePanel);
                 ImGui::EndMenu();
             }
@@ -115,6 +114,9 @@ void Application::drawMenuBar() {
 
             ImGui::EndMenu();
         }
+
+        // Paramètres : une page plein écran. Pas en Play : elle masquerait le jeu.
+        if (ImGui::MenuItem(Lang::tr("Settings"), nullptr, settingsOpen, !isPlaying)) settingsOpen = !settingsOpen;
 
         ImGui::EndMainMenuBar();
     }
@@ -317,11 +319,71 @@ void Application::drawHierarchyPanel() {
     ImGui::End();
 }
 
-void Application::drawSettingsPanel() {
-    if (!showSettingsPanel) return;
+// Page Paramètres : recouvre toute la zone sous la barre de menus.
+// Rubriques à gauche, contenu de la rubrique choisie à droite.
+void Application::drawSettingsPage() {
+    constexpr float SIDEBAR_WIDTH = 200.0f;     // largeur de la liste des rubriques (pixels)
 
-    ImGui::Begin(trWin("Settings", "settings").c_str(), &showSettingsPanel, panelFlags);
+    // Échap ferme la page, sauf pendant la capture d'une touche (Échap l'annule)
+    // (ni quand une liste déroulante ou une popup est ouverte : Échap la ferme, elle)
+    if (ImGui::IsKeyPressed(ImGuiKey_Escape, false) && !capturingKey()
+        && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId)) {
+        settingsOpen = false;
+        return;
+    }
+    // la page a besoin de la souris : pas de caméra libre (Tab) tant qu'elle est ouverte
+    if (window->isCursorLocked()) window->setCursorLocked(false);
 
+    const ImGuiViewport* vp = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(vp->WorkPos);
+    ImGui::SetNextWindowSize(vp->WorkSize);
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove
+                                 | ImGuiWindowFlags_NoDocking   | ImGuiWindowFlags_NoSavedSettings;
+    ImGui::Begin("###settingspage", nullptr, flags);
+
+    // en-tête : le titre à gauche, Fermer collé à droite
+    ImGui::TextUnformatted(Lang::tr("Settings"));
+    const char* closeLabel = Lang::tr("Close (Esc)");
+    const float closeWidth = ImGui::CalcTextSize(closeLabel).x + ImGui::GetStyle().FramePadding.x * 2.0f;
+    ImGui::SameLine(ImGui::GetContentRegionMax().x - closeWidth);
+    if (ImGui::Button(closeLabel)) settingsOpen = false;
+    ImGui::Separator();
+
+    // colonne de gauche : les rubriques, dans l'ordre de l'enum
+    static const char* const names[] = { "General", "Navigation", "Graphics", "Editing", "Appearance" };
+    static_assert(std::size(names) == static_cast<size_t>(SettingsCategory::Count),
+                  "chaque rubrique de SettingsCategory doit avoir un nom");
+    ImGui::BeginChild("##categories", ImVec2(SIDEBAR_WIDTH, 0.0f), ImGuiChildFlags_Borders);
+    for (int i = 0; i < static_cast<int>(SettingsCategory::Count); ++i) {
+        const bool selected = static_cast<int>(settingsCategory) == i;
+        if (ImGui::Selectable(Lang::tr(names[i]), selected)) settingsCategory = static_cast<SettingsCategory>(i);
+    }
+    ImGui::EndChild();
+    ImGui::SameLine();
+
+    // colonne de droite : le contenu, qui défile s'il est trop long
+    ImGui::BeginChild("##content", ImVec2(0.0f, 0.0f));
+    switch (settingsCategory) {
+        case SettingsCategory::General:    drawSettingsGeneral();    break;
+        case SettingsCategory::Navigation: drawSettingsNavigation(); break;
+        case SettingsCategory::Graphics:   drawSettingsGraphics();   break;
+        case SettingsCategory::Editing:    drawSettingsEditing();    break;
+        case SettingsCategory::Appearance: drawSettingsAppearance(); break;
+        case SettingsCategory::Count:      break;
+    }
+    ImGui::EndChild();
+
+    ImGui::End();
+}
+
+void Application::drawSettingsGeneral() {
+    if (ImGui::Checkbox(Lang::tr("Maximize on Play"), &maximizeOnPlay)) savePrefs();
+    if (ImGui::IsItemHovered()) {
+        ImGui::SetTooltip("%s", Lang::tr("In Play, hides the editor panels, the grid and the collisions: only the game and its HUD remain."));
+    }
+}
+
+void Application::drawSettingsNavigation() {
     ImGui::Checkbox(Lang::tr("Orbit around selection"), &orbitAroundSelection);
 
     if (ImGui::Checkbox(Lang::tr("Trackpad mode"), &trackpadMode)) savePrefs();
@@ -329,78 +391,74 @@ void Application::drawSettingsPanel() {
         ImGui::SetTooltip("%s", Lang::tr("Two fingers: orbit. Shift + two fingers: pan. Ctrl + two fingers: zoom. Alt + click and drag works too, with or without this mode."));
     }
 
-    if (ImGui::Checkbox(Lang::tr("Maximize on Play"), &maximizeOnPlay)) savePrefs();
-    if (ImGui::IsItemHovered()) {
-        ImGui::SetTooltip("%s", Lang::tr("In Play, hides the editor panels, the grid and the collisions: only the game and its HUD remain."));
+    // vitesses de la caméra de l'éditeur : enregistrées à la fin du geste, pas à chaque image du glisser
+    ImGui::SeparatorText(Lang::tr("Speeds"));
+    bool save = false;
+    auto slider = [&](const char* label, float* v, float lo, float hi, const char* format) {
+        ImGui::SliderFloat(label, v, lo, hi, format);
+        if (ImGui::IsItemDeactivatedAfterEdit()) save = true;
+    };
+    slider(Lang::tr("Orbit speed"), &editorNav.orbitDegPerPixel, 0.05f, 1.5f, "%.2f deg/px");
+    // le déplacement s'affiche en millimètres : 0.0015 m = 1.5 mm, plus lisible
+    float panMm = editorNav.panPerPixel * 1000.0f;
+    slider(Lang::tr("Pan speed"), &panMm, 0.3f, 6.0f, "%.1f mm/px");
+    editorNav.panPerPixel = panMm / 1000.0f;
+    slider(Lang::tr("Zoom per notch"), &editorNav.zoomPercent, 2.0f, 40.0f, "%.0f %%");
+    slider(Lang::tr("Drag zoom (Alt + Ctrl)"), &editorNav.dragZoomPerPixel, 0.01f, 0.2f, "%.2f");
+    slider(Lang::tr("Trackpad orbit"), &editorNav.trackpadOrbitDeg, 1.0f, 20.0f, "%.1f deg");
+    slider(Lang::tr("Trackpad pan"), &editorNav.trackpadPanPixels, 5.0f, 60.0f, "%.0f px");
+    if (ImGui::Button(Lang::tr("Reset navigation"))) {
+        editorNav = EditorNavigation{};     // une structure neuve : les valeurs par défaut
+        save = true;
     }
+    if (save) savePrefs();
+}
 
+void Application::drawSettingsGraphics() {
     // GPU : une liste des GPU utilisables, "Automatique" en premier
-    if (ImGui::CollapsingHeader(Lang::tr("Graphics card"), ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::TextDisabled(Lang::tr("In use: %s"), vulkanDevice->getGpuName().c_str());
-        const char* shown = gpuPreference.empty() ? Lang::tr("Automatic") : gpuPreference.c_str();
-        if (ImGui::BeginCombo(Lang::tr("GPU"), shown)) {
-            if (ImGui::Selectable(Lang::tr("Automatic"), gpuPreference.empty())) {
-                gpuPreference.clear();
+    ImGui::SeparatorText(Lang::tr("Graphics card"));
+    ImGui::TextDisabled(Lang::tr("In use: %s"), vulkanDevice->getGpuName().c_str());
+    const char* shown = gpuPreference.empty() ? Lang::tr("Automatic") : gpuPreference.c_str();
+    if (ImGui::BeginCombo(Lang::tr("GPU"), shown)) {
+        if (ImGui::Selectable(Lang::tr("Automatic"), gpuPreference.empty())) {
+            gpuPreference.clear();
+            savePrefs();
+        }
+        for (const auto& name : vulkanDevice->getUsableGpuNames()) {
+            if (ImGui::Selectable(name.c_str(), name == gpuPreference)) {
+                gpuPreference = name;
                 savePrefs();
             }
-            for (const auto& name : vulkanDevice->getUsableGpuNames()) {
-                if (ImGui::Selectable(name.c_str(), name == gpuPreference)) {
-                    gpuPreference = name;
-                    savePrefs();
-                }
-            }
-            ImGui::EndCombo();
         }
-        // il faut redémarrer si le choix ne correspond pas au GPU qui tourne
-        const bool needRestart = gpuPreference.empty() ? !gpuAtStartup.empty()
-                                                       : gpuPreference != vulkanDevice->getGpuName();
-        if (needRestart) {
-            ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.2f, 1.0f), "%s", Lang::tr("Takes effect after a restart."));
-            if (!isPlaying && ImGui::Button(Lang::tr("Restart now"))) askRestart = true;
-        }
+        ImGui::EndCombo();
     }
-
-    // vitesse de la caméra de l'éditeur : enregistrées à la fin du geste, pas à chaque image du glisser
-    if (ImGui::CollapsingHeader(Lang::tr("Navigation"), ImGuiTreeNodeFlags_DefaultOpen)) {
-        bool save = false;
-        auto slider = [&](const char* label, float* v, float lo, float hi, const char* format) {
-            ImGui::SliderFloat(label, v, lo, hi, format);
-            if (ImGui::IsItemDeactivatedAfterEdit()) save = true;
-        };
-        slider(Lang::tr("Orbit speed"), &editorNav.orbitDegPerPixel, 0.05f, 1.5f, "%.2f deg/px");
-        // le déplacement s'affiche en millimètres : 0.0015 m = 1.5 mm, plus lisible
-        float panMm = editorNav.panPerPixel * 1000.0f;
-        slider(Lang::tr("Pan speed"), &panMm, 0.3f, 6.0f, "%.1f mm/px");
-        editorNav.panPerPixel = panMm / 1000.0f;
-        slider(Lang::tr("Zoom per notch"), &editorNav.zoomPercent, 2.0f, 40.0f, "%.0f %%");
-        slider(Lang::tr("Drag zoom (Alt + Ctrl)"), &editorNav.dragZoomPerPixel, 0.01f, 0.2f, "%.2f");
-        slider(Lang::tr("Trackpad orbit"), &editorNav.trackpadOrbitDeg, 1.0f, 20.0f, "%.1f deg");
-        slider(Lang::tr("Trackpad pan"), &editorNav.trackpadPanPixels, 5.0f, 60.0f, "%.0f px");
-        if (ImGui::Button(Lang::tr("Reset navigation"))) {
-            editorNav = EditorNavigation{};     // une structure neuve : les valeurs par défaut
-            save = true;
-        }
-        if (save) savePrefs();
+    // il faut redémarrer si le choix ne correspond pas au GPU qui tourne
+    const bool needRestart = gpuPreference.empty() ? !gpuAtStartup.empty()
+                                                   : gpuPreference != vulkanDevice->getGpuName();
+    if (needRestart) {
+        ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.2f, 1.0f), "%s", Lang::tr("Takes effect after a restart."));
+        if (!isPlaying && ImGui::Button(Lang::tr("Restart now"))) askRestart = true;
     }
+}
 
-    ImGui::Checkbox(Lang::tr("Frustum culling"), &frustumCullingEnabled);
-    ImGui::TextDisabled(Lang::tr("Culled: %d / %d"), culledCount, static_cast<int>(sceneObjects.size()));
+void Application::drawSettingsEditing() {
+    ImGui::SeparatorText(Lang::tr("Snap / Alignment (Shift)"));
+    ImGui::TextDisabled("%s", Lang::tr("Hold Shift while manipulating."));
+    ImGui::TextDisabled("%s", Lang::tr("Ctrl+click a slider to type a value."));
+    ImGui::SliderFloat(Lang::tr("Translation (tiles)"), &snapTranslate, 0.1f, 20.0f, "%.2f");
+    ImGui::SliderFloat(Lang::tr("Rotation (degrees)"), &snapRotate, 1.0f, 180.0f, "%.0f");
+    ImGui::SliderFloat(Lang::tr("Scale (step)"), &snapScale, 0.05f, 5.0f, "%.2f");
+
+    ImGui::SeparatorText(Lang::tr("Display"));
     ImGui::Checkbox(Lang::tr("Show collisions"), &showColliders);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("Wireframe of the physics shapes: green for dynamic, blue for static"));
+}
 
-    if (ImGui::CollapsingHeader(Lang::tr("Advanced colors"), ImGuiTreeNodeFlags_DefaultOpen)) {
+void Application::drawSettingsAppearance() {
+    // l'éditeur de style d'ImGui : un outil de développeur, replié par défaut
+    if (ImGui::CollapsingHeader(Lang::tr("Advanced colors"))) {
         ImGui::ShowStyleEditor();
     }
-
-    if (ImGui::CollapsingHeader(Lang::tr("Snap / Alignment (Shift)"), ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::TextDisabled("%s", Lang::tr("Hold Shift while manipulating."));
-        ImGui::TextDisabled("%s", Lang::tr("Ctrl+click a slider to type a value."));
-        ImGui::SliderFloat(Lang::tr("Translation (tiles)"), &snapTranslate, 0.1f, 20.0f, "%.2f");
-        ImGui::SliderFloat(Lang::tr("Rotation (degrees)"), &snapRotate, 1.0f, 180.0f, "%.0f");
-        ImGui::SliderFloat(Lang::tr("Scale (step)"), &snapScale, 0.05f, 5.0f, "%.2f");
-    }
-
-    ImGui::End();
 }
 
 void Application::drawInspectorPanel() {
@@ -745,13 +803,13 @@ void Application::buildUI() {
     ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), dockFlags);
 
     ImGuiIO& undoIo = ImGui::GetIO();
-    if (undoIo.KeyCtrl && !undoIo.WantTextInput && !isPlaying && !capturingKey()) {
+    if (undoIo.KeyCtrl && !undoIo.WantTextInput && !isPlaying && !capturingKey() && !settingsOpen) {
         if (ImGui::IsKeyPressed(ImGuiKey_Z, false)) { undoIo.KeyShift ? redo() : undo(); }
         if (ImGui::IsKeyPressed(ImGuiKey_Y, false)) redo();
         if (ImGui::IsKeyPressed(ImGuiKey_D, false)) duplicateSelection();
     }
 
-    if (!undoIo.WantTextInput && !isPlaying && !capturingKey() && ImGui::IsKeyPressed(ImGuiKey_Delete, false)) {
+    if (!undoIo.WantTextInput && !isPlaying && !capturingKey() && !settingsOpen && ImGui::IsKeyPressed(ImGuiKey_Delete, false)) {
         deleteSelection();
     }
 
@@ -761,7 +819,9 @@ void Application::buildUI() {
     const bool gameView = isPlaying && maximizeOnPlay && !showEditorInPlay;
     commandBuffer->setGridVisible(gridVisible && !gameView);
 
-    if (gameView) {
+    if (settingsOpen) {
+        drawSettingsPage();    // la page recouvre tout pas de panneaux derrière
+    } else if (gameView) {
         // rien : pas de panneaux, pas de fil de fer
     } else if (editorMode == EditorMode::Scene) {
         drawAssetsPanel();
@@ -779,7 +839,6 @@ void Application::buildUI() {
         drawGameInputPanel();
         drawPrefabsPanel();
         drawInputPanel();
-        drawSettingsPanel();
     } else if (editorMode == EditorMode::Animation) {
         drawHierarchyPanel();
         drawAnimationPanel();
@@ -907,7 +966,7 @@ void Application::buildUI() {
 
     drawStartupPanel();
     drawFileDialogs();
-    drawFpsCounter();
+    if (!settingsOpen) drawFpsCounter();     // il recouvrirait le bouton fermer
     drawQuitPopup();
     drawRestartPopup();
     drawHud();
@@ -980,6 +1039,7 @@ void Application::drawFpsCounter() {
             ImGui::Separator();
             ImGui::Text(Lang::tr("Objects: %d   drawn: %d   culled: %d"),
                         static_cast<int>(sceneObjects.size()), drawnCount, culledCount);
+            ImGui::Checkbox(Lang::tr("Frustum culling"), &frustumCullingEnabled);
         }
     }
     ImGui::End();

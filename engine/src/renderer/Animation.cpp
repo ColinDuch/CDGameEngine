@@ -78,7 +78,7 @@ namespace {
             const AnimChannel& ch = channels[c];
             if (ch.bone < 0 || ch.bone >= static_cast<int>(sk.bones.size()) || ch.positions.size() < 2) continue;
             const glm::vec3 travel = ch.positions.back().value - ch.positions.front().value;
-            if (glm::dot(travel, travel) < MIN_TRAVEL + MIN_TRAVEL) continue;          // ne va nulle part
+            if (glm::dot(travel, travel) < MIN_TRAVEL * MIN_TRAVEL) continue;          // ne va nulle part
             int depth = 0;
             for (int b = sk.bones[ch.bone].parent; b >= 0; b = sk.bones[b].parent) ++depth;
             if (depth < bestDepth) {

@@ -92,7 +92,19 @@ private:
     void drawAssetsPanel();
     void drawHierarchyPanel();
     void drawInspectorPanel();
-    void drawSettingsPanel();
+
+    // ---- Page Paramètres (plein écran, sous la barre des menus) ----
+    // Une rubrique = une fonction de dessin. Count doit rester en dernier : c'est le nombr de rubriques.
+    enum class SettingsCategory : int { General, Navigation, Graphics, Editing, Appearance, Count };
+    bool settingsOpen = false;   // la page recouvre l'éditeur
+    SettingsCategory settingsCategory = SettingsCategory::General;
+    void drawSettingsPage();
+    void drawSettingsGeneral();
+    void drawSettingsNavigation();
+    void drawSettingsGraphics();
+    void drawSettingsEditing();
+    void drawSettingsAppearance();
+
     void drawFileMenu();
     void drawGizmo();
     void saveScene();
@@ -253,7 +265,6 @@ private:
     bool showHierarchyPanel = true;
     bool showInspectorPanel = true;
     bool showLightPanel = false;
-    bool showSettingsPanel = false;
     int currentTheme = 2;
     std::string sceneFilePath = "scene.json";
     std::string sceneMessage;

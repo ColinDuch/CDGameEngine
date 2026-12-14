@@ -28,7 +28,7 @@ void Application::updateCamera(float deltaTime) {
     // Échap : tout désélectionner. Placé ICI et pas dans updateEditorCamera,
     // sinon les gardes (souris sur un panneau, mode jeu, caméra libre) le bloqueraient.
     bool escNow = input.isDown(ACTION_DESELECT);
-    if (escNow && !deselectKeyWas && !ImGui::GetIO().WantTextInput) {
+    if (escNow && !deselectKeyWas && !ImGui::GetIO().WantTextInput && !settingsOpen) {
         selectedObjectIndex = -1;
         terrainSelected = false;
         sunSelected = false;
@@ -40,6 +40,8 @@ void Application::updateCamera(float deltaTime) {
     float dy     = static_cast<float>(window->getMouseDeltaY());
     float wheel  = static_cast<float>(window->getScrollDelta());
     float wheelX = static_cast<float>(window->getScrollDeltaX());
+    // page Paramètres ouverte : on a vidé les deltas (sinon la caméra sauterait à la fermeture), rien ne bouge
+    if (settingsOpen) return;
     // en Play avec une caméra de jeu : ni orbite ni vol libre, la caméra suit sa cible
     if (gameCameraActive()) {
         // la souris ne sert à regarder que si elle est capturée (Tab la libère pour l'interface)

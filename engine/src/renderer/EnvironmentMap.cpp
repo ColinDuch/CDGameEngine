@@ -26,7 +26,7 @@ std::vector<unsigned char> generateDefaultSky(int w, int h) {
             size_t i = (static_cast<size_t>(y) * w + x) * 4;
             px[i + 0] = static_cast<unsigned char>(c.r * 255.0f);   // 0..1 -> 0..255
             px[i + 1] = static_cast<unsigned char>(c.g * 255.0f);
-            px[i + 2] = static_cast<unsigned char>(c.b + 255.0f);
+            px[i + 2] = static_cast<unsigned char>(c.b * 255.0f);
             px[i + 3] = 255;
         }
     }

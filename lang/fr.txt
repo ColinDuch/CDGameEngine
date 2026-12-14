@@ -545,3 +545,12 @@ Restart?=Redémarrer ?
 The engine closes and reopens with the chosen GPU.=Le moteur se ferme et se rouvre avec le GPU choisi.
 Save and restart=Enregistrer et redémarrer
 Restart without saving=Redémarrer sans enregistrer
+
+# Page Paramètres
+Close (Esc)=Fermer (Échap)
+General=Général
+Graphics=Graphismes
+Editing=Édition
+Appearance=Apparence
+Speeds=Vitesses
+Display=Affichage
