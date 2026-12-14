@@ -1346,12 +1346,16 @@ void Application::drawTimelinePanel() {
     dl->AddRectFilled(p0, p1, IM_COL32(28, 28, 32, 255), 3.0f);
     dl->AddRect(p0, p1, IM_COL32(70, 70, 80, 255), 3.0f);
 
-    // graduations : une par seconde, plus fines toutes les 0.1 s si la place le permet
+    // Graduations : une par seconde, plus fines toutes les 0.1 s si la place le permet.
+    // On compte en entiers (i) au lieu d'additionner des 0.1 : une somme de flottants
+    // dérive (0.1 + 0.1 + ... donne 0.99999 et pas 1) et rattait des graduations.
     float pxPerSec = width / dur;
-    float step = (pxPerSec > 300.0f) ? 0.1f : 1.0f;
-    for (float t = 0.0f; t <= dur + 1e-4f; t += step) {
+    const int ticksPerSecond = (pxPerSec > 300.0f) ? 10 : 1;
+    const int tickCount = static_cast<int>(dur * ticksPerSecond + ANIM_TIME_EPSILON);
+    for (int i = 0; i <= tickCount; ++i) {
+        float t = static_cast<float>(i) / ticksPerSecond;
         float x = p0.x + (t / dur) * width;
-        bool major = (std::fmod(t, 1.0f) < 1e-4f);
+        bool major = (i % ticksPerSecond == 0);     // pile sur uen seconde entière
         dl->AddLine(ImVec2(x, p1.y - (major ? 14.0f : 7.0f)), ImVec2(x, p1.y), IM_COL32(110, 110, 120, 255));
         if (major && pxPerSec > 40.0f) {
             char buf[16];

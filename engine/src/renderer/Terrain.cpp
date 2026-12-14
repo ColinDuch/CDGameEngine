@@ -60,8 +60,14 @@ float fbm(float x, float y, const NoiseParams& p) {
 
 } // namespace
 
+// Valeurs minimales : on divise par elles; elles ne doivent jamais valoir 0.
+namespace {
+    constexpr float MIN_NOISE_SCALE = 0.001f;   // taille mini des modifs du bruit (unités monde)
+    constexpr float MIN_UV_TILING   = 0.001f;   // taille mini d'un carreau de texture (unités monde)
+}
+
 void Terrain::generateNoise(const NoiseParams& p) {
-    float scale = (p.scale > 0.001f) ? p.scale : 0.001f;
+    float scale = (p.scale > MIN_NOISE_SCALE); 
 
     // Limite les octaves à ce que la grille peut représenter (Nyquist) :
     // on n'ajoute pas de détail plus fin que ~2 cellules -> pas d'aliasing,
@@ -138,8 +144,8 @@ void Terrain::generateGeometry() {
             v.normal   = glm::vec3(0.0f, 0.0f, 1.0f);
             v.tangent  = glm::vec3(1.0f, 0.0f, 0.0f);
             // UV en unités monde -> carreaux de taille fixe, alignés sur l'origine.
-            float tile = (uvTiling > 0.001f) ? uvTiling : 0.001f;
-            v.texCoord = glm::vec2(v.position.x / tile, v.position.y / tile);
+            // uvTiling est toujours >= MIN_UV_TILING : setUvTiling est la seule porte d'entrée.
+            v.texCoord = glm::vec2(v.position.x / uvTiling, v.position.y / uvTiling);
             vertices[i] = v;
         }
     }
@@ -303,7 +309,7 @@ void Terrain::destroyGpuBuffers() {
 }
 
 void Terrain::setUvTiling(float worldUnitsPerTile) {
-    uvTiling = std::max(0.001f, worldUnitsPerTile);
+    uvTiling = std::max(worldUnitsPerTile, MIN_UV_TILING);
     for (auto& v : vertices) {
         v.texCoord = glm::vec2(v.position.x / uvTiling, v.position.y / uvTiling);
     }

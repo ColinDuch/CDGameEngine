@@ -29,6 +29,8 @@ struct AudioSystem::Impl {
 };
 
 namespace {
+    // Vitesse de lecture minimale (1 = normale). 0 figerait le son, négatif n'a pas de sens
+    constexpr float MIN_PITCH = 0.01f;      // 1 % de la vitesse normale
     ma_uint64 toMs(float seconds) { return static_cast<ma_uint64>(std::max(0.0f, seconds) * 1000.0f); }
 }
 
@@ -65,7 +67,7 @@ bool AudioSystem::playSound(const std::string& path, float volume, float pitch) 
         return false;
     }
     ma_sound_set_volume(&s, std::max(0.0f, volume));
-    ma_sound_set_pitch(&s, std::max(0.01f, pitch));
+    ma_sound_set_pitch(&s, std::max(pitch, MIN_PITCH));
     ma_sound_set_spatialization_enabled(&s, MA_FALSE);      // son "dans la tête" : pas de position 3D
     ma_sound_start(&s);
     return true;

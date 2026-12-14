@@ -336,7 +336,8 @@ void Model::loadModel(const std::string& filepath, bool yUpToZUp) {
         skins.resize(vertices.size());
         for (auto& s : skins) {
             float sum = s.weights.x + s.weights.y + s.weights.z + s.weights.w;
-            if (sum > 1e-6f) s.weights /= sum;
+            constexpr float MIN_WEIGHT_SUM = 1e-6f; // en dessous : sommet lié à aucun os
+            if (sum > MIN_WEIGHT_SUM) s.weights /= sum;
         }
         std::cout << "[Model] squelette : " << skeleton.bones.size() << " noeuds, "
                   << skeleton.skinnedCount() << " os lies aux sommets" << std::endl;

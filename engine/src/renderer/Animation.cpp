@@ -1,8 +1,14 @@
 #include <engine/renderer/Animation.hpp>
 
 #include <algorithm>
+#include <limits>
 
 namespace {
+
+    // Deux clés à moins d'une microseconde d'écrat : même instant, pas de mélange.
+    constexpr float MIN_KEY_SPAN = 1e-6f;
+    // Déplacement de la racine en dessous duquel elle "ne va nulle part" : 0.1 mm.
+    constexpr float MIN_TRAVEL = 1e-4f;
 
     // trouve l'intervalle entre les clés d'animation et leur facteur de mélange 
 
@@ -13,7 +19,7 @@ namespace {
         for (size_t k = 0; k + 1 < keys.size(); ++k) {
             if (t < keys[k + 1].time) {
                 float span = keys[k + 1].time - keys[k].time;
-                alpha = (span >1e-6f) ? (t - keys[k].time) / span : 0.0f;
+                alpha = (span > MIN_KEY_SPAN) ? (t - keys[k].time) / span : 0.0f;
                 alpha = std::clamp(alpha, 0.0f, 1.0f);
                 return k;
             }
@@ -67,12 +73,12 @@ namespace {
     // la racine du déplacement : l'os animé le plus haut dans la hiérarchie qui se déplace vraiment
     // (chez Mixamo, les hanches). Les os au-dessus ont parfois des clés, mais immobiles.
     int travelChannel(const std::vector<AnimChannel>& channels, const Skeleton& sk) {
-        int best = -1, bestDepth = 1 << 30;
+        int best = -1, bestDepth = std::numeric_limits<int>::max();
         for (size_t c = 0; c < channels.size(); ++c) {
             const AnimChannel& ch = channels[c];
             if (ch.bone < 0 || ch.bone >= static_cast<int>(sk.bones.size()) || ch.positions.size() < 2) continue;
             const glm::vec3 travel = ch.positions.back().value - ch.positions.front().value;
-            if (glm::dot(travel, travel) < 1e-8f) continue;          // ne va nulle part
+            if (glm::dot(travel, travel) < MIN_TRAVEL + MIN_TRAVEL) continue;          // ne va nulle part
             int depth = 0;
             for (int b = sk.bones[ch.bone].parent; b >= 0; b = sk.bones[b].parent) ++depth;
             if (depth < bestDepth) {

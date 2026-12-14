@@ -134,7 +134,7 @@ void Application::updateAnimations(float dt) {
                     obj->animTime = std::clamp(obj->animTime, 0.0f, c.duration);
                 }
             }
-            obj->animJustEnded = obj->animLoop ? (obj->animTime < obj->animLastTime) : (c.duration > 0.0f && obj->animTime >= c.duration - 1e-4f);
+            obj->animJustEnded = obj->animLoop ? (obj->animTime < obj->animLastTime) : (c.duration > 0.0f && obj->animTime >= c.duration - ANIM_TIME_EPSILON);
 
             // --- notifications : on déclenche celles franchies depuis l'image précédente 
             if (isPlaying && obj->animPlaying && !c.notifies.empty()) {

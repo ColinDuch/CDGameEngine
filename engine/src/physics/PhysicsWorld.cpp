@@ -1,5 +1,7 @@
 #include <engine/physics/PhysicsWorld.hpp>
 
+#include <engine/core/MathUtils.hpp>
+
 #include <Jolt/Jolt.h>
 #include <Jolt/RegisterTypes.h>
 
@@ -40,6 +42,17 @@ namespace Layers {
     constexpr JPH::ObjectLayer STATIC = 0;      // sol, murs : ne bougent jamais
     constexpr JPH::ObjectLayer MOVING = 1;      // tout ce qui bouge
     constexpr JPH::uint COUNT = 2;
+}
+
+// Taille minimales : Jolt refuse (ou rend instables) les formes et les masses nulles.
+namespace {
+    constexpr float MIN_HALF_EXTENT     = 0.01f;    // demi-épaisseur mini d'une boîte  : 1 cm
+    constexpr float MIN_MASS            = 0.001f;   // masse mini d'un corps dynamique : 1 g
+    constexpr float MIN_CAPSULE_RADIUS  = 0.05f;    // rayon mini du personnage : 5 cm
+    constexpr float MIN_HALF_CYLINDER   = 0.01f;    // demi-hauteur mini de la partie droite de la capsule : 1 cm
+    // Partie horizontale de la normale du sol (longeur au carré) en dessousde laquelle
+    // on ne peut pas en tirer une direction de pente : 0.001² = sol quasi plat
+    constexpr float MIN_SLOPE_DIR_SQ    = 1e-6f;
 }
 
 namespace {
@@ -178,7 +191,7 @@ void PhysicsWorld::addBody(uint32_t objectId, Shape shape, const glm::vec3& posi
                            const glm::vec3& center, const glm::vec3& halfExtent, bool dynamic, float mass) {
     removeBody(objectId);   // un seul corps par objet : l'ancien est remplacé
     // une boîte plate (un plan) n'a pas d'épaisseur : on lui en donne un minimum
-    const glm::vec3 half = glm::max(glm::abs(halfExtent), glm::vec3(0.01f));
+    const glm::vec3 half = glm::max(glm::abs(halfExtent), glm::vec3(MIN_HALF_EXTENT));
     const float radius = std::min(JPH::cDefaultConvexRadius, std::min(half.x, std::min(half.y, half.z)));
 
     // la boîte est centrée sur le mesh, pas forcément sur l'origine de l'objet (ex : pieds du personnage)
@@ -201,7 +214,7 @@ void PhysicsWorld::addBody(uint32_t objectId, Shape shape, const glm::vec3& posi
     // la masse choisie ; Jolt en déduit l'inertie à partir de la forme
     if (dynamic) {
         settings.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
-        settings.mMassPropertiesOverride.mMass = std::max(mass, 0.001f);
+        settings.mMassPropertiesOverride.mMass = std::max(mass, MIN_MASS);
     }
     
     JPH::BodyInterface& bodiesApi = impl->system.GetBodyInterface();
@@ -318,8 +331,8 @@ void PhysicsWorld::addCharacter(uint32_t objectId, const glm::vec3& position, co
     removeBody(objectId);
 
     // capsule = un cylindre et deux demi-sphères : sa hauteur totale vaut cylindre + 2 rayons
-    radius = std::max(radius, 0.05f);
-    const float halfCylinder = std::max(0.5f * height - radius, 0.01f);
+    radius = std::max(radius, MIN_CAPSULE_RADIUS);
+    const float halfCylinder = std::max(0.5f * height - radius, MIN_HALF_CYLINDER);
 
     // la capsule de Jolt est orientée selon Y : on la redresse selon Z,
     // et on la remonte pour que son point le plus bas touche les pieds
@@ -420,7 +433,7 @@ PhysicsWorld::RayHit PhysicsWorld::raycast(const glm::vec3& origin, const glm::v
                                            uint32_t ignoreObjectid) const {
     RayHit out;
     const float len = glm::length(direction);
-    if (len < 1e-6f || maxDistance <= 0.0f) return out;
+    if (len < Math::MIN_DIRECTION_LENGTH || maxDistance <= 0.0f) return out;
 
     // chez Jolt, la direction du rayon contient sa longueur 
     const JPH::RRayCast ray(JPH::RVec3(toJolt(origin)), toJolt(direction / len * maxDistance));
@@ -462,7 +475,7 @@ void PhysicsWorld::updateCharacters() {
         if (ground == JPH::CharacterVirtual::EGroundState::OnSteepGround) {
             JPH::Vec3 n = ch.GetGroundNormal();
             n.SetZ(0.0f);       // direction de la descente, à plat 
-            if (n.LengthSq() > 1e-6f) {
+            if (n.LengthSq() > MIN_SLOPE_DIR_SQ) {
                 n = n.Normalized();
                 const float into = move.Dot(n);     // négatif = vers le haut de la pente
                 if (into < 0.0f) move -= into * n;

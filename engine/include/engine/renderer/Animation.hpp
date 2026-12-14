@@ -8,6 +8,11 @@
 #include <string>
 #include <vector>
 
+// Marge sur les temps d'animations (secondes) : 0.1 ms.
+// Un temps calculé par additions (temps += dt) ne tombe jamais pile sur la durée :
+// sans marge , "fin de l'animation" ou "graduation 1 s" pourrait être ratées.
+inline constexpr float ANIM_TIME_EPSILON = 1e-4f;
+
 struct VecKey {float time = 0.0f; glm::vec3 value{0.0f}; };
 struct QuatKey {float time = 0.0f; glm::quat value{1.0f, 0.0f, 0.0f, 0.0f}; }; 
 
