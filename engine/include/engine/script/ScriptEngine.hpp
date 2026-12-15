@@ -58,6 +58,8 @@ public:
     void unload();
     void callNotify(int objectIndex, const std::string& notifyName, std::string& outError);
     void addObjectScript(int objectIndex, std::string& outError);   // objet apparu en jeu
+    // à chaque image en Play : les sons accrochés suivent leurs objet ; objet détruit ou son finit = on oublie
+    void updateSounds();
 
     bool hasScript() const { return !instances.empty(); }
     int  scriptCount() const { return static_cast<int>(instances.size()); }
@@ -145,6 +147,8 @@ private:
     static int api_quit(lua_State* L);
     static int api_playSound(lua_State* L);
     static int api_playSoundAt(lua_State* L);
+    static int api_playSoundOn(lua_State* L);
+    static int api_stopSound(lua_State* L);
     static int api_playMusic(lua_State* L);
     static int api_stopMusic(lua_State* L);
     static int api_setVolume(lua_State* L);
@@ -162,6 +166,9 @@ private:
     PhysicsWorld* physics = nullptr;
     AudioSystem* audio = nullptr;
     std::set<std::string> reportedSounds;   // sons introuvables déjà signalés : une ligne, pas une par image
+    // sons accrochés à un objet par playSoundOn : updateSound() les déplace vace lui
+    struct AttachedSound { int soundId; int objectIndex; };
+    std::vector<AttachedSound> attachedSounds;
     const Camera* camera = nullptr;
     GameCamera* gameCamera = nullptr;
     float* gameCamYaw = nullptr;

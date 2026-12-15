@@ -86,7 +86,29 @@ void ScriptEngine::unload() {
     }
     pending.clear();
     hudItems.clear();
-    reportedSounds.clear();
+    reportedSounds.clear();   
+    attachedSounds.clear();     // les sons eux-mêmes sont arrêtés par AudioSystem::stopAll au Stop
+}
+
+// position monde d'un objet. Sans parent, c'est sa position, à jour ; avec un parent, on prend
+// sa matrice monde, calculée à l'image précédente (un retard de quelques millisecondes, inaudible)
+static glm::vec3 worldPositionOf(const SceneObject& o) {
+    return o.parent < 0 ? o.position : glm::vec3(o.getModelMatrix()[3]);
+}
+
+void ScriptEngine::updateSounds() {
+    if (!audio) return;
+    for (auto it = attachedSounds.begin(); it != attachedSounds.end(); ) {
+        const bool objectExists = it->objectIndex >= 0 && it->objectIndex < static_cast<int>(objects.size())
+                               && objects[it->objectIndex]->active;
+        if (!objectExists || !audio->isSoundPlaying(it->soundId)) {
+            audio->stopSound(it->soundId);      // objet détruit : son coupé ; son fini : rien à faire
+            it = attachedSounds.erase(it);
+        } else {
+            audio->setSoundPosition(it->soundId, worldPositionOf(*objects[it->objectIndex]));
+            ++it;
+        }
+    }
 }
 
 /*
@@ -147,6 +169,8 @@ void ScriptEngine::registerApi(lua_State* L) {
     reg("quit",                 &ScriptEngine::api_quit);
     reg("playSound",            &ScriptEngine::api_playSound);
     reg("playSoundAt",          & ScriptEngine::api_playSoundAt);
+    reg("playSoundOn",          &ScriptEngine::api_playSoundOn);
+    reg("stopSound",            &ScriptEngine::api_stopSound);
     reg("playMusic",            &ScriptEngine::api_playMusic);
     reg("stopMusic",            &ScriptEngine::api_stopMusic);
     reg("setVolume",            &ScriptEngine::api_setVolume);
@@ -779,6 +803,41 @@ int ScriptEngine::api_playSoundAt(lua_State* L) {
     if (!self->audio->playSoundAt(path, pos, volume, pitch) && self->reportedSounds.insert(rel).second) {
         self->logText += Lang::fmt("playSoundAt: cannot read '%s'", rel.c_str()) + '\n';
     }
+    return 0;
+}
+
+
+// Engine.playSoundOn(i, "chemin", [volume], [hauteur], [boucle]) : un son qui suit l'objet i.
+// Rend un numéro pour Engine.stopSound, ou nil si le son n'a pas pu démarrer
+int ScriptEngine::api_playSoundOn(lua_State* L) {
+    ScriptEngine* self = selfFromUpvalue(L);
+    SceneObject* o = objectAt(L, 1);
+    const int index = static_cast<int>(luaL_checkinteger(L, 1));
+    const std::string rel = luaL_checkstring(L, 2);
+    const float volume = static_cast<float>(luaL_optnumber(L, 3, 1.0));
+    const float pitch  = static_cast<float>(luaL_optnumber(L, 4, 1.0));
+    const bool loop    = lua_toboolean(L, 5) != 0;     // absent = false : joué une fois
+    if (!self->audio || !self->audio->isReady() || !o->active) { lua_pushnil(L); return 1; }
+
+    const std::string path = (std::filesystem::path(self->projectRoot) / rel).string();
+    const int id = self->audio->playSoundTracked(path, worldPositionOf(*o), volume, pitch, loop);
+    if (id == 0) {
+        if (self->reportedSounds.insert(rel).second) {
+            self->logText += Lang::fmt("playSoundOn: cannot read '%s'", rel.c_str()) + "\n";
+        }
+        lua_pushnil(L);
+        return 1;
+    }
+    self->attachedSounds.push_back({ id, index });
+    lua_pushinteger(L, id);
+    return 1;
+}
+
+// Engine.stopSound(numéro) : arrête un son lancé par playSoundOn (un numéro inconnu ne fait rien)
+int ScriptEngine::api_stopSound(lua_State* L) {
+    ScriptEngine* self = selfFromUpvalue(L);
+    const int id = static_cast<int>(luaL_checkinteger(L, 1));
+    if (self->audio) self->audio->stopSound(id);
     return 0;
 }
 

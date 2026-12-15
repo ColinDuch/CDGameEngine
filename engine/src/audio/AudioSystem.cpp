@@ -26,6 +26,16 @@ namespace {
     // (2 * plus loins = 2 * moins fort) et arrête de baisser à MAX, où il ne reste quasi rien 2% environ
     constexpr float DEFAULT_MIN_DISTANCE = 1.0f;
     constexpr float DEFAULT_MAX_DISTANCE = 50.0f;
+
+    // arrêt d'un son accroché : un fondu très court plutôt qu'une coupure nette, qui ferait un "clic"
+    constexpr float STOP_FADE_MS = 30.0f;
+
+    // un son 3D : placé dans le monde, avec ses distances d'atténuation
+    void makeSpatial(ma_sound& s, const glm::vec3& position) {
+        ma_sound_set_position(&s, position.x, position.y, position.z);
+        ma_sound_set_min_distance(&s, DEFAULT_MIN_DISTANCE);
+        ma_sound_set_max_distance(&s, DEFAULT_MAX_DISTANCE);
+    }
 }
 
 struct AudioSystem::Impl {
@@ -34,17 +44,25 @@ struct AudioSystem::Impl {
     ma_sound_group effectsGroup{};
     bool ready = false;
 
+    // une voix d'effet. id : 0 pour un son libre, sinon le numéro rendu au script (son suivi)
+    struct Voice {
+        ma_sound sound{};
+        int id = 0;
+        bool stopping = false;      // arrêt demandé : libérée à la fin de son fondu
+    };
+
     // des listes : un ma_sound ne doit jamais changer d'adresse
-    std::list<ma_sound> voices;     // une liste : un ma_sound ne doit jamais changer
+    std::list<Voice> voices;
     std::list<ma_sound> musics;     // la musique courante (la dernière) et celles qui s'effacent
     ma_sound* music = nullptr;      // la musique courante, nullptr si aucune 
     std::string musicPath;
+    int nextId = 1;                 // numéro du prochain son suivi (0 voudrait dire "échec")
 
     // une nouvelle voix d'effet, réglée mais pas encore lancée. nullptr si le fichier est illisible 
-    ma_sound* newVoice(const std::string& path, float volume, float pitch) {
+    Voice* newVoice(const std::string& path, float volume, float pitch) {
         voices.emplace_back();
-        ma_sound& s = voices.back();
-        // DECODE : le ficher est décodé une fois en mémoire et partagé par tout ceux qui le jouent
+        ma_sound& s = voices.back().sound;
+        // DECODE : le fichier est décodé une fois en mémoire et partagé par tous ceux qui le jouent
         if (ma_sound_init_from_file(&engine, path.c_str(), MA_SOUND_FLAG_DECODE,
                                     &effectsGroup, nullptr, &s) != MA_SUCCESS) {
             voices.pop_back();
@@ -52,7 +70,15 @@ struct AudioSystem::Impl {
         }
         ma_sound_set_volume(&s, std::max(0.0f, volume));
         ma_sound_set_pitch(&s, std::max(pitch, MIN_PITCH));
-        return &s;
+        return &voices.back();
+    }
+
+    // le son suivi qui porte ce numéro, nullptr s'il n'existe plus ou s'il est en train de s'arrêter
+    Voice* find(int id) {
+        for (Voice& v : voices) {
+            if (v.id == id && !v.stopping) return &v;
+        }
+        return nullptr;
     }
 };
 
@@ -81,24 +107,51 @@ AudioSystem::~AudioSystem() {
 bool AudioSystem::isReady() const { return impl->ready; }
 
 bool AudioSystem::playSound(const std::string& path, float volume, float pitch) {
-    if (!impl->ready) return true;      // pas de carte son : silence, ce n'est pas une erreur du script
-    ma_sound* s = impl->newVoice(path, volume, pitch);
-    if (!s) return false;
-    ma_sound_set_spatialization_enabled(s, MA_FALSE);   // son "dans la tête" : pas de position 3D
-    ma_sound_start(s);
+    if (!impl->ready) return true;      // pas de carte son : silence, c'est voulu
+    Impl::Voice* v = impl->newVoice(path, volume, pitch);
+    if (!v) return false;
+    ma_sound_set_spatialization_enabled(&v->sound, MA_FALSE);   // son "dans la tête" : pas de position 3D
+    ma_sound_start(&v->sound);
     return true;
 }
 
 bool AudioSystem::playSoundAt(const std::string& path, const glm::vec3& position, float volume, float pitch) {
     if (!impl->ready) return true;
-    ma_sound* s = impl->newVoice(path, volume, pitch);
-    if (!s) return false;
-    // la spatialisation est activé par défaut : il suffit de placer le son et de régler ses distances
-    ma_sound_set_position(s, position.x, position.y, position.z);
-    ma_sound_set_min_distance(s, DEFAULT_MIN_DISTANCE);
-    ma_sound_set_max_distance(s, DEFAULT_MAX_DISTANCE);
-    ma_sound_start(s);
+    Impl::Voice* v = impl->newVoice(path, volume, pitch);
+    if (!v) return false;
+    makeSpatial(v->sound, position);
+    ma_sound_start(&v->sound);
     return true;
+}
+
+int AudioSystem::playSoundTracked(const std::string& path, const glm::vec3& position,
+                                  float volume, float pitch, bool loop) {
+    if (!impl->ready) return 0;
+    Impl::Voice* v = impl->newVoice(path, volume, pitch);
+    if (!v) return 0;
+    makeSpatial(v->sound, position);
+    ma_sound_set_looping(&v->sound, loop ? MA_TRUE : MA_FALSE);
+    v->id = impl->nextId++;
+    ma_sound_start(&v->sound);
+    return v->id;
+}
+
+void AudioSystem::setSoundPosition(int id, const glm::vec3& position) {
+    if (Impl::Voice* v = impl->find(id)) ma_sound_set_position(&v->sound, position.x, position.y, position.z);
+}
+
+void AudioSystem::stopSound(int id) {
+    Impl::Voice* v = impl->find(id);
+    if (!v) return;
+    ma_sound_stop_with_fade_in_milliseconds(&v->sound, static_cast<ma_uint64>(STOP_FADE_MS));
+    v->stopping = true;     // update() la libérera une fois le fondu terminé
+}
+
+bool AudioSystem::isSoundPlaying(int id) const {
+    for (const Impl::Voice& v : impl->voices) {
+        if (v.id == id && !v.stopping) return !ma_sound_at_end(&v.sound);
+    }
+    return false;
 }
 
 void AudioSystem::setListener(const glm::vec3& position, const glm::vec3& forward) {
@@ -166,7 +219,7 @@ float AudioSystem::getVolume(Group g) const {
 }
 
 void AudioSystem::stopAll() {
-    for (auto& s : impl->voices) ma_sound_uninit(&s);
+    for (auto& v : impl->voices) ma_sound_uninit(&v.sound);
     impl->voices.clear();
     for (auto& m : impl->musics) ma_sound_uninit(&m);
     impl->musics.clear();
@@ -176,11 +229,12 @@ void AudioSystem::stopAll() {
 
 void AudioSystem::update() {
     // it est un "curseur" sur un élément de la liste ; *it est l'élément lui-même (un ma_sound).
-    // miniaudio, écrit en C, veut l'ADRESSE du son : d'où &sound
+    // miniaudio, écrit en C, veut l'ADRESSE du son : d'où &it->sound
     for (auto it = impl->voices.begin(); it != impl->voices.end(); ) {
-        ma_sound& sound = *it;
-        if (ma_sound_at_end(&sound)) {
-            ma_sound_uninit(&sound);
+        const bool finished = ma_sound_at_end(&it->sound)                               // joué jusqu'au bout
+                            || (it->stopping && !ma_sound_is_playing(&it->sound));      // fondu d'arrêt fini
+        if (finished) {
+            ma_sound_uninit(&it->sound);
             it = impl->voices.erase(it);    // erase rend le curseur de l'élément suivant
         } else {
             ++it;

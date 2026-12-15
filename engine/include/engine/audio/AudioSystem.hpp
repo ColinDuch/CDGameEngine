@@ -41,6 +41,14 @@ class AudioSystem {
         // à gauche ou à droite selon l'angle avec le regard. false si le fichier est illisible
         bool playSoundAt(const std::string& path, const glm::vec3& position,
                          float volume = 1.0f, float pitch = 1.0f);
+        
+        // son accroché à un objet : l'application le déplace à chaque image (setSoundPosition).
+        // Redn un numéro (1, 2, 3 ...) pour le retrouver, 0 si le fichier est illisible
+        int playSoundTracked(const std::string& path, const glm::vec3& position,
+                             float volume = 1.0f, float pitch = 1.0f, bool loop = false);
+        void setSoundPosition(int id, const glm::vec3& position);
+        void stopSound(int id);             // avec un très court fondu, pour éviter un "clic"
+        bool isSoundPlaying(int id) const;  // false une fois fini, arrêté, ou numéro inconnu
 
         void setVolume(Group g, float volume);
         float getVolume(Group g) const;

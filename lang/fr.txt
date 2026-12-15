@@ -522,6 +522,8 @@ playSound: cannot read '%s'=playSound : impossible de lire « %s »
 
 playSoundAt: cannot read '%s'=playSoundAt : impossible de lire « %s »
 
+playSoundOn: cannot read '%s'=playSoundOn : impossible de lire « %s »
+
 playMusic: cannot read '%s'=playMusic : impossible de lire « %s »
 
 Navigation=Navigation
