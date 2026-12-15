@@ -617,7 +617,7 @@ void Terrain::createUniformSet() {
     info.bindingCount           = 1;
     info.pBindings              = &uboBinding;
     if (vkCreateDescriptorSetLayout(ctx.device, &info, nullptr, &uniformLayout) != VK_SUCCESS)
-        throw std::runtime_error("Terrain : echec du layout unifome");
+        throw std::runtime_error("Terrain : echec du layout uniforme");
 
     // 2) Le tirroir lui-même, pris dans le pool.
     VkDescriptorSetAllocateInfo alloc{};

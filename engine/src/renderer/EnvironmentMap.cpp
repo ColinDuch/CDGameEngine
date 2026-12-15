@@ -15,7 +15,7 @@ constexpr int DEFAULT_SKY_HEIGHT = 32;  // pixels
 
 // Couleurs du dégradé (RVB entre 0 et 1).
 constexpr glm::vec3 SKY_TOP_COLOR    {0.45f, 0.60f, 0.85f};     // bleu ciel (haut de l'image)
-constexpr glm::vec3 SKY_BOTTOM_COLOR {0.20f, 0.17, 0.14f};      // brun sombre (sous l'horizon)
+constexpr glm::vec3 SKY_BOTTOM_COLOR {0.20f, 0.17f, 0.14f};      // brun sombre (sous l'horizon)
 
 std::vector<unsigned char> generateDefaultSky(int w, int h) {
     std::vector<unsigned char> px(static_cast<size_t>(w) * h * 4);  // 4 octets par pixel (RVBA)

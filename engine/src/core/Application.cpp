@@ -61,9 +61,8 @@ void Application::run() {
         }
     }
 
-    const auto frameStart = std::chrono::steady_clock::now();
-
     while (!quitting) {
+        const auto frameStart = std::chrono::steady_clock::now();
         window->pollEvents();
 
         input.update(window->getHandle());
@@ -444,9 +443,10 @@ void Application::drawFrame() {
         // les objets suivent leur corps physique
         for (auto& o : sceneObjects) physics.getTransform(o->id, o->position, o->orientation);
         updateGameCamera(deltaTime); // après la physique : elle suit la position finale
-        // l'oreille suit la caméra, une fois celle-ci à sa place définitive pour cette image 
-        audio->setListener(camera->getPosition(), camera->getFront());
     }
+
+    // l'oreille suit la caméra, une fois celle-ci à sa place définitive pour cette image 
+    audio->setListener(camera->getPosition(), camera->getFront());
 
     profiler.mark(FrameProfiler::Physics);
     
