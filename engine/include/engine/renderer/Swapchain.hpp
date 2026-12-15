@@ -15,6 +15,10 @@ public:
 
     void recreate();
 
+    // Vsync : attendre l'écran (pas d'images gaspillée, pas de déchirure).
+    // Prise en compte à la prochaine recréation de la chaine d'affichage 
+    void setVsync(bool on) { vsync = on; }
+
     VkSwapchainKHR getHandle() const { return swapChain; }
     VkFormat getImageFormat() const { return swapChainImageFormat; }
     VkExtent2D getExtent() const { return swapChainExtent; }
@@ -40,4 +44,5 @@ private:
     std::vector<VkImageView> swapChainImageViews;
     VkFormat swapChainImageFormat;
     VkExtent2D swapChainExtent;
+    bool vsync = true;
 };

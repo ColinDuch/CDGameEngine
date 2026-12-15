@@ -451,6 +451,19 @@ void Application::drawSettingsGraphics() {
         ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.2f, 1.0f), "%s", Lang::tr("Takes effect after a restart."));
         if (!isPlaying && ImGui::Button(Lang::tr("Restart now"))) askRestart = true;
     }
+
+    // images par seconde : au-delà de ce que l'écran affiche, elles sont calculées pour rien
+    ImGui::SeparatorText(Lang::tr("Frame rate"));
+    if (ImGui::Checkbox(Lang::tr("VSync"), &vsync)) {
+        swapchain->setVsync(vsync);
+        swapchainDirty = true;      // recréée à la fin de l'image, comme après un redimensionnement
+    }
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("Waits for the screen: as many frames per second as it can show, nothing wasted, no tearing."));
+    // 0 = pas de plafond : le format affiche alors "Illimité" au lieu du nombre
+    ImGui::DragInt(Lang::tr("FPS cap"), &fpsCap, 1.0f, 0, MAX_FPS_CAP,
+                   fpsCap == 0 ? Lang::tr("Unlimited") : "%d FPS");
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("The engine waits between two frames when it is ahead. Useful on battery. 0 = no cap."));
+
     // zone couverte par la carte d'ombres autour du regard. Auto : elle grandit avec l'altitude
     ImGui::SeparatorText(Lang::tr("Shadows"));
     ImGui::Checkbox(Lang::tr("Auto shadow radius"), &shadowAutoRadius);

@@ -463,6 +463,8 @@ void Application::visitPrefs(IO& io) {
     io.item("gpu",                 gpuPreference);
     io.item("shadow_auto",         shadowAutoRadius);
     io.item("shadow_radius",       shadowRadius);
+    io.item("vsync",               vsync);
+    io.item("fps_cap",             fpsCap);
 
     // ---- Édition ----
     io.item("snap_translate",      snapTranslate);
@@ -513,6 +515,9 @@ void Application::loadPrefs() {
     applyLanguage(languageIndex);       // vérifi l'index, puis charge le fichier
     applyTheme(currentTheme);
     regenerateGrid();
+    fpsCap = std::clamp(fpsCap, 0, MAX_FPS_CAP);
+    swapchain->setVsync(vsync);
+    swapchainDirty = true;      // la chaîne d'affichage prend le mode choisi à la fin de la première image 
 }
 
 void Application::savePrefs() {

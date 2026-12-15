@@ -128,14 +128,19 @@ VkSurfaceFormatKHR Swapchain::chooseSwapSurfaceFormat(const std::vector<VkSurfac
     return availableFormats[0];
 }
 
+// FIFO       : uen file d'attente vidée au rythme de l'écran = Vsync. Toujours disponnible (exigé par vulkan).
+// MAILBOX    : dessine sans attendre, l'écran prend la dernière image finie. Pas de déchirure.
+// IMMEDIATES : envoie l'image tout de suite, même au milleur d'un rafraichissemnt : peut déchirer
 VkPresentModeKHR Swapchain::chooseSwapPresentMode(const std::vector<VkPresentModeKHR>& availablePresentModes) {
-    for (const auto& availablePresentMode : availablePresentModes) {
-        if (availablePresentMode == VK_PRESENT_MODE_MAILBOX_KHR) {
-            return availablePresentMode;
-        }
-    }
+    if (vsync) return VK_PRESENT_MODE_FIFO_KHR;
+
+    auto available = [&](VkPresentModeKHR mode) {
+        return std::find(availablePresentModes.begin(), availablePresentModes.end(), mode) != availablePresentModes.end();
+    };
+    if (available(VK_PRESENT_MODE_MAILBOX_KHR))     return VK_PRESENT_MODE_MAILBOX_KHR;
+    if (available(VK_PRESENT_MODE_IMMEDIATE_KHR))   return VK_PRESENT_MODE_IMMEDIATE_KHR;
     return VK_PRESENT_MODE_FIFO_KHR;
-}
+} 
 
 VkExtent2D Swapchain::chooseSwapExtent(const VkSurfaceCapabilitiesKHR& capabilities) {
     if (capabilities.currentExtent.width != std::numeric_limits<uint32_t>::max()) {

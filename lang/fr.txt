@@ -558,3 +558,9 @@ Display=Affichage
 Shadows=Ombres
 On-screen helpers=Aides à l'écran
 Panels can no longer be undocked, split or resized.=Les panneaux ne peuvent plus être détachés, divisés ni redimensionnés.
+
+Frame rate=Images par seconde
+FPS cap=Plafond d'images
+Unlimited=Illimité
+Waits for the screen: as many frames per second as it can show, nothing wasted, no tearing.=Attend l'écran : autant d'images par seconde qu'il peut en afficher, rien de gaspillé, pas de déchirure.
+The engine waits between two frames when it is ahead. Useful on battery. 0 = no cap.=Le moteur attend entre deux images quand il est en avance. Utile sur batterie. 0 = pas de plafond.

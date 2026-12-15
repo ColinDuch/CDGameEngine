@@ -22,6 +22,7 @@
 #include <algorithm>
 #include <functional>
 #include <cstdlib>
+#include <thread>
 
 Application::Application() {
     initWindow();
@@ -60,6 +61,8 @@ void Application::run() {
         }
     }
 
+    const auto frameStart = std::chrono::steady_clock::now();
+
     while (!quitting) {
         window->pollEvents();
 
@@ -73,6 +76,13 @@ void Application::run() {
         }
 
         drawFrame();
+
+        // plafond d'images : en avance sur le ryhtme voulu, on dort jusqu'à l'heure de l'image suivante
+        if (fpsCap > 0) {
+            const std::chrono::duration<double> frameBudget(1.0 / fpsCap);  // en secondes
+            std::this_thread::sleep_until(frameStart
+                + std::chrono::duration_cast<std::chrono::steady_clock::duration>(frameBudget));
+        }
     }
     // panneaux ouverts, vitesse de vol... : on garde aussi ce qui à chnagé hors de la page
     savePrefs();
@@ -525,8 +535,9 @@ void Application::drawFrame() {
     profiler.mark(FrameProfiler::Submit);
     profiler.endFrame();
 
-    if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR || window->wasResized()) {
+    if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR || window->wasResized() || swapchainDirty) {
         window->resetResizedFlag();
+        swapchainDirty = false;
         recreateSwapchain();
     } else if (result != VK_SUCCESS) {
         throw std::runtime_error("failed to present swap chain image!");

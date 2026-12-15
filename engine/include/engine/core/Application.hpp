@@ -168,6 +168,11 @@ private:
     static constexpr float CAMERA_MAX_FAR  = 200000.0f;
     float shadowRadius = 60.0f;
     bool shadowAutoRadius = true;
+    // nombre d'images par secondes (Paramètres -> Graphismes)
+    bool vsync = true;              // attendre l'écran : rien de gaspillé
+    int fpsCap = 0;                 // plafond d'images par secondes, 0 = aucun
+    static constexpr int MAX_FPS_CAP = 1000;
+    bool swapchainDirty = false;    // à recréer à la fin de l'image (changement de vsync)
     bool focusKeyWas = false;
 
     void updateEditorCamera();
