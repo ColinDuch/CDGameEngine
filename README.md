@@ -11,7 +11,7 @@ Moteur de jeu vidéo 3D en **C++ / Vulkan** avec éditeur intégré, développé
 - **Environnement HDR** : chargement de fichiers `.hdr` flottants, reflets mipmappés, affichage du ciel en fond
 - Contrôle d'**exposition** séparé (façon appareil photo) avec tone mapping
 - **Transparence** : pipeline en fusion alpha avec tri des objets de l'arrière vers l'avant
-- **Frustum culling** par objet, avec compteur dans le panneau Paramètres
+- **Frustum culling** par objet, désactivable, avec compteur d'objets cachés dans le Profileur
 - Chargement de modèles via Assimp (`.obj`, `.fbx`, `.gltf`, `.glb`, `.dae`, `.stl`), multi-matériaux par sous-mesh
 - Modes de rendu de diagnostic : damier gris/blanc (texture manquante), magenta (UV absentes), couleur unie du matériau
 - **Texture projetée depuis le monde** (triplanaire) pour le blockout : étirer un cube n'étire pas le damier
@@ -78,21 +78,23 @@ Moteur de jeu vidéo 3D en **C++ / Vulkan** avec éditeur intégré, développé
 
 ### Éditeur
 
-- Interface ImGui dockable : Hiérarchie, Inspecteur, Assets, Éclairage, Terrain, Matériaux, Caméra, Contrôles, Contrôles du jeu, Animation, Timeline, Machine à états, Console de script
+- Interface ImGui dockable : Hiérarchie, Inspecteur, Assets, Éclairage, Terrain, Matériaux, Caméra, Contrôles du jeu, Animation, Timeline, Machine à états, Prefabs, Console de script
 - Trois modes : **Scène**, **Éditeur de matériaux** et **Éditeur d'animation**
 - **Bibliothèque de primitives de blockout** disponible au démarrage : cube, sphère, cylindre, cône, pyramide, rampe, plan, plus un personnage de test
 - **Hiérarchie en arbre** avec parentage par glisser-déposer ; la position monde est conservée au reparentage (comportement Blender)
 - **Sélection multiple** (Ctrl+clic, Maj+clic) et **duplication** de la sélection avec ses descendants
 - Caméra style Blender : orbite, panoramique, zoom, centrage sur la sélection, plus un mode vol libre
-- **Vitesses de navigation réglables** (orbite, panoramique, zoom, pavé tactile) dans les Paramètres, mémorisées dans `preferences.txt` ; **mode pavé tactile** et Alt + clic pour les ordinateurs portables sans souris à trois boutons
-- **Choix de la carte graphique** dans les Paramètres, avec un bouton pour redémarrer le moteur et l'appliquer (utile sur un portable à deux GPU)
-- **Agrandir en Play** (Paramètres) : les panneaux de l'éditeur, la grille et les collisions se cachent, il ne reste que le jeu et son HUD
+- **Page Paramètres** en plein écran, rangée en rubriques, avec **tous les réglages enregistrés** dans `preferences.txt`, y compris les panneaux ouverts (voir [Paramètres](#paramètres))
+- **Vitesses de navigation réglables** (orbite, panoramique, zoom, pavé tactile) ; **mode pavé tactile** et Alt + clic pour les ordinateurs portables sans souris à trois boutons
+- **Choix de la carte graphique**, avec un bouton pour redémarrer le moteur et l'appliquer (utile sur un portable à deux GPU)
+- **Agrandir en Play** : les panneaux de l'éditeur, la grille et les collisions se cachent, il ne reste que le jeu et son HUD
 - Plans de coupe (near/far), vitesse de vol et rayon d'ombre réglables
 - Gizmos de manipulation (translation / rotation / échelle) avec alignement ; rotation interne en quaternions
 - Gizmo du soleil orientable, widget d'axes du monde, grille de repère paramétrable
+- Trois thèmes de couleurs et verrouillage de la disposition des panneaux
 - **Annuler / Rétablir** global (objets et leurs réglages d'animation, terrain, relief, matériaux, éclairage, machines à états, contrôles du jeu)
 - Objets nommables, avec un **identifiant unique et stable** (affiché dans l'Inspecteur, conservé à l'enregistrement et à l'annulation)
-- Interface **multilingue** (français / anglais), extensible par simple fichier texte
+- Interface **multilingue** (français / anglais), extensible par un fichier texte et une ligne de code
 
 ### Gameplay
 
@@ -130,7 +132,7 @@ Moteur de jeu vidéo 3D en **C++ / Vulkan** avec éditeur intégré, développé
 - **Cache de textures** partagé : un même fichier utilisé par cinquante sous-meshes n'est chargé et stocké qu'une seule fois
 - Cache d'import global dans `~/.cache/CDGameEngine/`, jetable à tout moment (`rm -rf`)
 - Compilation **optimisée par défaut** (RelWithDebInfo) et validation Vulkan désactivée hors débogage : environ sept fois plus d'images par seconde qu'en Debug
-- **Profileur d'image** (**Options → Fenêtres → Profileur**) : temps passé dans les entrées, les scripts, la physique, l'enregistrement des commandes, l'interface et l'attente du GPU
+- **Profileur d'image** (**Paramètres → Affichage → Profileur**) : temps passé dans les entrées, les scripts, la physique, l'enregistrement des commandes, l'interface et l'attente du GPU
 - Physique dimensionnée pour plusieurs milliers d'objets (65 536 corps)
 
 ### Projets
@@ -217,7 +219,7 @@ cmake --build build
 | `CDGE_VALIDATION=1 ./run.sh` | Active les couches de validation Vulkan : chaque erreur d'utilisation de Vulkan est signalée dans le terminal. Plus lent, à réserver au débogage |
 | `CDGE_GPU="RX 7700" ./run.sh` | Force une carte graphique pour ce lancement (un morceau de son nom suffit, sans tenir compte des majuscules). Prioritaire sur le choix des Paramètres |
 
-Les cartes détectées sont listées au démarrage, après `GPU trouves :`. Le plus simple reste le menu **Paramètres → Carte graphique**, qui mémorise le choix.
+Les cartes détectées sont listées au démarrage, après `GPU trouves :`. Le plus simple reste **Paramètres → Graphismes → Carte graphique**, qui mémorise le choix.
 
 Le build par défaut est optimisé (RelWithDebInfo) tout en gardant les noms de fonctions pour les plantages : `gdb -batch -ex run -ex bt ./build/bin/game` affiche la fonction et la ligne en cause. Pour un vrai build Debug, dans un dossier séparé :
 
@@ -258,7 +260,7 @@ MonNiveau/
 
 ## Contrôles
 
-Les touches de l'éditeur ci-dessous sont **réassignables** dans **Options → Fenêtres → Contrôles**, au clavier comme à la manette. Celles du jeu se règlent à part, dans **Contrôles du jeu** (voir [Contrôles du jeu](#contrôles-du-jeu)).
+Les touches de l'éditeur ci-dessous sont **réassignables** dans **Paramètres → Contrôles**, au clavier comme à la manette. Celles du jeu se règlent à part, dans **Contrôles du jeu** (voir [Contrôles du jeu](#contrôles-du-jeu)).
 
 ### Navigation
 
@@ -304,6 +306,22 @@ Les vitesses d'orbite, de panoramique et de zoom se règlent dans **Paramètres 
 ### Sculpt du terrain
 
 Cocher *Activer le sculpt* dans le panneau Terrain, puis : **clic gauche** pour lever la matière, **clic droit** pour creuser (mode Monter/Descendre), **molette** pour le rayon du pinceau.
+
+## Paramètres
+
+Le bouton **Paramètres**, à droite de la barre de menus, ouvre une page qui recouvre tout l'éditeur. **Fermer**, `Échap` ou un nouveau clic sur le bouton la referment. Tant qu'elle est ouverte, les raccourcis et la caméra de l'éditeur sont coupés. Elle n'est pas disponible pendant le Play.
+
+| Rubrique | Contenu |
+|---|---|
+| Général | Langue, Agrandir en Play |
+| Navigation | Orbite autour de la sélection, mode pavé tactile, vitesses de la caméra, plans de coupe, vitesse de vol |
+| Contrôles | Touches et boutons de manette de l'éditeur |
+| Affichage | Grille de repère, axes du monde, gizmo du soleil, compteur FPS, profileur, collisions |
+| Graphismes | Carte graphique (avec redémarrage), rayon de la zone d'ombre |
+| Édition | Pas d'alignement en translation, rotation et échelle |
+| Apparence | Thème, verrouillage des panneaux, couleurs avancées |
+
+Tout est enregistré dans `preferences.txt`, dans le dossier d'où le moteur est lancé, quand on referme la page et quand on quitte. Le fichier garde aussi la liste des panneaux ouverts (menu **Fenêtres**). C'est un fichier texte lisible, une ligne `clé=valeur` par réglage ; une valeur absente ou illisible reprend sa valeur par défaut. Les réglages qui appartiennent à la scène (exposition, lumière, caméra de jeu) restent enregistrés avec le projet, dans `scene.json`.
 
 ## Matériaux
 
@@ -351,7 +369,7 @@ Chaque machine est enregistrée dans `assets/anims/<nom>.animsm`, un JSON lisibl
 
 ## Contrôles du jeu
 
-Le panneau **Options → Fenêtres → Contrôles du jeu** définit les actions que les scripts utilisent. Un nouveau projet reçoit `move_forward`, `move_backward`, `move_left`, `move_right`, `jump`, `sprint`, `interact`, `attack`, `pause` et les quatre actions `look_*` de la caméra, mais ce ne sont que des valeurs de départ : on peut en ajouter, les renommer ou les supprimer librement.
+Le panneau **Fenêtres → Contrôles du jeu** définit les actions que les scripts utilisent. Un nouveau projet reçoit `move_forward`, `move_backward`, `move_left`, `move_right`, `jump`, `sprint`, `interact`, `attack`, `pause` et les quatre actions `look_*` de la caméra, mais ce ne sont que des valeurs de départ : on peut en ajouter, les renommer ou les supprimer librement.
 
 Chaque action accepte une touche, une seconde touche, un bouton de manette et un stick ou une gâchette. **Clic** sur une liaison pour l'assigner, **clic droit** pour l'effacer. Les touches désignent une **position** sur le clavier : la touche `W` par défaut est le `Z` d'un clavier AZERTY.
 
@@ -374,7 +392,7 @@ Dans l'Inspecteur, la rubrique **Physique** donne un corps à l'objet :
 
 Les corps statiques et dynamiques ont une **forme** : **Boîte** ou **Sphère**. Les deux s'ajustent au mesh et à l'échelle de l'objet ; une sphère prend la plus grande dimension comme rayon. La capsule d'un personnage est déduite de son modèle.
 
-Le terrain devient solide au Play. Les objets **enfants** n'ont pas encore de physique : ils sont signalés en orange et ignorés. Les formes s'affichent en fil de fer, ce qui se désactive dans **Paramètres → Afficher les collisions**.
+Le terrain devient solide au Play. Les objets **enfants** n'ont pas encore de physique : ils sont signalés en orange et ignorés. Les formes s'affichent en fil de fer, ce qui se désactive dans **Paramètres → Affichage → Afficher les collisions**.
 
 ## Caméra de jeu
 
@@ -610,9 +628,11 @@ Les scripts sont rechargés à chaque **Play** : il suffit de faire Stop puis Pl
 
 ## Traductions
 
-L'interface démarre en anglais ; **Options → Language → Français** charge `lang/fr.txt`. Le choix est mémorisé dans `preferences.txt`.
+L'interface démarre en anglais ; **Paramètres → Général → Langue** charge `lang/fr.txt`. Le choix est mémorisé dans `preferences.txt`.
 
-Le format est volontairement simple — une ligne `texte_anglais=traduction`, `#` pour un commentaire. Ajouter une langue revient donc à déposer un fichier `lang/xx.txt` et une entrée dans le menu : aucune recompilation n'est nécessaire. Une clé absente du fichier s'affiche telle quelle en anglais, jamais d'erreur.
+Le format est volontairement simple — une ligne `texte_anglais=traduction`, `#` pour un commentaire. La clé est le texte anglais exact, majuscules comprises, et ne doit pas contenir de `=`. Une clé absente du fichier s'affiche telle quelle en anglais, jamais d'erreur.
+
+Ajouter une langue demande deux choses : déposer son fichier `lang/xx.txt`, et ajouter une ligne à la liste `Lang::LANGUAGES` dans `engine/include/engine/core/Localization.hpp`, avec le nom de la langue écrit dans cette langue (« Español », « Deutsch »…). Après recompilation, elle apparaît dans la liste des Paramètres.
 
 ## Structure du projet
 
