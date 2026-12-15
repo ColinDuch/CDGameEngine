@@ -19,6 +19,7 @@ public:
 
     glm::mat4 getViewMatrix() const;
     glm::vec3 getPosition() const { return position; }
+    glm::vec3 getFront() const { return front; }
     float getYaw() const { return yaw; }
     float getPitch() const { return pitch; }
     void setState(glm::vec3 newPosition, float newYaw, float newPitch);

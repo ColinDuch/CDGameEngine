@@ -2,6 +2,7 @@
 
 #include <memory>
 #include <string>
+#include <glm/vec3.hpp>
 
 /*
 le son du moteur, avec miniaudio ; effets sonores et musiques
@@ -32,6 +33,14 @@ class AudioSystem {
         // Redemander la musique déjà en cours ne la relance pas.
         bool playMusic(const std::string& path, float volume = 1.0f, float fadeSeconds = 1.0f);
         void stopMusic(float fadeSeconds = 1.0f);
+
+        // ---- Son 3D ----
+        // l'oreille : où elle est et où elle regarde (monde en Z-up). A appeler à chaque image
+        void setListener(const glm::vec3& position, const glm::vec3& forward);
+        // effet posé à un endroit du monde, joué une fois : plus faible avec la distance,
+        // à gauche ou à droite selon l'angle avec le regard. false si le fichier est illisible
+        bool playSoundAt(const std::string& path, const glm::vec3& position,
+                         float volume = 1.0f, float pitch = 1.0f);
 
         void setVolume(Group g, float volume);
         float getVolume(Group g) const;

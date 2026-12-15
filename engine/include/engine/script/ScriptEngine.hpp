@@ -144,6 +144,7 @@ private:
     static int api_setCursorVisible(lua_State* L);
     static int api_quit(lua_State* L);
     static int api_playSound(lua_State* L);
+    static int api_playSoundAt(lua_State* L);
     static int api_playMusic(lua_State* L);
     static int api_stopMusic(lua_State* L);
     static int api_setVolume(lua_State* L);

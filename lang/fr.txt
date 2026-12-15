@@ -520,6 +520,8 @@ Objects: %d   drawn: %d   culled: %d=Objets : %d   dessinés : %d   écartés : 
 
 playSound: cannot read '%s'=playSound : impossible de lire « %s »
 
+playSoundAt: cannot read '%s'=playSoundAt : impossible de lire « %s »
+
 playMusic: cannot read '%s'=playMusic : impossible de lire « %s »
 
 Navigation=Navigation

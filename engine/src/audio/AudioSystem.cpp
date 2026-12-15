@@ -15,6 +15,19 @@
 #include <iostream>
 #include <list>
 
+namespace {
+    // Vitesse de lecture minimale (1 = normale). 0 figerait le son, négatif n'a pas de sens
+    constexpr float MIN_PITCH = 0.01f;      // 1 % de la vitesse normale
+    ma_uint64 toMs(float seconds) { return static_cast<ma_uint64>(std::max(0.0f, seconds) * 1000.0f); }
+
+    // miniaudio peut gérer plusieurs oreilles (écran partagé) : on en a qu'une , la n°0
+    constexpr ma_uint32 LISTENER = 0;
+    // atténuation d'un son 3D (mètres) : plein volume jusqu'à MIN, puis il baisse avec la distance 
+    // (2 * plus loins = 2 * moins fort) et arrête de baisser à MAX, où il ne reste quasi rien 2% environ
+    constexpr float DEFAULT_MIN_DISTANCE = 1.0f;
+    constexpr float DEFAULT_MAX_DISTANCE = 50.0f;
+}
+
 struct AudioSystem::Impl {
     ma_engine engine{};
     ma_sound_group musicGroup{};
@@ -26,13 +39,23 @@ struct AudioSystem::Impl {
     std::list<ma_sound> musics;     // la musique courante (la dernière) et celles qui s'effacent
     ma_sound* music = nullptr;      // la musique courante, nullptr si aucune 
     std::string musicPath;
+
+    // une nouvelle voix d'effet, réglée mais pas encore lancée. nullptr si le fichier est illisible 
+    ma_sound* newVoice(const std::string& path, float volume, float pitch) {
+        voices.emplace_back();
+        ma_sound& s = voices.back();
+        // DECODE : le ficher est décodé une fois en mémoire et partagé par tout ceux qui le jouent
+        if (ma_sound_init_from_file(&engine, path.c_str(), MA_SOUND_FLAG_DECODE,
+                                    &effectsGroup, nullptr, &s) != MA_SUCCESS) {
+            voices.pop_back();
+            return nullptr;
+        }
+        ma_sound_set_volume(&s, std::max(0.0f, volume));
+        ma_sound_set_pitch(&s, std::max(pitch, MIN_PITCH));
+        return &s;
+    }
 };
 
-namespace {
-    // Vitesse de lecture minimale (1 = normale). 0 figerait le son, négatif n'a pas de sens
-    constexpr float MIN_PITCH = 0.01f;      // 1 % de la vitesse normale
-    ma_uint64 toMs(float seconds) { return static_cast<ma_uint64>(std::max(0.0f, seconds) * 1000.0f); }
-}
 
 AudioSystem::AudioSystem() : impl(std::make_unique<Impl>()) {
     if (ma_engine_init(nullptr, &impl->engine) != MA_SUCCESS) {
@@ -42,6 +65,8 @@ AudioSystem::AudioSystem() : impl(std::make_unique<Impl>()) {
     }
     ma_sound_group_init(&impl->engine, 0, nullptr, &impl->musicGroup);
     ma_sound_group_init(&impl->engine, 0, nullptr, &impl->effectsGroup);
+    // miniaudio croit par défaut que le haut est Y : le monde est présentement en Z-up (donc gauche et droite seraient mélanger)
+    ma_engine_listener_set_world_up(&impl->engine, LISTENER, 0.0f, 0.0f, 1.0f);
     impl->ready = true;
 }
 
@@ -57,20 +82,29 @@ bool AudioSystem::isReady() const { return impl->ready; }
 
 bool AudioSystem::playSound(const std::string& path, float volume, float pitch) {
     if (!impl->ready) return true;      // pas de carte son : silence, ce n'est pas une erreur du script
-    
-    impl->voices.emplace_back();
-    ma_sound& s = impl->voices.back();
-    // DECODE : le fichier est décodé une fois en mémoire et partagé par tous ceux qui le jouent
-    if  (ma_sound_init_from_file(&impl->engine, path.c_str(), MA_SOUND_FLAG_DECODE, 
-                                 &impl->effectsGroup, nullptr, &s) != MA_SUCCESS) {
-        impl->voices.pop_back();
-        return false;
-    }
-    ma_sound_set_volume(&s, std::max(0.0f, volume));
-    ma_sound_set_pitch(&s, std::max(pitch, MIN_PITCH));
-    ma_sound_set_spatialization_enabled(&s, MA_FALSE);      // son "dans la tête" : pas de position 3D
-    ma_sound_start(&s);
+    ma_sound* s = impl->newVoice(path, volume, pitch);
+    if (!s) return false;
+    ma_sound_set_spatialization_enabled(s, MA_FALSE);   // son "dans la tête" : pas de position 3D
+    ma_sound_start(s);
     return true;
+}
+
+bool AudioSystem::playSoundAt(const std::string& path, const glm::vec3& position, float volume, float pitch) {
+    if (!impl->ready) return true;
+    ma_sound* s = impl->newVoice(path, volume, pitch);
+    if (!s) return false;
+    // la spatialisation est activé par défaut : il suffit de placer le son et de régler ses distances
+    ma_sound_set_position(s, position.x, position.y, position.z);
+    ma_sound_set_min_distance(s, DEFAULT_MIN_DISTANCE);
+    ma_sound_set_max_distance(s, DEFAULT_MAX_DISTANCE);
+    ma_sound_start(s);
+    return true;
+}
+
+void AudioSystem::setListener(const glm::vec3& position, const glm::vec3& forward) {
+    if (!impl->ready) return;
+    ma_engine_listener_set_position(&impl->engine, LISTENER, position.x, position.y, position.z);
+    ma_engine_listener_set_direction(&impl->engine, LISTENER, forward.x, forward.y, forward.z);
 }
 
 bool AudioSystem::playMusic(const std::string& path, float volume, float fadeSeconds) {

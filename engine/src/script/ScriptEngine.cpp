@@ -146,6 +146,7 @@ void ScriptEngine::registerApi(lua_State* L) {
     reg("setCursorVisible",     &ScriptEngine::api_setCursorVisible);
     reg("quit",                 &ScriptEngine::api_quit);
     reg("playSound",            &ScriptEngine::api_playSound);
+    reg("playSoundAt",          & ScriptEngine::api_playSoundAt);
     reg("playMusic",            &ScriptEngine::api_playMusic);
     reg("stopMusic",            &ScriptEngine::api_stopMusic);
     reg("setVolume",            &ScriptEngine::api_setVolume);
@@ -759,6 +760,24 @@ int ScriptEngine::api_playSound(lua_State* L) {
     const std::string path = (std::filesystem::path(self->projectRoot) / rel).string();
     if (!self->audio->playSound(path, volume, pitch) && self->reportedSounds.insert(rel).second) {
         self->logText += Lang::fmt("playSound: cannot read '%s'", rel.c_str()) + "\n";
+    }
+    return 0;
+}
+
+// Engine.playSoundAt("chemin", x, y, z, [volume], [hauteur]) : un effet posé dans le monde
+int ScriptEngine::api_playSoundAt(lua_State* L) {
+    ScriptEngine* self = selfFromUpvalue(L);
+    const std::string rel = luaL_checkstring(L, 1);
+    const glm::vec3 pos(static_cast<float>(luaL_checknumber(L, 2)),
+                        static_cast<float>(luaL_checknumber(L, 3)),
+                        static_cast<float>(luaL_checknumber(L, 4)));
+    const float volume = static_cast<float>(luaL_optnumber(L, 5, 1.0));
+    const float pitch  = static_cast<float>(luaL_optnumber(L, 6, 1.0));
+    if (!self->audio) return 0;
+
+    const std::string path = (std::filesystem::path(self->projectRoot) / rel).string();
+    if (!self->audio->playSoundAt(path, pos, volume, pitch) && self->reportedSounds.insert(rel).second) {
+        self->logText += Lang::fmt("playSoundAt: cannot read '%s'", rel.c_str()) + '\n';
     }
     return 0;
 }
