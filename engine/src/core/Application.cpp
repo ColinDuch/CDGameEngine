@@ -74,6 +74,8 @@ void Application::run() {
 
         drawFrame();
     }
+    // panneaux ouverts, vitesse de vol... : on garde aussi ce qui à chnagé hors de la page
+    savePrefs();
 }
 
 void Application::initWindow() {

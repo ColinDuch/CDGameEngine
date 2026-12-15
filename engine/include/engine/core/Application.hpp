@@ -97,6 +97,7 @@ private:
     // Une rubrique = une fonction de dessin. Count doit rester en dernier : c'est le nombr de rubriques.
     enum class SettingsCategory : int { General, Navigation, Controls, Display, Graphics, Editing, Appearance, Count };
     bool settingsOpen = false;   // la page recouvre l'éditeur
+    bool settingsWasOpen = false;   // à l'image précédente : sert à repérer la fermeture
     SettingsCategory settingsCategory = SettingsCategory::General;
     void drawSettingsPage();
     void drawSettingsGeneral();
@@ -130,6 +131,7 @@ private:
 
     void loadPrefs();
     void savePrefs();
+    template <class IO> void visitPrefs(IO& io);    // la liste des préférences (ApplicationScene.cpp)
 
     bool sunSelected = false;
     bool showSunGizmo = true;
@@ -159,6 +161,11 @@ private:
     float orbitDistance = 10.0f;
     float cameraNear   = 0.1f;
     float cameraFar    = 10000.0f;
+    // bornes des plans de coupe (unités monde), pour les curseurs et pour preferences.txt
+    static constexpr float CAMERA_MIN_NEAR = 0.01f;     // plus près, la profondeur perd de sa précision
+    static constexpr float CAMERA_MAX_NEAR = 100.0f;
+    static constexpr float CAMERA_MIN_FAR  = 10.0f;
+    static constexpr float CAMERA_MAX_FAR  = 200000.0f;
     float shadowRadius = 60.0f;
     bool shadowAutoRadius = true;
     bool focusKeyWas = false;
@@ -255,6 +262,11 @@ private:
     bool gridVisible = true;
     int gridHalfSize = 10;    // étendue en carreaux depuis le centre
     float gridStep = 1.0f;      // espacement des lignes (unités monde)
+    // bornes de la grille, pour les curseurs et pour preferences.txt
+    static constexpr int    GRID_MIN_EXTENT = 1;        // carreaux
+    static constexpr int    GRID_MAX_EXTENT = 500;
+    static constexpr float  GRID_MIN_STEP   = 0.1f;     // unités monde
+    static constexpr float  GRID_MAX_STEP   = 50.0f;
 
     std::vector<std::shared_ptr<Mesh>> availableMeshes;
     std::vector<std::string> meshNames;

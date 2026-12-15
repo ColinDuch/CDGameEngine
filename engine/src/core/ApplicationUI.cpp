@@ -401,8 +401,8 @@ void Application::drawSettingsNavigation() {
 
     // la caméra de l'éditeur (pas celle du jeu, réglée dans le panneau Caméra avec la scène)
     ImGui::SeparatorText(Lang::tr("Editor camera"));
-    ImGui::DragFloat(Lang::tr("Near plane"), &cameraNear, 0.01f, 0.01f, 100.0f, "%.3f");
-    ImGui::DragFloat(Lang::tr("Far plane"),  &cameraFar,  10.0f,  10.0f, 200000.0f, "%.0f");
+    ImGui::DragFloat(Lang::tr("Near plane"), &cameraNear, 0.01f, CAMERA_MIN_NEAR, CAMERA_MAX_NEAR, "%.3f");
+    ImGui::DragFloat(Lang::tr("Far plane"),  &cameraFar,  10.0f, CAMERA_MIN_FAR,  CAMERA_MAX_FAR,  "%.0f");
     float sp = camera->getMovementSpeed();
     if (ImGui::DragFloat(Lang::tr("Fly speed"), &sp, 0.5f, 0.1f, 2000.0f, "%.1f")) camera->setMovementSpeed(sp);
 }
@@ -412,9 +412,9 @@ void Application::drawSettingsDisplay() {
     // la grille est reconstruite à la fin du geste, pas à chaque image du glisser
     ImGui::SeparatorText(Lang::tr("Reference grid"));
     ImGui::Checkbox(Lang::tr("Show grid"), &gridVisible);
-    ImGui::DragInt(Lang::tr("Extent (tiles)"), &gridHalfSize, 1.0f, 1, 500);
+    ImGui::DragInt(Lang::tr("Extent (tiles)"), &gridHalfSize, 1.0f, GRID_MIN_EXTENT, GRID_MAX_EXTENT);
     if (ImGui::IsItemDeactivatedAfterEdit()) regenerateGrid();
-    ImGui::DragFloat(Lang::tr("Step (units)"), &gridStep, 0.1f, 0.1f, 50.0f);
+    ImGui::DragFloat(Lang::tr("Step (units)"), &gridStep, 0.1f, GRID_MIN_STEP, GRID_MAX_STEP);
     if (ImGui::IsItemDeactivatedAfterEdit()) regenerateGrid();
 
     ImGui::SeparatorText(Lang::tr("On-screen helpers"));
@@ -480,7 +480,7 @@ void Application::drawSettingsAppearance() {
     }
 
     ImGui::Checkbox(Lang::tr("Lock the interface"), &uiLocked);
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("Panels can no longer be unlock, split or resized."));
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("Panels can no longer be undocked, split or resized."));
     // l'éditeur de style d'ImGui : un outil de développeur, replié par défaut
     if (ImGui::CollapsingHeader(Lang::tr("Advanced colors"))) {
         ImGui::ShowStyleEditor();
@@ -844,6 +844,10 @@ void Application::buildUI() {
     // en Play, la vue jeu : seuls la barre de menus (Stop) et le HUD restent
     const bool gameView = isPlaying && maximizeOnPlay && !showEditorInPlay;
     commandBuffer->setGridVisible(gridVisible && !gameView);
+
+    // en refermant la page, on enregistre tous les réglages d'un coup
+    if (settingsWasOpen && ! settingsOpen) savePrefs();
+    settingsWasOpen = settingsOpen;
 
     if (settingsOpen) {
         drawSettingsPage();    // la page recouvre tout pas de panneaux derrière
