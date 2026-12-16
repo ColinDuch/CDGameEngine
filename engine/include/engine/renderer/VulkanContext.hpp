@@ -10,4 +10,5 @@ struct VulkanContext {
     VkDevice device = VK_NULL_HANDLE;
     VkCommandPool commandPool = VK_NULL_HANDLE;
     VkQueue graphicsQueue = VK_NULL_HANDLE;
+    float anisotropy = 1.0f;    // flitrage anisotrope des textures (1 = désactivé), fixé au démarrage
 };

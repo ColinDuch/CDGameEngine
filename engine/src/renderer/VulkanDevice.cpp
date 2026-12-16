@@ -176,7 +176,17 @@ void VulkanDevice::createLogicalDevice() {
         queueCreateInfos.push_back(queueCreateInfo);
     }
 
+    // filrtage anisotrope : activé seulement si la carte le propose (presque toutes, MoltenVK compris)
+    VkPhysicalDeviceFeatures supported{};
+    vkGetPhysicalDeviceFeatures(physicalDevice, &supported);
+
     VkPhysicalDeviceFeatures deviceFeatures{};
+    if (supported.samplerAnisotropy) {
+        deviceFeatures.samplerAnisotropy = VK_TRUE;
+        VkPhysicalDeviceProperties props;
+        vkGetPhysicalDeviceProperties(physicalDevice, &props);
+        maxAnisotropy = props.limits.maxSamplerAnisotropy;
+    }
 
     VkDeviceCreateInfo createInfo{};
     createInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;

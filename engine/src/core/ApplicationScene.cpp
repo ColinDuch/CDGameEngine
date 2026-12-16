@@ -465,6 +465,7 @@ void Application::visitPrefs(IO& io) {
     io.item("shadow_radius",       shadowRadius);
     io.item("vsync",               vsync);
     io.item("fps_cap",             fpsCap);
+    io.item("anisotropy",          anisotropy);
 
     // ---- Édition ----
     io.item("snap_translate",      snapTranslate);

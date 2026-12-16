@@ -32,6 +32,7 @@ public:
     QueueFamilyIndices getQueueFamilyIndices() const { return queueFamilyIndices; }
     const std::vector<std::string>& getUsableGpuNames() const { return usableGpuNames;  } // pour Paramètres
     const std::string& getGpuName() const { return gpuName; }                             // celui qui tourne
+    float getMaxAnisotropy() const { return maxAnisotropy; }                              // 1 = filtrtage anisotrope indisponnible
 
 private:
     void pickPhysicalDevice(const std::string& wantedGpu);
@@ -48,6 +49,7 @@ private:
     VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
     std::vector<std::string> usableGpuNames;
     std::string gpuName;
+    float maxAnisotropy = 1.0f;     // échantillons maximum du filatrage anisotrope sur cette carte
     VkDevice device;
 
     VkQueue graphicsQueue;

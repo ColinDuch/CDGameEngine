@@ -428,6 +428,14 @@ void Application::drawSettingsDisplay() {
 }
 
 void Application::drawSettingsGraphics() {
+    // un réglage lu au démarrage a changé : on le dit, et on propose de redémarrer.
+    // PushID : deux boutons "Redémarrer maintenant" dans la même fenêtre doivent avoir des ID distincts
+    auto restartNotice = [&](const char* id) {
+        ImGui::PushID(id);
+        ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.2f, 1.0f), "%s", Lang::tr("Takes effect after a restart."));
+        if (!isPlaying && ImGui::Button(Lang::tr("Restart now"))) askRestart = true;
+        ImGui::PopID();
+    };
     // GPU : une liste des GPU utilisables, "Automatique" en premier
     ImGui::SeparatorText(Lang::tr("Graphics card"));
     ImGui::TextDisabled(Lang::tr("In use: %s"), vulkanDevice->getGpuName().c_str());
@@ -448,10 +456,7 @@ void Application::drawSettingsGraphics() {
     // il faut redémarrer si le choix ne correspond pas au GPU qui tourne
     const bool needRestart = gpuPreference.empty() ? !gpuAtStartup.empty()
                                                    : gpuPreference != vulkanDevice->getGpuName();
-    if (needRestart) {
-        ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.2f, 1.0f), "%s", Lang::tr("Takes effect after a restart."));
-        if (!isPlaying && ImGui::Button(Lang::tr("Restart now"))) askRestart = true;
-    }
+    if (needRestart) restartNotice("gpu");
 
     // images par seconde : au-delà de ce que l'écran affiche, elles sont calculées pour rien
     ImGui::SeparatorText(Lang::tr("Frame rate"));
@@ -464,6 +469,28 @@ void Application::drawSettingsGraphics() {
     ImGui::DragInt(Lang::tr("FPS cap"), &fpsCap, 1.0f, 0, MAX_FPS_CAP,
                    fpsCap == 0 ? Lang::tr("Unlimited") : "%d FPS");
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("The engine waits between two frames when it is ahead. Useful on battery. 0 = no cap."));
+
+    // filtrage anisotrope : les textures restent nettes de biais et au loin.
+    // Les niveaux au-delà du maximum de la carte ne sont pas proposés
+    ImGui::SeparatorText(Lang::tr("Textures"));
+    static constexpr int ANISOTROPY_LEVELS[] = { 1, 2, 4, 8, 16 };
+    const float maxAnisotropy = vulkanDevice->getMaxAnisotropy();
+    auto anisotropyName = [](int level) {
+        return level <= 1 ? std::string(Lang::tr("Off")) : std::to_string(level) + "x";
+    };
+    if (ImGui::BeginCombo(Lang::tr("Anisotropic filtering"), anisotropyName(anisotropy).c_str())) {
+        for (int level : ANISOTROPY_LEVELS) {
+            if (level > maxAnisotropy) break;
+            if (ImGui::Selectable(anisotropyName(level).c_str(), level == anisotropy)) {
+                anisotropy = level;
+                savePrefs();        // lu au prochain démarrage, comme le GPU
+            }
+        }
+        ImGui::EndCombo();
+    }
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("Keeps textures sharp when seen at a grazing angle (floors, walls). Higher = sharper, negligible cost on a recent card."));
+    if (maxAnisotropy <= 1.0f) ImGui::TextDisabled("%s", Lang::tr("Not supported by this graphics card."));
+    if (anisotropy != anisotropyAtStartup) restartNotice("anisotropy");
 
     // zone couverte par la carte d'ombres autour du regard. Auto : elle grandit avec l'altitude
     ImGui::SeparatorText(Lang::tr("Shadows"));

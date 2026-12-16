@@ -157,6 +157,11 @@ private:
     // choix du GPU : "" = automatique. Lu dans preferences.txt AVANT de créer le GPU (voir initVulkanCore)
     std::string gpuPreference;
     std::string gpuAtStartup;       // ce qui a été demandé au démarrage : un autre choix demande de redemarrer
+    // filtrage anisotrope : 1 = désactivé, sinon 2, 4, 8 ou 16 échantillons. Comme le GPU, lu
+    // avant la création des textures (void initVulkanCore) : un changement s'applique au redémarrage 
+    static constexpr int DEFAULT_ANISOTROPY = 16;   // le plus net avec un cout négilgable sur une carte récente 
+    int anisotropy = DEFAULT_ANISOTROPY;
+    int anisotropyAtStartup = DEFAULT_ANISOTROPY;
     bool askRestart = false;        // la popup "Redémarrer ?" doit s'ouvrir
     bool restartRequested = false;  // main() relancera le moteur après sa fermeture
     void drawRestartPopup();

@@ -573,3 +573,9 @@ Global=Global
 Local=Local
 Orientation=Orientation
 Global: the gizmo follows the world axes. Local: it turns with the object. Scale is always local.=Global : le gizmo suit les axes du monde. Local : il tourne avec l'objet. L'échelle est toujours locale.
+
+Textures=Textures
+Anisotropic filtering=Filtrage anisotrope
+Off=Désactivé
+Keeps textures sharp when seen at a grazing angle (floors, walls). Higher = sharper, negligible cost on a recent card.=Garde les textures nettes vues de biais (sols, murs). Plus haut = plus net, coût négligeable sur une carte récente.
+Not supported by this graphics card.=Non pris en charge par cette carte graphique.

@@ -48,4 +48,5 @@ private:
     VkSampler sampler;
     VkFormat format = VK_FORMAT_R8G8B8A8_SRGB;   // choisi par le constructeur (srgb), float pour une .hdr
     uint32_t mipLevels = 1;
+    float anisotropy = 1.0f;    // copié du VulkanContext : 1 = désactivé
 };

@@ -117,7 +117,16 @@ void Application::initVulkanCore() {
     vulkanContext.physicalDevice = vulkanDevice->getPhysicalDevice();
     vulkanContext.device = vulkanDevice->getHandle();
     vulkanContext.graphicsQueue = vulkanDevice->getGraphicsQueue();
+    
+    // filtrage anisotrope : lu ici pour la même raison que le GPU (les textures se créent avant loadPrefs).
+    // Borné par la carte ; une valeur illisible donne 0, ramené à 1 = désactivé
+    const std::string aniso = readPrefLine("anisotropy=");
+    if (!aniso.empty()) anisotropy = std::atoi(aniso.c_str());
+    anisotropyAtStartup = anisotropy;
+    vulkanContext.anisotropy = std::clamp(static_cast<float>(anisotropy), 1.0f, vulkanDevice->getMaxAnisotropy());
 }
+
+
 
 void Application::initSwapchainResources() {
     swapchain = std::make_unique<Swapchain>(

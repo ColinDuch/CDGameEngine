@@ -18,14 +18,14 @@ namespace {
 }
 
 Texture::Texture(const VulkanContext& ctx, const std::string& filepath, bool srgb)
-    : physicalDevice(ctx.physicalDevice), device(ctx.device), format(ldrFormat(srgb)) {
+    : physicalDevice(ctx.physicalDevice), device(ctx.device), format(ldrFormat(srgb)), anisotropy(ctx.anisotropy) {
     createTextureImage(filepath, ctx.commandPool, ctx.graphicsQueue);
     createTextureImageView();
     createTextureSampler();
 }
 
 Texture::Texture(const VulkanContext& ctx, const unsigned char* pixels, int width, int height, bool srgb)
-    : physicalDevice(ctx.physicalDevice), device(ctx.device), format(ldrFormat(srgb)) {
+    : physicalDevice(ctx.physicalDevice), device(ctx.device), format(ldrFormat(srgb)), anisotropy(ctx.anisotropy) {
     const VkDeviceSize imageSize = static_cast<VkDeviceSize>(width) * height * 4;   // RGBA, 1 octet par canal
     createImage(pixels, imageSize, width, height, ctx.commandPool, ctx.graphicsQueue);
     createTextureImageView();
@@ -227,8 +227,9 @@ void Texture::createTextureSampler() {
     samplerInfo.addressModeU = VK_SAMPLER_ADDRESS_MODE_REPEAT;
     samplerInfo.addressModeV = VK_SAMPLER_ADDRESS_MODE_REPEAT;
     samplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_REPEAT;
-    samplerInfo.anisotropyEnable = VK_FALSE;
-    samplerInfo.maxAnisotropy = 1.0f;
+    // filtrage anisotrope : plusieurs échantillons le long d'une texture vue de biais (sol, murs)
+    samplerInfo.anisotropyEnable = anisotropy > 1.0f ? VK_TRUE : VK_FALSE;
+    samplerInfo.maxAnisotropy = anisotropy;
     samplerInfo.borderColor = VK_BORDER_COLOR_INT_OPAQUE_BLACK;
     samplerInfo.unnormalizedCoordinates = VK_FALSE;
     samplerInfo.compareEnable = VK_FALSE;
