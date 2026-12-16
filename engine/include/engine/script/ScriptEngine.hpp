@@ -156,6 +156,7 @@ private:
     static int api_setCameraSensitivity(lua_State* L);
     static int api_getCameraSensitivity(lua_State* L);
     static int api_setCameraInvertY(lua_State* L);
+    static int api_setListenFromTarget(lua_State* L);
 
     std::vector<Instance> instances;
     std::vector<Instance> pending;      // ouverts pendant une boucle : rejoignent instances à la fin

@@ -22,19 +22,19 @@ namespace {
 
     // miniaudio peut gérer plusieurs oreilles (écran partagé) : on en a qu'une , la n°0
     constexpr ma_uint32 LISTENER = 0;
-    // atténuation d'un son 3D (mètres) : plein volume jusqu'à MIN, puis il baisse avec la distance 
-    // (2 * plus loins = 2 * moins fort) et arrête de baisser à MAX, où il ne reste quasi rien 2% environ
-    constexpr float DEFAULT_MIN_DISTANCE = 1.0f;
-    constexpr float DEFAULT_MAX_DISTANCE = 50.0f;
+    // distance minimale d'attenuation (mètres) : à 0, le son serait muet partout,
+    // car l'atténuation inverse vaut à peu près min / distance 
+    constexpr float MIN_ATTENUATION_DISTANCE = 0.01;
 
     // arrêt d'un son accroché : un fondu très court plutôt qu'une coupure nette, qui ferait un "clic"
     constexpr float STOP_FADE_MS = 30.0f;
 
     // un son 3D : placé dans le monde, avec ses distances d'atténuation
-    void makeSpatial(ma_sound& s, const glm::vec3& position) {
+    void makeSpatial(ma_sound& s, const glm::vec3& position, const AudioSystem::SoundOptions& o) {
+        const float minDistance = std::max(o.minDistance, MIN_ATTENUATION_DISTANCE);
         ma_sound_set_position(&s, position.x, position.y, position.z);
-        ma_sound_set_min_distance(&s, DEFAULT_MIN_DISTANCE);
-        ma_sound_set_max_distance(&s, DEFAULT_MAX_DISTANCE);
+        ma_sound_set_min_distance(&s, minDistance);
+        ma_sound_set_max_distance(&s, std::max(o.maxDistance, minDistance));    // jamais plus petite que la distance min
     }
 }
 
@@ -115,22 +115,21 @@ bool AudioSystem::playSound(const std::string& path, float volume, float pitch) 
     return true;
 }
 
-bool AudioSystem::playSoundAt(const std::string& path, const glm::vec3& position, float volume, float pitch) {
+bool AudioSystem::playSoundAt(const std::string& path, const glm::vec3& position, const SoundOptions& options) {
     if (!impl->ready) return true;
-    Impl::Voice* v = impl->newVoice(path, volume, pitch);
+    Impl::Voice* v = impl->newVoice(path, options.volume, options.pitch);
     if (!v) return false;
-    makeSpatial(v->sound, position);
+    makeSpatial(v->sound, position, options);
     ma_sound_start(&v->sound);
     return true;
 }
 
-int AudioSystem::playSoundTracked(const std::string& path, const glm::vec3& position,
-                                  float volume, float pitch, bool loop) {
+int AudioSystem::playSoundTracked(const std::string& path, const glm::vec3& position, const SoundOptions& options) {
     if (!impl->ready) return 0;
-    Impl::Voice* v = impl->newVoice(path, volume, pitch);
+    Impl::Voice* v = impl->newVoice(path, options.volume, options.pitch);
     if (!v) return 0;
-    makeSpatial(v->sound, position);
-    ma_sound_set_looping(&v->sound, loop ? MA_TRUE : MA_FALSE);
+    makeSpatial(v->sound, position, options);
+    ma_sound_set_looping(&v->sound, options.loop ? MA_TRUE : MA_FALSE);
     v->id = impl->nextId++;
     ma_sound_start(&v->sound);
     return v->id;

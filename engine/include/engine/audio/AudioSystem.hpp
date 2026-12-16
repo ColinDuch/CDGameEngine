@@ -35,17 +35,31 @@ class AudioSystem {
         void stopMusic(float fadeSeconds = 1.0f);
 
         // ---- Son 3D ----
+        // atténuation par défaut (mètres) : plein volume jusqu'à MIN, puis le son baisse avec la distance
+        // (2 * + loin = 2 * - fort) et arête de baisser à MAX, où il reste environ 2 %
+        static constexpr float DEFAULT_MIN_DISTANCE = 1.0f;
+        static constexpr float DEFAULT_MAX_DISTANCE = 50.0f;
+
+        // réglages d'un son 3D ; les valeurs par défaut conviennent à un bruit ordinaire
+        struct SoundOptions {
+            float volume = 1.0f;
+            float pitch = 1.0f;                         // 1.2 = plus aidgu, et plus rapide
+            bool loop = false;                          // playSoundTracked seulement (voir playSoundAt)
+            float minDistance = DEFAULT_MIN_DISTANCE;   // mètres : plein volume en dessous
+            float maxDistance = DEFAULT_MAX_DISTANCE;   // mètres : le son ne baisse plus au-delà
+        };
+
         // l'oreille : où elle est et où elle regarde (monde en Z-up). A appeler à chaque image
         void setListener(const glm::vec3& position, const glm::vec3& forward);
         // effet posé à un endroit du monde, joué une fois : plus faible avec la distance,
-        // à gauche ou à droite selon l'angle avec le regard. false si le fichier est illisible
-        bool playSoundAt(const std::string& path, const glm::vec3& position,
-                         float volume = 1.0f, float pitch = 1.0f);
-        
-        // son accroché à un objet : l'application le déplace à chaque image (setSoundPosition).
-        // Redn un numéro (1, 2, 3 ...) pour le retrouver, 0 si le fichier est illisible
-        int playSoundTracked(const std::string& path, const glm::vec3& position,
-                             float volume = 1.0f, float pitch = 1.0f, bool loop = false);
+        // à gauche ou à droite selon l'angle avec le reagard. false si le ficher et illisible.
+        // options.loop est ignoré : sans numéro, un son en boucle ne pourrait plus être arrêté 
+        bool playSoundAt(const std::string& path, const glm::vec3& position, const SoundOptions& options);
+
+        // son accroché à un objet : l'application le déplace à chaque image ( setSoundPosition).
+        // Rend un numéro (1, 2, 3 ...) pour retrouver, 0 si le fichier est illisible 
+        int playSoundTracked(const std::string& path, const glm::vec3& position, const SoundOptions& options);
+
         void setSoundPosition(int id, const glm::vec3& position);
         void stopSound(int id);             // avec un très court fondu, pour éviter un "clic"
         bool isSoundPlaying(int id) const;  // false une fois fini, arrêté, ou numéro inconnu

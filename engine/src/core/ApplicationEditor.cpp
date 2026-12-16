@@ -1359,6 +1359,16 @@ bool Application::gameCameraActive() const {
     return isPlaying && gameCamera.mode != GameCamera::Mode::Editor && indexOfObject(gameCamera.targetId) >=0;
 }
 
+// l'oreille : sur la caméra, ou sur la cible suivie si la scène le damande. On prend le même point
+// que la caméra vise (la tête, à gameCamera.height) ; à la première personne, c'est la caméra elle-même
+glm::vec3 Application::listenerPosition() const {
+    if (gameCameraActive() && gameCamera.listenFromTarget) {
+        const auto& target = sceneObjects[indexOfObject(gameCamera.targetId)];
+        return target->position + glm::vec3(0.0f, 0.0f, gameCamera.height);
+    }
+    return camera->getPosition();
+}
+
 void Application::updateGameCamera(float dt) {
     // la cible n'est cachée qu'à la première personne : on repart de zéro à chaque image
     for (auto& o : sceneObjects) o->hiddenInView = false;

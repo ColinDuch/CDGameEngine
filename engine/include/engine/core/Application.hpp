@@ -494,6 +494,7 @@ private:
     glm::vec3 editorCamPos{ 0.0f }; // caméra de l'éditeur, rendue au Stop
     float editorCamYaw = 0.0f, editorCamPitch = 0.0f;
     bool gameCameraActive() const;
+    glm::vec3 listenerPosition() const;     // la caméra, ou la tête de la cible (listenFromTarget)
     void updateGameCamera(float dt);
 
     InputMap input;

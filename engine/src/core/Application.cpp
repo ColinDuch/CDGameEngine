@@ -117,7 +117,7 @@ void Application::initVulkanCore() {
     vulkanContext.physicalDevice = vulkanDevice->getPhysicalDevice();
     vulkanContext.device = vulkanDevice->getHandle();
     vulkanContext.graphicsQueue = vulkanDevice->getGraphicsQueue();
-    
+
     // filtrage anisotrope : lu ici pour la même raison que le GPU (les textures se créent avant loadPrefs).
     // Borné par la carte ; une valeur illisible donne 0, ramené à 1 = désactivé
     const std::string aniso = readPrefLine("anisotropy=");
@@ -455,8 +455,9 @@ void Application::drawFrame() {
         scripts->updateSounds();     // les sons accroché suivent leurs objet
     }
 
-    // l'oreille suit la caméra, une fois celle-ci à sa place définitive pour cette image 
-    audio->setListener(camera->getPosition(), camera->getFront());
+        // l'oreille, une fois la caméra à sa place définitive pour cette image. Elle regarde toujours
+    // comme la caméra : un son à gauche de l'écran s'entend à gauche, même posée sur la cible
+    audio->setListener(listenerPosition(), camera->getFront());
 
     profiler.mark(FrameProfiler::Physics);
     

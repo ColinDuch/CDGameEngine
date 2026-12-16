@@ -20,6 +20,10 @@ struct GameCamera {
     float stickSpeed = 140.0f;          // degrés par seconde, stick droit poussé à fond
     bool invertY = false;               // vrai : pousser vers le haut fait regarder vers le bas et inversement
 
+    // l'oreille sur la cible, à hauteur de tête (height), au lieu de la caméra. Elle regarde 
+    // Qand même comme la caméra  : un son  à gauche de l'écran s'entend à gauche 
+    bool listenFromTarget = false;
+
     // limites d'inclinaison en jeu, en degrés (négatif = regarde vers le bas)
     static constexpr float FIRST_PERSON_PITCH_LIMIT = 85.0f;    // ses pieds ou le ciel, sans aller jusqu'à la verticale 
     static constexpr float THIRD_PERSON_PITCH_MIN = -80.0f;     // caméra presque au-dessus du personnage 

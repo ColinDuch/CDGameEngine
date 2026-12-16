@@ -1313,6 +1313,12 @@ void Application::drawCameraPanel() {
             ImGui::DragFloat(Lang::tr("Stick speed"), &gameCamera.stickSpeed, 1.0f, 20.0f, 500.0f, "%.0f deg/s");
             ImGui::Checkbox(Lang::tr("Invert vertical axis"), &gameCamera.invertY);
         }
+        if (!firstPerson) {     // à la première personne, la caméra est déjà dans la tête
+            ImGui::Checkbox(Lang::tr("Listen from the target"), &gameCamera.listenFromTarget);
+            if (ImGui::IsItemHovered()) {
+                ImGui::SetTooltip("%s", Lang::tr("Sounds are heard from the target's head instead of the camera. Left and right still follow the screen."));
+            }
+        }
         if (ti < 0) {
             ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.2f, 1.0f), "%s", Lang::tr("No target: the editor camera stays in Play."));
         }

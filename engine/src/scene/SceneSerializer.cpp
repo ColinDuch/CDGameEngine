@@ -190,6 +190,7 @@ void SceneSerializer::save(const std::string& path,
     w.key("mouseSensitivity");  w.value(static_cast<double>(gameCamera.mouseSensitivity));
     w.key("stickSpeed");        w.value(static_cast<double>(gameCamera.stickSpeed));
     w.key("invertY");           w.value(gameCamera.invertY ? 1 : 0);    // pas de booleen en JSON c'est 0 ou 1
+    w.key("listenFromTarget");  w.value(gameCamera.listenFromTarget ? 1 : 0);
     w.endObject();
 
     w.endObject();   // ferme la RACINE
@@ -340,6 +341,7 @@ SceneData SceneSerializer::load(const std::string& path) {
         scene.gameCamera.mouseSensitivity = num("mouseSensitivity", defaults.mouseSensitivity);
         scene.gameCamera.stickSpeed       = num("stickSpeed", defaults.stickSpeed);
         scene.gameCamera.invertY          = num("invertY", 0.0f) != 0.0f;
+        scene.gameCamera.listenFromTarget = num("listenFromTarget", 0.0f) != 0.0f;
     }
 
     return scene;

@@ -178,6 +178,7 @@ void ScriptEngine::registerApi(lua_State* L) {
     reg("setCameraSensitivity", &ScriptEngine::api_setCameraSensitivity);
     reg("getCameraSensitivity", &ScriptEngine::api_getCameraSensitivity);
     reg("setCameraInvertY",     &ScriptEngine::api_setCameraInvertY);
+    reg("setListenFromTarget",  &ScriptEngine::api_setListenFromTarget);
     lua_setglobal(L, "Engine");
 }
 
@@ -555,6 +556,13 @@ int ScriptEngine::api_setCameraInvertY(lua_State* L) {
     return 0;
 }
 
+// setListenFromTarget(true) : on entend depuis la tête du personnage suivi, et non depuis la caméra
+int ScriptEngine::api_setListenFromTarget(lua_State* L) {
+    ScriptEngine* self = selfFromUpvalue(L);
+    if (self->gameCamera) self->gameCamera->listenFromTarget = lua_toboolean(L, 1) != 0;
+    return 0;
+}
+
 /*
 ---------------------------------------------------------------------------
 Créer et détruire en jeu
@@ -788,39 +796,65 @@ int ScriptEngine::api_playSound(lua_State* L) {
     return 0;
 }
 
-// Engine.playSoundAt("chemin", x, y, z, [volume], [hauteur]) : un effet posé dans le monde
+// Options d'un son 3D, lues à partir de l'argument n° first. Deux écritures :
+//   une table  { volume = 0.8, pitch = 1.2, loop = true, minDistance = 2, maxDistance = 30 }
+//              (chaque champ est facultatif, dans n'importe quel ordre)
+//   ou l'ancienne liste  volume, hauteur, boucle  : les scripts déjà écrits continuent de marcher
+static AudioSystem::SoundOptions readSoundOptions(lua_State* L, int first) {
+    AudioSystem::SoundOptions o;
+    if (lua_istable(L, first)) {
+        // lua_getfield pose la valeur du champ sur la pile : on la lit, puis on la retire
+        auto number = [&](const char* key, float& out) {
+            lua_getfield(L, first, key);
+            if (lua_isnumber(L, -1)) out = static_cast<float>(lua_tonumber(L, -1));
+            lua_pop(L, 1);
+        };
+        number("volume", o.volume);
+        number("pitch", o.pitch);
+        number("minDistance", o.minDistance);
+        number("maxDistance", o.maxDistance);
+        lua_getfield(L, first, "loop");
+        o.loop = lua_toboolean(L, -1) != 0;     // absent = nil = false : joué une fois
+        lua_pop(L, 1);
+    } else {
+        o.volume = static_cast<float>(luaL_optnumber(L, first, 1.0));
+        o.pitch  = static_cast<float>(luaL_optnumber(L, first + 1, 1.0));
+        o.loop   = lua_toboolean(L, first + 2) != 0;
+    }
+    return o;
+}
+
+// Engine.playSoundAt("chemin", x, y, z, [options]) : un effet posé dans le monde, joué une fois.
+// options : la table { volume, pitch, minDistance, maxDistance }, ou volume, hauteur
 int ScriptEngine::api_playSoundAt(lua_State* L) {
     ScriptEngine* self = selfFromUpvalue(L);
     const std::string rel = luaL_checkstring(L, 1);
     const glm::vec3 pos(static_cast<float>(luaL_checknumber(L, 2)),
                         static_cast<float>(luaL_checknumber(L, 3)),
                         static_cast<float>(luaL_checknumber(L, 4)));
-    const float volume = static_cast<float>(luaL_optnumber(L, 5, 1.0));
-    const float pitch  = static_cast<float>(luaL_optnumber(L, 6, 1.0));
+    const AudioSystem::SoundOptions options = readSoundOptions(L, 5);
     if (!self->audio) return 0;
 
     const std::string path = (std::filesystem::path(self->projectRoot) / rel).string();
-    if (!self->audio->playSoundAt(path, pos, volume, pitch) && self->reportedSounds.insert(rel).second) {
-        self->logText += Lang::fmt("playSoundAt: cannot read '%s'", rel.c_str()) + '\n';
+    if (!self->audio->playSoundAt(path, pos, options) && self->reportedSounds.insert(rel).second) {
+                self->logText += Lang::fmt("playSoundAt: cannot read '%s'", rel.c_str()) + '\n';
     }
     return 0;
 }
 
-
-// Engine.playSoundOn(i, "chemin", [volume], [hauteur], [boucle]) : un son qui suit l'objet i.
+// Engine.playSoundOn(i, "chemin", [options]) : un son qui suit l'objet i.
+// options : la table { volume, pitch, loop, minDistance, maxDistance }, ou volume, hauteur, boucle.
 // Rend un numéro pour Engine.stopSound, ou nil si le son n'a pas pu démarrer
 int ScriptEngine::api_playSoundOn(lua_State* L) {
     ScriptEngine* self = selfFromUpvalue(L);
     SceneObject* o = objectAt(L, 1);
     const int index = static_cast<int>(luaL_checkinteger(L, 1));
     const std::string rel = luaL_checkstring(L, 2);
-    const float volume = static_cast<float>(luaL_optnumber(L, 3, 1.0));
-    const float pitch  = static_cast<float>(luaL_optnumber(L, 4, 1.0));
-    const bool loop    = lua_toboolean(L, 5) != 0;     // absent = false : joué une fois
+    const AudioSystem::SoundOptions options = readSoundOptions(L, 3);
     if (!self->audio || !self->audio->isReady() || !o->active) { lua_pushnil(L); return 1; }
 
     const std::string path = (std::filesystem::path(self->projectRoot) / rel).string();
-    const int id = self->audio->playSoundTracked(path, worldPositionOf(*o), volume, pitch, loop);
+    const int id = self->audio->playSoundTracked(path, worldPositionOf(*o), options);
     if (id == 0) {
         if (self->reportedSounds.insert(rel).second) {
             self->logText += Lang::fmt("playSoundOn: cannot read '%s'", rel.c_str()) + "\n";
@@ -852,7 +886,7 @@ int ScriptEngine::api_playMusic(lua_State* L) {
 
     const std::string path = (std::filesystem::path(self->projectRoot) / rel).string();
     if (!self->audio->playMusic(path, volume, fade) && self->reportedSounds.insert(rel).second) {
-        self->logText += Lang::fmt("playMusic: cannot read '%S'", rel.c_str()) + "\n"; 
+        self->logText += Lang::fmt("playMusic: cannot read '%s'", rel.c_str()) + "\n"; 
     }
     return 0;
 }
