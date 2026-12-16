@@ -442,7 +442,7 @@ void Application::duplicateSelection() {
         copy->materialIndex = src->materialIndex;
         copy->metallic = src->metallic;
         copy->roughness = src->roughness;
-        copy->worldUvScale = src->worldUvScale;
+        copy->boxUvScale = src->boxUvScale;
         copy->scriptPath = src->scriptPath;
         copy->parent = src->parent;   // corrigé juste après
         copy->name = src->name + " copy";
@@ -941,7 +941,7 @@ Application::Snapshot Application::captureState() {
         os.name = o->name;
         os.parent = o->parent;
         os.materialIndex = o->materialIndex;
-        os.worldUvScale = o->worldUvScale;
+        os.boxUvScale = o->boxUvScale;
         os.animClip = o->animClip;
         os.animSpeed = o->animSpeed;
         os.animPlaying = o->animPlaying;
@@ -998,7 +998,7 @@ void Application::applySnapshot(const Snapshot& s) {
         varObj->metallic = os.metallic;
         varObj->roughness = os.roughness;
         varObj->name =os.name;
-        varObj->worldUvScale = os.worldUvScale;
+        varObj->boxUvScale = os.boxUvScale;
         varObj->animClip = os.animClip;
         varObj->animSpeed = os.animSpeed;
         varObj->animPlaying = os.animPlaying;

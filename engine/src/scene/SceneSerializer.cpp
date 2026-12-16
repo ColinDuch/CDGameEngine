@@ -374,7 +374,7 @@ void SceneSerializer::writeObject(JsonWriter& w, const SceneObject& obj,
     writeVec3(w, "scale", obj.scale);
     w.key("metallic");      w.value(static_cast<double>(obj.metallic));
     w.key("roughness");     w.value(static_cast<double>(obj.roughness));
-    w.key("worldUvScale");  w.value(static_cast<double>(obj.worldUvScale));
+    w.key("boxUvScale");  w.value(static_cast<double>(obj.boxUvScale));
     w.key("materialIndex"); w.value(static_cast<double>(obj.materialIndex));
     w.key("parent");        w.value(static_cast<double>(obj.parent));
     w.key("name");          w.value(obj.name);
@@ -402,7 +402,9 @@ SceneObjectData SceneSerializer::readObject(const JsonValue& o) {
     data.scriptPath =       o.has("scriptPath") ? o["scriptPath"].asString() : std::string("");
     data.metallic =         o.has("metallic") ? static_cast<float>(o["metallic"].asDouble()) : 0.0f;
     data.roughness =        o.has("roughness") ? static_cast<float>(o["roughness"].asDouble()) : 0.5f;
-    data.worldUvScale =     o.has("worldUvScale") ? static_cast<float>(o["worldUvScale"].asDouble()) : 0.0f;
+    // "worldUvScale" : ancien nom, du temps de la projection monde (scène d'avant le 16/12/2026)
+    data.boxUvScale =       o.has("boxUvScale") ? static_cast<float>(o["boxUvScale"].asDouble())
+                          : o.has("worldUvScale") ? static_cast<float>(o["worldUvScale"].asDouble()) : 0.0f;
     data.materialIndex =    o.has("materialIndex") ? static_cast<int>(o["materialIndex"].asDouble()) : -1;
     data.parent =           o.has("parent") ? static_cast<int>(o["parent"].asDouble()) : -1;
     data.name =             o.has("name") ? o["name"].asString() : std::string("");

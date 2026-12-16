@@ -14,7 +14,7 @@ Moteur de jeu vidéo 3D en **C++ / Vulkan** avec éditeur intégré, développé
 - **Frustum culling** par objet, désactivable, avec compteur d'objets cachés dans le Profileur
 - Chargement de modèles via Assimp (`.obj`, `.fbx`, `.gltf`, `.glb`, `.dae`, `.stl`), multi-matériaux par sous-mesh
 - Modes de rendu de diagnostic : damier gris/blanc (texture manquante), magenta (UV absentes), couleur unie du matériau
-- **Texture projetée depuis le monde** (triplanaire) pour le blockout : étirer un cube n'étire pas le damier
+- **Texture projetée** (triplanaire, dans le repère de l'objet) pour le blockout : le damier tourne avec l'objet, et étirer un cube n'étire pas ses cases de 0,5 m
 
 ### Animation squelettique
 

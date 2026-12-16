@@ -225,7 +225,7 @@ Remove from all=Retirer de partout
 Assign this material to all %d objects?=Assigner ce matériau aux %d objets ?
 Checker=Damier
 (default)=(par défaut)
-World-space texture (blockout)=Texture en espace monde (blockout)
+Projected texture (blockout)=Texture projetée (blockout)
 Tiling (units)=Répétition (unités)
 
 # --- Lumière / environnement ---

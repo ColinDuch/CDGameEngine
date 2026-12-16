@@ -17,7 +17,7 @@ layout(push_constant) uniform PushConstants {
     vec4 baseColor;
     float metallic;
     float roughness;
-    float worldUvScale;
+    float boxUvScale;
 } pc;
 
 // set 3 : matrices d'os. Au repos, toutes a l'identite.

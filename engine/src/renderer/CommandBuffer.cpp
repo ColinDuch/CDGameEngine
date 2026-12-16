@@ -259,10 +259,10 @@ void CommandBuffer::recordFrame(uint32_t imageIndex, const std::function<void(Vk
 
             PushConstants pushData;
             pushData.model = model;
-            // le damier de blockout fait sens qu'en projection monde : sans elle, l'objet n'a pas de
+            // le damier de blockout fait sens qu'en projection par objet : sans elle, l'objet n'a pas de
             // vraie texture, il montre le damier << texture manquante >> sur les UV de son maillage 
             RenderMode mode = sub.renderMode;
-            if (mode == RenderMode::Texture && sub.blockoutTexture && object->worldUvScale <= 0.0f) {
+            if (mode == RenderMode::Texture && sub.blockoutTexture && object->boxUvScale <= 0.0f) {
                 mode == RenderMode::MissingTexture;
             }
             pushData.renderMode = static_cast<int>(useMaterial ? RenderMode::Material : mode);
@@ -270,7 +270,7 @@ void CommandBuffer::recordFrame(uint32_t imageIndex, const std::function<void(Vk
             pushData.baseColor = glm::vec4(sub.baseColor, 1.0f);
             pushData.metallic  = object->metallic;
             pushData.roughness = object->roughness;
-            pushData.worldUvScale = object->worldUvScale;
+            pushData.boxUvScale = object->boxUvScale;
 
             vkCmdPushConstants(cmd, lay,
                 VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,

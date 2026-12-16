@@ -38,7 +38,7 @@ struct SceneObjectData {
     glm::vec3 scale;
     float metallic = 0.0f;
     float roughness = 0.5f;
-    float worldUvScale = 0.0f;
+    float boxUvScale = 0.0f;
     int materialIndex = -1;
     int parent = -1;
     std::string name;

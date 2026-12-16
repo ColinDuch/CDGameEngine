@@ -23,7 +23,7 @@ layout(push_constant) uniform PushConstants {
     vec4 baseColor;
     float metallic;
     float roughness;
-    float worldUvScale;
+    float boxUvScale;
 } pc;
 
 layout(binding = 1) uniform sampler2D texSampler;
@@ -112,14 +112,20 @@ float shadowFactor(vec3 worldPos, vec3 N, vec3 L) {
     return sum / 9.0;
 }
 
-// Projection triplanaire : les UV viennent de la POSITION MONDE, pas du maillage.
-// La texture ne s'etire donc jamais, quelle que soit l'echelle de l'objet.
-vec3 sampleAlbedoWorld() {
-    vec3 n = abs(normalize(fragNormal));
+// Projection triplanaire dans le repère de l'OBJET : les UV viennent de la position du pixel
+// dans l'objet, en mètres, pas du maillage. La texture suit la rotation et le déplacement
+// de l'objet, mais ne s'étire jamais avec son échelle : on annule la rotation, pas l'échelle.
+vec3 sampleAlbedoBox() {
+    // rotation seule de l'objet : les colonnes de model, normalisées pour retirer l'échelle
+    mat3 rot = mat3(normalize(pc.model[0].xyz), normalize(pc.model[1].xyz), normalize(pc.model[2].xyz));
+    mat3 toObject = transpose(rot);     // pour une rotation, la transposée est l'inverse
+
+    vec3 n = abs(toObject * normalize(fragNormal));     // normale dans le repère de l'objet
     const float MIN_WEIGHT_SUM = 1e-5;      // évite une division par zéro (normale nulle)
     vec3 w = n / max(n.x + n.y + n.z, MIN_WEIGHT_SUM);  // poids des trois projections
 
-    vec3 p = fragWorldPos / pc.worldUvScale;   // scale = taille reelle d'une tuile
+    // position depuis l'origine de l'objet, tournée avec lui ; boxUvScale = taille d'une tuile
+    vec3 p = toObject * (fragWorldPos - pc.model[3].xyz) / pc.boxUvScale;
     vec3 cx = texture(texSampler, p.zy).rgb;   // face regardant X
     vec3 cy = texture(texSampler, p.xz).rgb;   // face regardant Y
     vec3 cz = texture(texSampler, p.xy).rgb;   // face regardant Z
@@ -210,7 +216,7 @@ void main() {
                  ? applyNormalMap(mapNormal, uv, mat.normalStrength)
                  : normalize(fragNormal);
     } else {        // RENDER_TEXTURE
-        baseColor = (pc.worldUvScale > 0.0) ? sampleAlbedoWorld()
+        baseColor = (pc.boxUvScale > 0.0) ? sampleAlbedoBox()
                                             : texture(texSampler, fragTexCoord).rgb;
 
         if (pc.hasNormalMap == 1) {

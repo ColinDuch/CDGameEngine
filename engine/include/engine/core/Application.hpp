@@ -400,7 +400,7 @@ private:
         std::string name;
         int parent = -1;
         int materialIndex = -1;
-        float worldUvScale = 0.0f;
+        float boxUvScale = 0.0f;
         int animClip = -1;
         float animSpeed = 1.0f;
         bool animPlaying = true;

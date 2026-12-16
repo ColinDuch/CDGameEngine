@@ -145,8 +145,8 @@ void Application::drawAssetsPanel() {
         newObject->name = meshNames[selectedMeshIndex] + " " + std::to_string(sceneObjects.size());
         newObject->metallic  = availableMeshes[newObject->meshIndex]->getMetallic();
         newObject->roughness = availableMeshes[newObject->meshIndex]->getRoughness();
-        // Les primitives de blockout sont en projection monde par défaut.
-        newObject->worldUvScale = availableMeshes[selectedMeshIndex]->isSkinned() ? 0.0f : 1.0f;
+        // Les primitives de blockout sont en projection par objet par défaut.
+        newObject->boxUvScale = availableMeshes[selectedMeshIndex]->isSkinned() ? 0.0f : 1.0f;
         
         sceneObjects.push_back(newObject);
         commandBuffer->setSceneObjects(sceneObjects);
@@ -577,16 +577,16 @@ void Application::drawInspectorPanel() {
 
         ImGui::Separator();
 
-        bool worldUV = selected->worldUvScale > 0.0f;
-        if (ImGui::Checkbox(Lang::tr("World-space texture (blockout)"), &worldUV)) {
+        bool boxUV = selected->boxUvScale > 0.0f;
+        if (ImGui::Checkbox(Lang::tr("Projected texture (blockout)"), &boxUV)) {
             pushUndo();
-            selected->worldUvScale = worldUV ? 1.0f : 0.0f;
+            selected->boxUvScale = boxUV ? 1.0f : 0.0f;
         }
         if (ImGui::IsItemHovered()) {
             ImGui::SetTooltip("%s", Lang::tr("Unchecked: the texture follows the model's UVs. Primitives have no texture of their own and show the missing-texture checker."));
         }
-        if (worldUV) {
-            ImGui::DragFloat(Lang::tr("Tile size"), &selected->worldUvScale,
+        if (boxUV) {
+            ImGui::DragFloat(Lang::tr("Tile size"), &selected->boxUvScale,
                              0.05f, 0.05f, 50.0f, "%.2f");
             if (ImGui::IsItemActivated()) pushUndo();
         }

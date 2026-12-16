@@ -11,5 +11,5 @@ struct PushConstants {
     alignas(16) glm::vec4 baseColor{1.0f}; // offset 80
     float metallic  = 0.0f;                // offset 96
     float roughness = 0.5f;                // offset 100
-    float worldUvScale = 0.0f;             // offset 104 ; 0 = UV du maillage
+    float boxUvScale = 0.0f;             // offset 104 ; 0 = UV du maillage
 };

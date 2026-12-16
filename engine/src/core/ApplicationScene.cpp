@@ -1383,7 +1383,7 @@ std::shared_ptr<SceneObject> Application::createObject(const SceneObjectData& d,
     o->name = d.name.empty() ? ("Object " + std::to_string(sceneObjects.size())) : d.name;
     o->metallic = d.metallic;
     o->roughness = d.roughness;
-    o->worldUvScale = d.worldUvScale;
+    o->boxUvScale = d.boxUvScale;
     o->scriptPath = d.scriptPath;
     o->materialIndex = d.materialIndex;
     o->prefab = d.prefab;

@@ -47,8 +47,8 @@ public:
     float metallic  = 0.0f;
     float roughness = 0.5f;
 
-    // > 0 : texture projetée depuis le monde (blockout), valeur = taille d'une tuile.
-    float worldUvScale = 0.0f;
+    // > 0 : texture projetée dans le repère de l'objet (blockout), valeur = taille d'une tuile en mètres.
+    float boxUvScale = 0.0f;
 
     int materialIndex = -1;   // -1 = aucun matériau assigné
     

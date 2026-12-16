@@ -20,7 +20,7 @@ namespace {
     // Normale plate : tous les pixels sont identiques, 2 x 2 suffit
     constexpr int FLAT_NORMAL_SIZE = 2;
 
-    // Damier de blockout : une tuile = 1 m, la taille de tuile par défaut de la projection monde.
+    // Damier de blockout : une tuile = 1 m, la taille de tuile par défaut de la projection par objet.
     constexpr int BLOCKOUT_SIZE             = 256;  // pixels pour 1 m
     constexpr int BLOCKOUT_CELLS            = 2;    // cases par côté : des cases de 0.5 m
     constexpr int BLOCKOUT_LINE_PX          = 8;    // épaisseur de la ligne du mètre : 4 px = environ 1,5 cm
