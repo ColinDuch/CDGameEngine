@@ -15,6 +15,7 @@
 #include <ImGuiFileDialog.h>
 #include <ImGuizmo.h>
 #include <imgui.h>
+#include <imgui_internal.h> // ImguiDockNode : le rectangle de la vue 3D
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -839,7 +840,7 @@ void Application::buildUI() {
     }
 
     // Un ID de dockspace PAR MODE : chaque mode garde sa propre disposition.
-    ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), dockFlags);
+    const ImGuiID dockspaceId = ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), dockFlags);
 
     ImGuiIO& undoIo = ImGui::GetIO();
     if (undoIo.KeyCtrl && !undoIo.WantTextInput && !isPlaying && !capturingKey() && !settingsOpen) {
@@ -856,6 +857,7 @@ void Application::buildUI() {
 
     // en Play, la vue jeu : seuls la barre de menus (Stop) et le HUD restent
     const bool gameView = isPlaying && maximizeOnPlay && !showEditorInPlay;
+    updateViewportRect(dockspaceId, gameView);
     commandBuffer->setGridVisible(gridVisible && !gameView);
 
     // en refermant la page, on enregistre tous les réglages d'un coup
@@ -1043,18 +1045,40 @@ void Application::drawLightPanel() {
     ImGui::End();
 }
 
+void Application::updateViewportRect(ImGuiID dockspaceId, bool gameView) {
+    // en dessous de cette taille (pixels), la vue est trop petite pour ses incrustations
+    constexpr float VIEWPORT_MIN_SIZE = 150.0f;
+
+    // par défaut : toute la fenêtre sous la barre des menus
+    const ImGuiViewport* vp = ImGui::GetMainViewport();
+    viewportPos = vp->WorkPos;
+    viewportSize = vp->WorkSize;
+    viewportVisible = true;
+    if (gameView) return;       // vue jeu : aucun paneau, toute la fenêtre est la vue
+
+    const ImGuiDockNode* central = ImGui::DockBuilderGetCentralNode(dockspaceId);
+    if (!central) return;
+    viewportPos = central->Pos;
+    viewportSize = central->Size;
+
+    // une fenêtre ancrée au centre (l'import, par exmple) recouvre toute la vue 
+    const bool covered = central->Windows.Size > 0;
+    const bool tooSmall = viewportSize.x < VIEWPORT_MIN_SIZE || viewportSize.y < VIEWPORT_MIN_SIZE;
+    viewportVisible = !covered && !tooSmall;
+}
+
 void Application::drawFpsCounter() {
     if (!showFpsCounter && !showProfiler) return;
 
+    if (!viewportVisible) return;   // vue recouverte : il flotterait au-dessus d'une fenêtre 
+
     ImGuiIO& io = ImGui::GetIO();
 
-    // Positionne l'overlay en haut à droite.
-    const float pad = 10.0f;
-    ImVec2 workPos = ImGui::GetMainViewport()->WorkPos;
-    ImVec2 workSize = ImGui::GetMainViewport()->WorkSize;
-    ImVec2 windowPos = ImVec2(workPos.x + workSize.x - pad, workPos.y + pad);
-    ImGui::SetNextWindowPos(windowPos, ImGuiCond_Always, ImVec2(1.0f, 0.0f));
-    ImGui::SetNextWindowBgAlpha(0.35f);  // fond semi-transparent
+    // en haut à gauche de la vue 3D, comme les statistiques de Blender : le gizmo a le coin droit
+    constexpr float MARGIN = 10.0f;         // écrat avec les bords de la vue (pixels)
+    constexpr float BG_ALPHA = 0.35f;       // fond semi-transparent : la scène reste visible derrière
+    ImGui::SetNextWindowPos(ImVec2(viewportPos.x + MARGIN, viewportPos.y + MARGIN), ImGuiCond_Always);
+    ImGui::SetNextWindowBgAlpha(BG_ALPHA);
 
     ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration
                            | ImGuiWindowFlags_NoDocking
@@ -1062,7 +1086,8 @@ void Application::drawFpsCounter() {
                            | ImGuiWindowFlags_NoSavedSettings
                            | ImGuiWindowFlags_NoFocusOnAppearing
                            | ImGuiWindowFlags_NoNav
-                           | ImGuiWindowFlags_NoMove;
+                           | ImGuiWindowFlags_NoMove
+                           | ImGuiWindowFlags_NoBringToFrontOnFocus;    // reste sous les fenêtres flottantes
 
     if (ImGui::Begin("FPS Overlay", nullptr, flags)) {
         ImGui::Text(Lang::tr("%.1f FPS"), io.Framerate);

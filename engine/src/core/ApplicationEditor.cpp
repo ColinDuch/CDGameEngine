@@ -767,11 +767,17 @@ void Application::updateBrush() {
 }
 
 void Application::drawAxisGizmo() {
-    if (!showAxisGizmo) return;
+    if (!showAxisGizmo || !viewportVisible) return;
 
-    ImGuiIO& io = ImGui::GetIO();
-    const float size = 55.0f;                                  // rayon du widget
-    ImVec2 center(io.DisplaySize.x - size - 25.0f, size + 45.0f);
+    constexpr float size            = 55.0f;    // rayon du widget (pixels)
+    constexpr float MARGIN          = 25.0f;    // écart avec les bords de la vue (pixels)
+    constexpr float LINE_WIDTH      = 3.0f;     // épaisseur des axes (pixels)
+    constexpr float TIP_RADIUS      = 9.0f;     // boudt d'un axe positif, avec sa lettre (pixels)
+    constexpr float BACK_RADIUS     = 7.0f;     // bout d'un axe négatif, sans lettre (pixels)
+    constexpr float BACK_OUTLINE    = 2.0f;     // contour coloré du bout négatif (pixels)
+
+    // coin haut-droit de la vue 3D, et non de la fenêtre : il suit la taille des panneaux
+    const ImVec2 center(viewportPos.x + viewportSize.x - size - MARGIN, viewportPos.y + size + MARGIN);
 
     glm::mat3 viewRot(camera->getViewMatrix());   // rotation monde -> vue
 
@@ -803,18 +809,19 @@ void Application::drawAxisGizmo() {
         for (int j = i + 1; j < 6; ++j)
             if (tips[j].depth < tips[i].depth) std::swap(tips[i], tips[j]);
 
+    // derrière les fenêtres : une fenêtre flottante posée dessus le cache, et non l'inverse
     ImDrawList* dl = ImGui::GetForegroundDrawList();
     for (int i = 0; i < 6; ++i) {
         const Tip& t = tips[i];
         if (t.positive) {
-            dl->AddLine(center, t.p, t.col, 3.0f);
-            dl->AddCircleFilled(t.p, 9.0f, t.col);
+            dl->AddLine(center, t.p, t.col, LINE_WIDTH);
+            dl->AddCircleFilled(t.p, TIP_RADIUS, t.col);
             ImVec2 textSize = ImGui::CalcTextSize(t.name);
             dl->AddText(ImVec2(t.p.x - textSize.x * 0.5f, t.p.y - textSize.y * 0.5f),
                 IM_COL32(20, 20, 20, 255), t.name);
         } else {
-            dl->AddCircleFilled(t.p, 7.0f, IM_COL32(35, 35, 35, 190));
-            dl->AddCircle(t.p, 7.0f, t.col, 0, 2.0f);
+            dl->AddCircleFilled(t.p, BACK_RADIUS, IM_COL32(35, 35, 35, 190));
+            dl->AddCircle(t.p, BACK_RADIUS, t.col, 0, BACK_OUTLINE);
         }
     }
 }

@@ -104,6 +104,10 @@ target_include_directories(imgui PUBLIC
 
 target_link_libraries(imgui PUBLIC glfw Vulkan::Vulkan)
 
+# Opérateurs + - * sur ImVec2, exigés par imgui_internal.h (le rectangle de la vue 3D).
+# PUBLIC : tout ce qui utilise ImGui les voit de la même façon, quel que soit l'ordre des include.
+target_compile_definitions(imgui PUBLIC IMGUI_DEFINE_MATH_OPERATORS)
+
 add_subdirectory(engine)
 add_subdirectory(game)
 

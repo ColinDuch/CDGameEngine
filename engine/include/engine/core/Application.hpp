@@ -124,6 +124,15 @@ private:
     void drawScriptConsole();
     void drawStartupPanel();
     void drawAxisGizmo();
+
+    // ---- Vue 3D : le trou au milieu des panneaux (noeud central du dockspace) ----
+    // Les incrustations (gizmo d'orientation, FPS, profileur) s'y placent, comme dans la vue 3D
+    // de Blender, au lieu des coins de la fenêtre : un panneau ne les rcouvre plus.
+    ImVec2 viewportPos{};           // coint haut-gauche, en pixels
+    ImVec2 viewportSize{};          // largeur et hauteur, en pixels
+    bool viewportVisible = true;    // faux si une fenêtre y est ancrée ou si elle est trop petite 
+    void updateViewportRect(ImGuiID dockspaceId, bool gameView);
+    
     bool showCameraPanel = false;
     void drawCameraPanel();
     bool showAnimationPanel = true;
