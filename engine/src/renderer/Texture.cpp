@@ -20,59 +20,10 @@ Texture::Texture(const VulkanContext& ctx, const std::string& filepath)
 
 Texture::Texture(const VulkanContext& ctx, const unsigned char* pixels, int width, int height)
     : physicalDevice(ctx.physicalDevice), device(ctx.device) {
-    createTextureImageFromPixels(pixels, width, height, ctx.commandPool, ctx.graphicsQueue);
+    const VkDeviceSize imageSize = static_cast<VkDeviceSize>(width) * height * 4;   // RGBA, 1 octet par canal
+    createImage(pixels, imageSize, width, height, ctx.commandPool, ctx.graphicsQueue);
     createTextureImageView();
     createTextureSampler();
-}
-
-void Texture::createTextureImageFromPixels(const unsigned char* pixels, int width, int height,
-                                           VkCommandPool commandPool, VkQueue graphicsQueue) {
-    VkDeviceSize imageSize = static_cast<VkDeviceSize>(width) * height * 4;
-
-    VkDeviceMemory stagingMemory;
-    VkBuffer stagingBuffer = createStagingBuffer(pixels, imageSize, stagingMemory);
-
-    VkImageCreateInfo imageInfo{};
-    imageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-    imageInfo.imageType = VK_IMAGE_TYPE_2D;
-    imageInfo.extent.width = static_cast<uint32_t>(width);
-    imageInfo.extent.height = static_cast<uint32_t>(height);
-    imageInfo.extent.depth = 1;
-    imageInfo.mipLevels = 1;
-    imageInfo.arrayLayers = 1;
-    imageInfo.format = VK_FORMAT_R8G8B8A8_SRGB;
-    imageInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
-    imageInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-    imageInfo.usage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
-    imageInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-    imageInfo.samples = VK_SAMPLE_COUNT_1_BIT;
-
-    if (vkCreateImage(device, &imageInfo, nullptr, &image) != VK_SUCCESS) {
-        throw std::runtime_error("failed to create texture image!");
-    }
-
-    VkMemoryRequirements memRequirements;
-    vkGetImageMemoryRequirements(device, image, &memRequirements);
-
-    VkMemoryAllocateInfo allocInfo{};
-    allocInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
-    allocInfo.allocationSize = memRequirements.size;
-    allocInfo.memoryTypeIndex = BufferUtils::findMemoryType(
-        physicalDevice, memRequirements.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT
-    );
-
-    if (vkAllocateMemory(device, &allocInfo, nullptr, &imageMemory) != VK_SUCCESS) {
-        throw std::runtime_error("failed to allocate texture image memory!");
-    }
-
-    vkBindImageMemory(device, image, imageMemory, 0);
-
-    transitionImageLayout(commandPool, graphicsQueue, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-    copyBufferToImage(commandPool, graphicsQueue, stagingBuffer, static_cast<uint32_t>(width), static_cast<uint32_t>(height));
-    transitionImageLayout(commandPool, graphicsQueue, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-
-    vkDestroyBuffer(device, stagingBuffer, nullptr);
-    vkFreeMemory(device, stagingMemory, nullptr);
 }
 
 Texture::~Texture() {
@@ -100,38 +51,41 @@ void Texture::createTextureImage(const std::string& filepath, VkCommandPool comm
         format = VK_FORMAT_R8G8B8A8_SRGB;
     }
 
-    // Mipmaps seulement pour l'environnement HDR (moyenne du ciel + flou de rugosité).
-    mipLevels = isHdr
-        ? static_cast<uint32_t>(std::floor(std::log2(std::max(texWidth, texHeight)))) + 1
-        : 1;
-
     std::cout << "Chargement texture: " << filepath << (isHdr ? " [HDR]" : "")
               << " -> " << texWidth << "x" << texHeight << std::endl;
-
+    
     if (!pixels) {
         throw std::runtime_error("failed to load texture image: " + filepath);
     }
 
+    createImage(pixels, imageSize, texWidth, texHeight, commandPool, graphicsQueue);
+    stbi_image_free(pixels);    // createImage en a fait une copie : on peut livérer
+}
+
+void Texture::createImage(const void* pixels, VkDeviceSize imageSize, int width, int height,
+                          VkCommandPool commandPool, VkQueue graphicsQueue) {
+    // Une chaîne de mipmaps complète : chaque niveau fait la moitié du précérdent, jusqu'à 1 pixel.
+    // 256 px -> 256, 128, 64, 32, 16, 8, 4, 2, 1 : donc 9 niveaux = floor(log2(256)) +1.
+    mipLevels = static_cast<uint32_t>(std::floor(std::log2(std::max(width, height)))) + 1;
+
     VkDeviceMemory stagingMemory;
     VkBuffer stagingBuffer = createStagingBuffer(pixels, imageSize, stagingMemory);
-
-    stbi_image_free(pixels);
 
     VkImageCreateInfo imageInfo{};
     imageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
     imageInfo.imageType = VK_IMAGE_TYPE_2D;
-    imageInfo.extent.width = static_cast<uint32_t>(texWidth);
-    imageInfo.extent.height = static_cast<uint32_t>(texHeight);
+    imageInfo.extent.width = static_cast<uint32_t>(width);
+    imageInfo.extent.height = static_cast<uint32_t>(height);
     imageInfo.extent.depth = 1;
-    imageInfo.mipLevels = 1;
+    imageInfo.mipLevels = mipLevels;
     imageInfo.arrayLayers = 1;
     imageInfo.format = format;
     imageInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
     imageInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+    // TRANSFER_SRC : chaque niveau sert de source au blit qui fabrique le suivant
     imageInfo.usage = VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
     imageInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
     imageInfo.samples = VK_SAMPLE_COUNT_1_BIT;
-    imageInfo.mipLevels = mipLevels;
 
     if (vkCreateImage(device, &imageInfo, nullptr, &image) != VK_SUCCESS) {
         throw std::runtime_error("failed to create texture image!");
@@ -153,13 +107,12 @@ void Texture::createTextureImage(const std::string& filepath, VkCommandPool comm
 
     vkBindImageMemory(device, image, imageMemory, 0);
 
+    // les pixels vont dans le niveau 0, puis generateMipmaps fabrique les autres
     transitionImageLayout(commandPool, graphicsQueue, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-    copyBufferToImage(commandPool, graphicsQueue, stagingBuffer, static_cast<uint32_t>(texWidth), static_cast<uint32_t>(texHeight));
-    transitionImageLayout(commandPool, graphicsQueue, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-    copyBufferToImage(commandPool, graphicsQueue, stagingBuffer, static_cast<uint32_t>(texWidth), static_cast<uint32_t>(texHeight));
+    copyBufferToImage(commandPool, graphicsQueue, stagingBuffer, static_cast<uint32_t>(width), static_cast<uint32_t>(height));
 
     if (mipLevels > 1) {
-        generateMipmaps(commandPool, graphicsQueue, texWidth, texHeight);   // finit en SHADER_READ_ONLY
+        generateMipmaps(commandPool, graphicsQueue, width, height);     // finit en SHADER_READ_ONLY
     } else {
         transitionImageLayout(commandPool, graphicsQueue, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     }
@@ -198,10 +151,9 @@ void Texture::transitionImageLayout(VkCommandPool commandPool, VkQueue graphicsQ
     barrier.image = image;
     barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
     barrier.subresourceRange.baseMipLevel = 0;
-    barrier.subresourceRange.levelCount = 1;
+    barrier.subresourceRange.levelCount = mipLevels;    // tous les niveaux changent ensemble
     barrier.subresourceRange.baseArrayLayer = 0;
     barrier.subresourceRange.layerCount = 1;
-    barrier.subresourceRange.levelCount = mipLevels;
 
     VkPipelineStageFlags sourceStage;
     VkPipelineStageFlags destinationStage;
@@ -253,10 +205,9 @@ void Texture::createTextureImageView() {
     viewInfo.format = format;
     viewInfo.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
     viewInfo.subresourceRange.baseMipLevel = 0;
-    viewInfo.subresourceRange.levelCount = 1;
+    viewInfo.subresourceRange.levelCount = mipLevels;   // la vue montre tous les niveaux au sampler
     viewInfo.subresourceRange.baseArrayLayer = 0;
     viewInfo.subresourceRange.layerCount = 1;
-    viewInfo.subresourceRange.levelCount = mipLevels;
 
     if (vkCreateImageView(device, &viewInfo, nullptr, &imageView) != VK_SUCCESS) {
         throw std::runtime_error("failed to create texture image view!");

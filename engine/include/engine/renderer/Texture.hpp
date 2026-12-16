@@ -20,10 +20,12 @@ public:
 
 private:
     void createTextureImage(const std::string& filepath, VkCommandPool commandPool, VkQueue graphicsQueue);
+    // Partie commune aux deux constructeurs : image GPU, copie des pixels, puis mipmaps.
+    // pixels au format de 'format' (4 canaux), imageSize en octets.
+    void createImage(const void* pixels, VkDeviceSize imageSize, int width, int height,
+                     VkCommandPool commandPool, VkQueue graphicsQueue);
     void createTextureImageView();
     void createTextureSampler();
-    void createTextureImageFromPixels(const unsigned char* pixels, int width, int height,
-        VkCommandPool commandPool, VkQueue graphicsQueue);
     void generateMipmaps(VkCommandPool commandPool, VkQueue graphicsQueue,
         int texWidth, int texHeight);
 

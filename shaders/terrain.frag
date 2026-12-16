@@ -236,7 +236,11 @@ void main() {
     vec2 uvN = vec2(atan(N.y, N.x) / (2.0 * PI_ENV) + 0.5,
                     0.5 - asin(clamp(N.z, -1.0, 1.0)) / PI_ENV);
 
-    const float ENV_MAX_LOD = 9.0;
+    // Mipmaps : un niveau élevé = moyenne floue du ciel. On s'arrête au niveau de 4 x 2 pixels
+    // (3 niveaux avant le dernier, 1 x 1) : assez flou, mais le haut et le bas du ciel restent
+    // distincts. Lu dans la texture : vaut pour un ciel de 64 px comme pour un HDR de 4096 px.
+    const float ENV_LEVELS_ABOVE_LAST = 3.0;
+    float ENV_MAX_LOD = max(float(textureQueryLevels(envSampler)) - 1.0 - ENV_LEVELS_ABOVE_LAST, 0.0);
     vec3 envReflect = textureLod(envSampler, uvR, roughness * ENV_MAX_LOD).rgb;
     vec3 irradiance = textureLod(envSampler, uvN, ENV_MAX_LOD).rgb;
 
