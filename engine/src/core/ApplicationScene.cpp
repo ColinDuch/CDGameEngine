@@ -33,6 +33,23 @@ int Application::createMaterial(const std::string& name) {
     return static_cast<int>(materials.size() - 1);
 }
 
+// Retire un matériau de la bibliothèque. Les objets et les couches de terrain qui l'utilisaient
+// repassent au matériau par défaut (-1), et les numéros des matériaux suivants bassent de 1.
+void Application::deleteMaterial(int index) {
+    if (index < 0 || index >= static_cast<int>(materials.size())) return;
+    pushUndo();     // l'instantané garde le matériau en vie : Ctrl+Z le rend
+
+    // le numéro d'un matériau une foiis celui-ci retiré de la liste
+    auto shifted = [index](int m) { return m == index ? -1 : (m > index ? m - 1 : m); };
+    for (auto& o : sceneObjects) o->materialIndex = shifted(o->materialIndex);
+    for (int& layer : terrain->layerMaterial) layer = shifted(layer);
+
+    materials.erase(materials.begin() + index);
+    // la selection passe au matériau suivant, qui a pris sa place (ou au dernier, ou à aucun)
+    selectedMaterial = std::min(index, static_cast<int>(materials.size()) - 1);
+    refreshMaterialSets();
+}
+
 void Application::refreshMaterialSets() {
     std::vector<VkDescriptorSet> sets;
     sets.reserve(materials.size());

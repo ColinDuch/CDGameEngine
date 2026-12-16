@@ -778,6 +778,32 @@ void Application::drawMaterialPanel() {
         return;
     }
 
+    // --- Suppression, avec confirmation : on dit ce qui perdra ce matériau ---
+    if (ImGui::Button(Lang::tr("Delete material"))) ImGui::OpenPopup("##deletematerial");
+    if (ImGui::BeginPopupModal("##deletematerial", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        int objectUses = 0, layerUses = 0;
+        for (const auto& o : sceneObjects) if (o->materialIndex == selectedMaterial) ++objectUses;
+        for (int layer : terrain->layerMaterial) if (layer == selectedMaterial) ++layerUses;
+
+        ImGui::Text(Lang::tr("Delete \"%s\"?"), materials[selectedMaterial]->getName().c_str());
+        ImGui::Text(Lang::tr("Used by %d object(s) and %d terrain layer(s): they will get the default material."),
+                    objectUses, layerUses);
+        ImGui::TextDisabled("%s", Lang::tr("Ctrl+Z brings it back."));
+
+        bool deleted = false;
+        if (ImGui::Button(Lang::tr("Confirm"))) {
+            deleteMaterial(selectedMaterial);
+            deleted = true;
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(Lang::tr("Cancel"))) ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+
+        // le matériau affiché n'existe plus : le panneau se redessine à l'image suivante
+        if (deleted) { ImGui::End(); return; }
+    }
+
     MaterialAsset& m = *materials[selectedMaterial];
     MaterialParams& p = m.params();
     bool changed = false;

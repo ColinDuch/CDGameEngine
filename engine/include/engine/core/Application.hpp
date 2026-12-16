@@ -264,6 +264,7 @@ private:
     void drawMaterialPanel();
     void refreshMaterialSets();
     int  createMaterial(const std::string& name);
+    void deleteMaterial(int index);     // annulable : l'instantané garde le matériau en vie
 
     std::unique_ptr<Terrain> terrain;
     int terrainResX = 128;
@@ -438,6 +439,10 @@ private:
         glm::vec3 lightDirection{0.0f}, lightColor{1.0f};
         float lightIntensity = 1.0f, ambientStrength = 0.2f, shininess = 32.0f;
         std::vector<MachineState> machines;
+        // la bibliothèque de matériaux : shared_ptr, la copie est légère et garde en vie 
+        // un matériau supprimé tant que Ctrl+Z peut la rendre
+        std::vector<std::shared_ptr<MaterialAsset>> materials;
+        int layerMaterial[4] = { -1, -1, -1, -1 };  // matériau de chaque couche du terrain
         std::vector<GameAction> gameActions;
         std::vector<GameSequence> gameSequences;
     };

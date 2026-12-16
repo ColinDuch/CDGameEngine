@@ -579,3 +579,8 @@ Anisotropic filtering=Filtrage anisotrope
 Off=Désactivé
 Keeps textures sharp when seen at a grazing angle (floors, walls). Higher = sharper, negligible cost on a recent card.=Garde les textures nettes vues de biais (sols, murs). Plus haut = plus net, coût négligeable sur une carte récente.
 Not supported by this graphics card.=Non pris en charge par cette carte graphique.
+
+Delete material=Supprimer le matériau
+Delete "%s"?=Supprimer « %s » ?
+Used by %d object(s) and %d terrain layer(s): they will get the default material.=Utilisé par %d objet(s) et %d couche(s) de terrain : ils reprendront le matériau par défaut.
+Ctrl+Z brings it back.=Ctrl+Z le fait revenir.

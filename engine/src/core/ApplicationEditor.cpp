@@ -956,6 +956,8 @@ Application::Snapshot Application::captureState() {
     s.terrainRenderMode = commandBuffer->getTerrainRenderMode();
     s.layers = terrainLayers;
     s.tPos = terrain->position; s.tOri = terrain->orientation; s.tScale = terrain->scale;
+    s.materials = materials;
+    std::copy(std::begin(terrain->layerMaterial), std::end(terrain->layerMaterial), s.layerMaterial);
 
     // Le relief n'est recopié que s'il a changé depuis le dernier instantané.
     if (heightsCache && heightsCacheVersion == terrain->getVersion()) {
@@ -1028,6 +1030,14 @@ void Application::applySnapshot(const Snapshot& s) {
     }
 
     terrain->position = s.tPos; terrain->orientation = s.tOri; terrain->scale = s.tScale;
+    // ---- Matériaux : la liste, puis les couches du terrain qui la référencent ----
+    materials = s.materials;
+    std::copy(std::begin(s.layerMaterial), std::end(s.layerMaterial), terrain->layerMaterial);
+    if (selectedMaterial >= static_cast<int>(materials.size())) {
+        selectedMaterial = static_cast<int>(materials.size()) - 1;  // -1 si la liste est vide
+    }
+    refreshMaterialSets();
+
     terrain->setUvTiling(s.uvTiling);
     commandBuffer->setTerrainRenderMode(s.terrainRenderMode);
     commandBuffer->setTerrainLayers(s.layers);
