@@ -252,7 +252,7 @@ void Application::loadBuiltinMeshes() {
         { "assets/models/Primitive_Slope.fbx",    "Slope" },
         { "assets/models/Primitive_Plane.fbx",    "Plane" },
     };
-    const std::string kBlockoutTex = "assets/textures/checker_blockout.png";
+    const std::string kBlockoutTex = TextureCache::BLOCKOUT;    // damier généré : cases de 0.5 m
 
     for (const auto& p : kPrimitives) {
         try {

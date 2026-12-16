@@ -14,9 +14,15 @@ namespace TextureCache {
     // Texture chargée depuis un fichier. Lève si le fichier est illisible.
     std::shared_ptr<Texture> get(const VulkanContext& ctx, const std::string& filepath);
 
-    // Textures procédurales partagées (damier de diagnostic, normale plate).
+    // Textures procédurales partagées (damier de diagnostic, normale plate, damier de blockout).
     std::shared_ptr<Texture> getChecker(const VulkanContext& ctx);
     std::shared_ptr<Texture> getFlatNormal(const VulkanContext& ctx);
+    std::shared_ptr<Texture> getBlockout(const VulkanContext& ctx);
+
+    // Le damier de blockout s'utilise comme un chemin de texture : get(ctx, BLOCKOUT) la fabrique.
+    // Un nom qui commence pas '#' ne peut pas être un vrai fichier : il désigne une texture générée.
+    inline constexpr const char* BLOCKOUT = "#blockout";
+    inline bool isProcedural(const std::string& path) { return !path.empty() && path[0] =='#'; }
 
     // Retire les entrées dont plus personne ne se sert. Purement cosmétique.
     void purge();

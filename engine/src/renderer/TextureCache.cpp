@@ -19,10 +19,20 @@ namespace {
 
     // Normale plate : tous les pixels sont identiques, 2 x 2 suffit
     constexpr int FLAT_NORMAL_SIZE = 2;
+
+    // Damier de blockout : une tuile = 1 m, la taille de tuile par défaut de la projection monde.
+    constexpr int BLOCKOUT_SIZE             = 256;  // pixels pour 1 m
+    constexpr int BLOCKOUT_CELLS            = 2;    // cases par côté : des cases de 0.5 m
+    constexpr int BLOCKOUT_LINE_PX          = 8;    // épaisseur de la ligne du mètre : 4 px = environ 1,5 cm
+    // gris doux (0 = noir, 255 = blanc) : assez de contraste pour lire la forme sans se fatiguer les yeux
+    constexpr unsigned char BLOCKOUT_LIGHT  = 190;
+    constexpr unsigned char BLOCKOUT_DARK   = 165;
+    constexpr unsigned char BLOCKOUT_LINE   = 80;
 }
 
 std::shared_ptr<Texture> TextureCache::get(const VulkanContext& ctx,
                                            const std::string& filepath) {
+    if (filepath == BLOCKOUT) return getBlockout(ctx);  // texture générée, pas un fichier
     auto it = entries.find(filepath);
     if (it != entries.end()) {
         if (auto existing = it->second.lock()) return existing;
@@ -57,6 +67,20 @@ std::shared_ptr<Texture> TextureCache::getFlatNormal(const VulkanContext& ctx) {
     auto pixels = generateFlatNormal();
     auto tex = std::make_shared<Texture>(ctx, pixels.data(), FLAT_NORMAL_SIZE, FLAT_NORMAL_SIZE);
     entries[kFlatNormal] = tex;
+    return tex;
+}
+
+std::shared_ptr<Texture> TextureCache::getBlockout(const VulkanContext& ctx) {
+    auto it = entries.find(BLOCKOUT);
+    if (it != entries.end()) {
+        if (auto existing = it->second.lock()) return existing;
+        entries.erase(it);
+    }
+
+    auto pixels = generateBlockoutGrid(BLOCKOUT_SIZE, BLOCKOUT_CELLS, BLOCKOUT_LINE_PX,
+                                       BLOCKOUT_LIGHT, BLOCKOUT_DARK, BLOCKOUT_LINE);
+    auto tex = std::make_shared<Texture>(ctx, pixels.data(), BLOCKOUT_SIZE, BLOCKOUT_SIZE);
+    entries[BLOCKOUT] = tex;
     return tex;
 }
 

@@ -1,7 +1,11 @@
 #define GLM_ENABLE_EXPERIMENTAL
+
+#include <engine/renderer/TextureCache.hpp>
+
 #include <engine/scene/GltfExporter.hpp>
 #include <engine/scene/JsonWriter.hpp>
 #include <engine/scene/Base64.hpp>
+
 #include <glm/gtc/quaternion.hpp>
 #include <glm/gtx/quaternion.hpp>
 #include <fstream>
@@ -119,26 +123,40 @@ void GltfExporter::exportScene(const std::string& filepath,
     }
     w.endArray();
 
-    w.key("images");
-    w.beginArray();
-    std::vector<std::vector<uint8_t>> imageBytesList;
-    for (const auto& texPath : meshTexturePaths) {
-        imageBytesList.push_back(readFileBytes(texPath));
-        std::string imgB64 = Base64::encode(imageBytesList.back());
-        w.beginObject();
-        w.key("uri"); w.value("data:image/png;base64," + imgB64);
-        w.endObject();
-    }
-    w.endArray();
-
-    w.key("textures");
-    w.beginArray();
+    // --- Images / Textures / Matériaux ---
+    // Une image par mesh dont la texture est un vrai fichier. Une texture générée par le moteur
+    // (nom en '#', comme le damier de blockout) ou absente n'a pas de fichier : le mesh garde
+    // un matériau sans texture, au lieu de faire échouer tout l'export.
+    std::vector<int> imageOfMesh(meshTexturePaths.size(), -1);     // -1 = pas d'image
+    std::vector<std::string> imagePaths;
     for (size_t m = 0; m < meshTexturePaths.size(); m++) {
-        w.beginObject();
-        w.key("source"); w.value(static_cast<int>(m));
-        w.endObject();
+        const std::string& texPath = meshTexturePaths[m];
+        if (texPath.empty() || TextureCache::isProcedural(texPath)) continue;
+        imageOfMesh[m] = static_cast<int>(imagePaths.size());
+        imagePaths.push_back(texPath);
     }
-    w.endArray();
+
+    // glTF n'accepte pas de liste vide : sans aucune image, on n'écrit ni "images" ni "textures"
+    if (!imagePaths.empty()) {
+        w.key("images");
+        w.beginArray();
+        for (const auto& texPath : imagePaths) {
+            w.beginObject();
+            w.key("uri"); w.value("data:image/png;base64," + Base64::encode(readFileBytes(texPath)));
+            w.endObject();
+        }
+        w.endArray();
+
+        // une texture par image, dans le même ordre
+        w.key("textures");
+        w.beginArray();
+        for (size_t i = 0; i < imagePaths.size(); i++) {
+            w.beginObject();
+            w.key("source"); w.value(static_cast<int>(i));
+            w.endObject();
+        }
+        w.endArray();
+    }
 
     w.key("materials");
     w.beginArray();
@@ -146,10 +164,12 @@ void GltfExporter::exportScene(const std::string& filepath,
         w.beginObject();
         w.key("pbrMetallicRoughness");
         w.beginObject();
-        w.key("baseColorTexture");
-        w.beginObject();
-        w.key("index"); w.value(static_cast<int>(m));
-        w.endObject();
+        if (imageOfMesh[m] >= 0) {
+            w.key("baseColorTexture");
+            w.beginObject();
+            w.key("index"); w.value(imageOfMesh[m]);
+            w.endObject();
+        }
         w.key("metallicFactor"); w.value(0.0);
         w.key("roughnessFactor"); w.value(1.0);
         w.endObject();
