@@ -6,7 +6,8 @@
 DescriptorSet::DescriptorSet(VkDevice device, VkDescriptorPool pool, VkDescriptorSetLayout layout,
                              VkBuffer uniformBuffer,
                              VkImageView textureImageView, VkSampler textureSampler,
-                             VkImageView normalImageView, VkSampler normalSampler) {
+                             VkImageView normalImageView, VkSampler normalSampler) 
+    : device(device), pool(pool) {
     VkDescriptorSetAllocateInfo allocInfo{};
     allocInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
     allocInfo.descriptorPool = pool;
@@ -59,4 +60,8 @@ DescriptorSet::DescriptorSet(VkDevice device, VkDescriptorPool pool, VkDescripto
     descriptorWrites[2].pImageInfo = &normalInfo;
 
     vkUpdateDescriptorSets(device, static_cast<uint32_t>(descriptorWrites.size()), descriptorWrites.data(), 0, nullptr);
+}
+
+DescriptorSet::~DescriptorSet() {
+    vkFreeDescriptorSets(device, pool, 1, &descriptorSet);
 }

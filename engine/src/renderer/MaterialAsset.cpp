@@ -84,6 +84,7 @@ MaterialAsset::MaterialAsset(const VulkanContext& ctx, VkDescriptorPool pool,
 }
 
 MaterialAsset::~MaterialAsset() {
+    if (descriptorSet) vkFreeDescriptorSets(ctx.device, pool, 1, &descriptorSet);   // rendu au pool
     if (paramMapped) vkUnmapMemory(ctx.device, paramMemory);
     if (paramBuffer) vkDestroyBuffer(ctx.device, paramBuffer, nullptr);
     if (paramMemory) vkFreeMemory(ctx.device, paramMemory, nullptr);
