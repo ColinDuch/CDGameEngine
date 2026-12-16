@@ -810,7 +810,7 @@ void Application::drawAxisGizmo() {
             if (tips[j].depth < tips[i].depth) std::swap(tips[i], tips[j]);
 
     // derrière les fenêtres : une fenêtre flottante posée dessus le cache, et non l'inverse
-    ImDrawList* dl = ImGui::GetForegroundDrawList();
+    ImDrawList* dl = ImGui::GetBackgroundDrawList();
     for (int i = 0; i < 6; ++i) {
         const Tip& t = tips[i];
         if (t.positive) {

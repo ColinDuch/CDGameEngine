@@ -263,7 +263,7 @@ void CommandBuffer::recordFrame(uint32_t imageIndex, const std::function<void(Vk
             // vraie texture, il montre le damier << texture manquante >> sur les UV de son maillage 
             RenderMode mode = sub.renderMode;
             if (mode == RenderMode::Texture && sub.blockoutTexture && object->boxUvScale <= 0.0f) {
-                mode == RenderMode::MissingTexture;
+                mode = RenderMode::MissingTexture;
             }
             pushData.renderMode = static_cast<int>(useMaterial ? RenderMode::Material : mode);
             pushData.hasNormalMap = sub.hasNormalMap ? 1 : 0;

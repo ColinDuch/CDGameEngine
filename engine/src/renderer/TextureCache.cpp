@@ -13,7 +13,7 @@ namespace {
     const char* kFlatNormal = "#flatnormal";
     // Ajouté à la clé d'une texture lue comme donnée : la même image peut servir couleur
     // à une endroit et de donnée à un autre, ce sont alors deux textures disctinctes.
-    const char* KLinearSuffix = "|linear";
+    const char* kLinearSuffix = "|linear";
 
     // Damier de diagnostic (texture manquante) : 256 px de côté, 8 cases par côté
     // -> des cases de 32 px, bien visibles même de près.
@@ -26,7 +26,7 @@ namespace {
     // Damier de blockout : une tuile = 1 m, la taille de tuile par défaut de la projection par objet.
     constexpr int BLOCKOUT_SIZE             = 256;  // pixels pour 1 m
     constexpr int BLOCKOUT_CELLS            = 2;    // cases par côté : des cases de 0.5 m
-    constexpr int BLOCKOUT_LINE_PX          = 8;    // épaisseur de la ligne du mètre : 4 px = environ 1,5 cm
+    constexpr int BLOCKOUT_LINE_PX          = 8;    // épaisseur de la ligne du mètre : 8 px = environ 3 cm
     // gris doux (0 = noir, 255 = blanc) : assez de contraste pour lire la forme sans se fatiguer les yeux
     constexpr unsigned char BLOCKOUT_LIGHT  = 190;
     constexpr unsigned char BLOCKOUT_DARK   = 165;
@@ -37,7 +37,7 @@ std::shared_ptr<Texture> TextureCache::get(const VulkanContext& ctx,
                                            const std::string& filepath, bool srgb) {
     if (filepath == BLOCKOUT) return getBlockout(ctx);  // texture générée, pas un fichier
 
-    const std::string key = srgb ? filepath : filepath + KLinearSuffix;
+    const std::string key = srgb ? filepath : filepath + kLinearSuffix;
     auto it = entries.find(key);
     if (it != entries.end()) {
         if (auto existing = it->second.lock()) return existing;
