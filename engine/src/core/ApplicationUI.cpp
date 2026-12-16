@@ -553,12 +553,28 @@ void Application::drawInspectorPanel() {
         ImGui::TextDisabled("materialIndex = %d  |  parent = %d",
                             selected->materialIndex, selected->parent);
 
+        // repère des axes, au-dessus des outils : comme << Transform Orientation >> dans Blender
+        const char* orientations[] = { Lang::tr("Global"), Lang::tr("Local") };
+        int orientation = gizmoLocal ? 1 : 0;
+        if (ImGui::Combo(Lang::tr("Orientation"), &orientation, orientations, IM_ARRAYSIZE(orientations))) {
+            gizmoLocal = (orientation == 1);
+        }
+        if (ImGui::IsItemHovered()) {
+            ImGui::SetTooltip("%s", Lang::tr("Global: the gizmo follows the world axes. Local: it turns with the object. Scale is always local."));
+        }
+
+        // un outil par ligne, avec son raccourci dans une colonne à part
         ImGui::Text("%s", Lang::tr("Manipulation:"));
-        if (ImGui::RadioButton(Lang::tr("Translation"), gizmoOperation == 0)) gizmoOperation = 0;
-        ImGui::SameLine();
-        if (ImGui::RadioButton(Lang::tr("Rotation"), gizmoOperation == 1)) gizmoOperation = 1;
-        ImGui::SameLine();
-        if (ImGui::RadioButton(Lang::tr("Scale"), gizmoOperation == 2)) gizmoOperation = 2;
+        if (ImGui::BeginTable("##gizmotools", 2, ImGuiTableFlags_SizingFixedFit)) {
+            for (int i = 0; i < IM_ARRAYSIZE(GIZMO_TOOLS); ++i) {
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                if (ImGui::RadioButton(Lang::tr(GIZMO_TOOLS[i].name), gizmoOperation == i)) gizmoOperation = i;
+                ImGui::TableNextColumn();
+                ImGui::TextDisabled("%s", ImGui::GetKeyName(GIZMO_TOOLS[i].key));
+            }
+            ImGui::EndTable();
+        }
 
         ImGui::Separator();
         ImGui::Text(Lang::tr("Transform of object %d"), selectedObjectIndex);

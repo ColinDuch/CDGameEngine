@@ -568,3 +568,8 @@ Waits for the screen: as many frames per second as it can show, nothing wasted, 
 The engine waits between two frames when it is ahead. Useful on battery. 0 = no cap.=Le moteur attend entre deux images quand il est en avance. Utile sur batterie. 0 = pas de plafond.
 
 Unchecked: the texture follows the model's UVs. Primitives have no texture of their own and show the missing-texture checker.=Décoché : la texture suit les UV du modèle. Les primitives n'ont pas de texture propre : elles montrent le damier « texture manquante ».
+
+Global=Global
+Local=Local
+Orientation=Orientation
+Global: the gizmo follows the world axes. Local: it turns with the object. Scale is always local.=Global : le gizmo suit les axes du monde. Local : il tourne avec l'objet. L'échelle est toujours locale.

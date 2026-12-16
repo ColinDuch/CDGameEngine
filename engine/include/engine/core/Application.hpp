@@ -319,7 +319,14 @@ private:
 
     bool terrainVisible = true;
 
-    int gizmoOperation = 0;  // 0=translate, 1=rotate, 2=scale
+    struct GizmoTool { const char* name; ImGuiKey key; };
+    static constexpr GizmoTool GIZMO_TOOLS[] = {
+        { "Translation", ImGuiKey_W },
+        { "Rotation",    ImGuiKey_E },
+        { "Scale",       ImGuiKey_R },
+    };
+    int gizmoOperation = 0; // index dans GIZMO_TOOLS : 0 = translation, 1 = rotation, 2 = échelle
+    bool gizmoLocal = false;    // axes du gizmo : false = ceux du monde (global), true = ceux de l'objet (local)
     float snapTranslate = 1.0f;   // pas de translation = 1 carreau de grille
     float snapRotate = 45.0f;     // pas de rotation en degrés
     float snapScale = 0.25f;      // pas d'échelle

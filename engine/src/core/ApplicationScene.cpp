@@ -470,6 +470,7 @@ void Application::visitPrefs(IO& io) {
     io.item("snap_translate",      snapTranslate);
     io.item("snap_rotate",         snapRotate);
     io.item("snap_scale",          snapScale);
+    io.item("gizmo_local",         gizmoLocal);
 
     // ---- Apparence ----
     // le thème est un enum : on passe par un int (vérifié au chargement, dans loadPrefs)

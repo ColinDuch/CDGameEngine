@@ -101,9 +101,9 @@ void Application::drawGizmo() {
     }
 
     if (!window->isCursorLocked() && !io.WantTextInput) {
-        if (ImGui::IsKeyPressed(ImGuiKey_W)) gizmoOperation = 0;
-        if (ImGui::IsKeyPressed(ImGuiKey_E)) gizmoOperation = 1;
-        if (ImGui::IsKeyPressed(ImGuiKey_R)) gizmoOperation = 2;
+        for (int i = 0; i < IM_ARRAYSIZE(GIZMO_TOOLS); ++i) {
+            if (ImGui::IsKeyPressed(GIZMO_TOOLS[i].key)) gizmoOperation = i;
+        }
     }
 
     ImGuizmo::OPERATION op = ImGuizmo::TRANSLATE;
@@ -117,7 +117,7 @@ void Application::drawGizmo() {
     float snapValues[3] = { snapValue, snapValue, snapValue };
 
     ImGuizmo::Manipulate(
-        glm::value_ptr(view), glm::value_ptr(proj), op, ImGuizmo::WORLD,
+        glm::value_ptr(view), glm::value_ptr(proj), op, gizmoLocal ? ImGuizmo::LOCAL : ImGuizmo::WORLD,
         glm::value_ptr(gizmoMatrix), nullptr, useSnap ? snapValues : nullptr);
 
     if (ImGuizmo::IsUsing() && !gizmoWasUsing) pushUndo();
