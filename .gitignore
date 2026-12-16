@@ -40,7 +40,6 @@ build-clang/
 *.spv
 
 # Divers
-/assets/
 .cache/
 logs/
 *.log
