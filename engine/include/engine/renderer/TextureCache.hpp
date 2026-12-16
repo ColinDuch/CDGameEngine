@@ -12,7 +12,8 @@
 // personne n'utilise la texture, sans intervention.
 namespace TextureCache {
     // Texture chargée depuis un fichier. Lève si le fichier est illisible.
-    std::shared_ptr<Texture> get(const VulkanContext& ctx, const std::string& filepath);
+    // srgb : couleur ou donnée, voir le constructeur de Texture.
+    std::shared_ptr<Texture> get(const VulkanContext& ctx, const std::string& filepath, bool srgb = true);
 
     // Textures procédurales partagées (damier de diagnostic, normale plate, damier de blockout).
     std::shared_ptr<Texture> getChecker(const VulkanContext& ctx);

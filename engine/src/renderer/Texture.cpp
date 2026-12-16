@@ -11,15 +11,21 @@
 #include <algorithm>
 #include <cmath>
 
-Texture::Texture(const VulkanContext& ctx, const std::string& filepath)
-    : physicalDevice(ctx.physicalDevice), device(ctx.device) {
+namespace {
+    // 8 bits par canal : sRGB pour une couleur (le GPU la convertit en linéaire à la lecture)
+    // UNORM pour une donnée (0..255 lu comme 0..1, sans conversion)
+    VkFormat ldrFormat(bool srgb) { return srgb ? VK_FORMAT_R8G8B8A8_SRGB : VK_FORMAT_R8G8B8A8_UNORM; }
+}
+
+Texture::Texture(const VulkanContext& ctx, const std::string& filepath, bool srgb)
+    : physicalDevice(ctx.physicalDevice), device(ctx.device), format(ldrFormat(srgb)) {
     createTextureImage(filepath, ctx.commandPool, ctx.graphicsQueue);
     createTextureImageView();
     createTextureSampler();
 }
 
-Texture::Texture(const VulkanContext& ctx, const unsigned char* pixels, int width, int height)
-    : physicalDevice(ctx.physicalDevice), device(ctx.device) {
+Texture::Texture(const VulkanContext& ctx, const unsigned char* pixels, int width, int height, bool srgb)
+    : physicalDevice(ctx.physicalDevice), device(ctx.device), format(ldrFormat(srgb)) {
     const VkDeviceSize imageSize = static_cast<VkDeviceSize>(width) * height * 4;   // RGBA, 1 octet par canal
     createImage(pixels, imageSize, width, height, ctx.commandPool, ctx.graphicsQueue);
     createTextureImageView();
@@ -47,8 +53,7 @@ void Texture::createTextureImage(const std::string& filepath, VkCommandPool comm
         format = VK_FORMAT_R32G32B32A32_SFLOAT;   // linéaire, pas de sRGB
     } else {
         pixels = stbi_load(filepath.c_str(), &texWidth, &texHeight, &texChannels, STBI_rgb_alpha);
-        imageSize = static_cast<VkDeviceSize>(texWidth) * texHeight * 4;
-        format = VK_FORMAT_R8G8B8A8_SRGB;
+        imageSize = static_cast<VkDeviceSize>(texWidth) * texHeight * 4;    // format : choisi par le constructeur
     }
 
     std::cout << "Chargement texture: " << filepath << (isHdr ? " [HDR]" : "")

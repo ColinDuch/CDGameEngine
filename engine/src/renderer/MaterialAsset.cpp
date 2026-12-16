@@ -92,7 +92,7 @@ MaterialAsset::~MaterialAsset() {
 void MaterialAsset::createDefaultMaps() {
     for (int i = 0; i < MAP_COUNT; ++i) {
         auto px = defaultPixels(i);
-        defaults[i] = std::make_unique<Texture>(ctx, px.data(), 2, 2);
+        defaults[i] = std::make_unique<Texture>(ctx, px.data(), 2, 2, isColorMap(i));
         maps[i] = nullptr;   // on utilisera defaults[i] tant qu'aucune carte n'est chargée
     }
 }
@@ -149,7 +149,7 @@ void MaterialAsset::setMap(int slot, const std::string& path) {
     if (slot < 0 || slot >= MAP_COUNT) return;
 
     vkDeviceWaitIdle(ctx.device);          // le set peut être en cours d'utilisation
-    maps[slot] = std::make_unique<Texture>(ctx, path);
+    maps[slot] = std::make_unique<Texture>(ctx, path, isColorMap(slot));
     mapPaths[slot] = path;
     paramData.mapFlags |= (1 << slot);
 

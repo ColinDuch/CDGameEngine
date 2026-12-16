@@ -11,6 +11,9 @@ namespace {
     // Clés réservées aux textures procédurales (un '#' ne peut pas être un chemin).
     const char* kChecker    = "#checker256";
     const char* kFlatNormal = "#flatnormal";
+    // Ajouté à la clé d'une texture lue comme donnée : la même image peut servir couleur
+    // à une endroit et de donnée à un autre, ce sont alors deux textures disctinctes.
+    const char* KLinearSuffix = "|linear";
 
     // Damier de diagnostic (texture manquante) : 256 px de côté, 8 cases par côté
     // -> des cases de 32 px, bien visibles même de près.
@@ -31,16 +34,18 @@ namespace {
 }
 
 std::shared_ptr<Texture> TextureCache::get(const VulkanContext& ctx,
-                                           const std::string& filepath) {
+                                           const std::string& filepath, bool srgb) {
     if (filepath == BLOCKOUT) return getBlockout(ctx);  // texture générée, pas un fichier
-    auto it = entries.find(filepath);
+
+    const std::string key = srgb ? filepath : filepath + KLinearSuffix;
+    auto it = entries.find(key);
     if (it != entries.end()) {
         if (auto existing = it->second.lock()) return existing;
         entries.erase(it);          // entrée morte : on recharge
     }
 
-    auto tex = std::make_shared<Texture>(ctx, filepath);
-    entries[filepath] = tex;
+    auto tex = std::make_shared<Texture>(ctx, filepath, srgb);
+    entries[key] = tex;
     return tex;
 }
 
@@ -65,7 +70,7 @@ std::shared_ptr<Texture> TextureCache::getFlatNormal(const VulkanContext& ctx) {
     }
 
     auto pixels = generateFlatNormal();
-    auto tex = std::make_shared<Texture>(ctx, pixels.data(), FLAT_NORMAL_SIZE, FLAT_NORMAL_SIZE);
+    auto tex = std::make_shared<Texture>(ctx, pixels.data(), FLAT_NORMAL_SIZE, FLAT_NORMAL_SIZE, false);    // donnée
     entries[kFlatNormal] = tex;
     return tex;
 }

@@ -28,6 +28,10 @@ enum MapSlot {
 // Nom lisible de chaque carte (pour l'UI). Défini dans le .cpp.
 extern const char* const MapSlotNames[MAP_COUNT];
 
+// Une carte de COULEUR (albédo, émissif) est en sRGB, comme une photo. Les autres sont des 
+// DONNEE (normal, rugosité, métal, AO, hauteur, opacité) : elles se lisnet telles quelles.
+inline bool isColorMap(int slot) { return slot == MAP_ALBEDO || slot == MAP_EMISSIVE; }
+
 // Facteurs du matériau, envoyés au shader dans un petit UBO (std140).
 // Chaque bloc fait 16 octets : ne pas réordonner sans vérifier l'alignement.
 struct MaterialParams {

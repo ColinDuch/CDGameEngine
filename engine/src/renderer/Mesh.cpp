@@ -51,7 +51,7 @@ void Mesh::addSubMesh(const VulkanContext& ctx,
 
     // Normal map : la vraie, sinon une normale plate par défaut.
     sub.normalTexture = normalPath.empty() ? TextureCache::getFlatNormal(ctx)
-                                           : TextureCache::get(ctx, normalPath);
+                                           : TextureCache::get(ctx, normalPath, false);     // donnée
     sub.hasNormalMap = !normalPath.empty();
 
     // Diagnostic + rendu, décidé par sous-mesh :

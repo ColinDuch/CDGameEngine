@@ -1,19 +1,25 @@
 #pragma once
 
 #define GLFW_INCLUDE_VULKAN
+
 #include <GLFW/glfw3.h>
+
 #include <engine/renderer/VulkanContext.hpp>
+
 #include <string>
 
 class Texture {
 public:
-    Texture(const VulkanContext& ctx, const std::string& filepath);
+    // srgb : vrai pour une COULEUR (albédo, émissif, image), que le GPU convertit en linéaire      
+    // à la lecture ; faux pour une DONNEE (normale, rugosité, métal, AO, hauteur, opacité),
+    // lue telle quelle. Un .hdr est toujours linéaire, quel que soit ce choix
+    Texture(const VulkanContext& ctx, const std::string& filepath, bool srgb = true);
     ~Texture();
 
     Texture(const Texture&) = delete;
     Texture& operator=(const Texture&) = delete;
 
-    Texture(const VulkanContext& ctx, const unsigned char* pixels, int width, int height);
+    Texture(const VulkanContext& ctx, const unsigned char* pixels, int width, int height, bool srgb = true);
 
     VkImageView getImageView() const { return imageView; }
     VkSampler getSampler() const { return sampler; }
@@ -40,6 +46,6 @@ private:
     VkDeviceMemory imageMemory;
     VkImageView imageView;
     VkSampler sampler;
-    VkFormat format = VK_FORMAT_R8G8B8A8_SRGB;   // devient float pour un .hdr
+    VkFormat format = VK_FORMAT_R8G8B8A8_SRGB;   // choisi par le constructeur (srgb), float pour une .hdr
     uint32_t mipLevels = 1;
 };
