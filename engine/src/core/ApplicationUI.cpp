@@ -582,6 +582,9 @@ void Application::drawInspectorPanel() {
             pushUndo();
             selected->worldUvScale = worldUV ? 1.0f : 0.0f;
         }
+        if (ImGui::IsItemHovered()) {
+            ImGui::SetTooltip("%s", Lang::tr("Unchecked: the texture follows the model's UVs. Primitives have no texture of their own and show the missing-texture checker."));
+        }
         if (worldUV) {
             ImGui::DragFloat(Lang::tr("Tile size"), &selected->worldUvScale,
                              0.05f, 0.05f, 50.0f, "%.2f");

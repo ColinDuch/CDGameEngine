@@ -43,6 +43,7 @@ void Mesh::addSubMesh(const VulkanContext& ctx,
     sub.diffusePath = diffusePath;
     sub.normalPath = normalPath;
     sub.referencesTexture = referencesTexture;
+    sub.blockoutTexture= (diffusePath == TextureCache::BLOCKOUT);
 
     // Texture diffuse : la vraie, sinon un damier. Partagées via le cache.
     sub.texture = diffusePath.empty() ? TextureCache::getChecker(ctx)

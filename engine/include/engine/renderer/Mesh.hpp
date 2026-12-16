@@ -34,6 +34,7 @@ public:
         std::string diffusePath;
         std::string normalPath;
         bool referencesTexture = false;
+        bool blockoutTexture = false;       // damier de blockout : fait sens que si il est en projection monde
 
         VkDescriptorSet getDescriptorSetHandle() const { return descriptorSet->getHandle(); }
     };
