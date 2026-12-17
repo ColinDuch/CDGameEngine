@@ -751,6 +751,15 @@ void Application::drawInspectorPanel() {
         if (!snd.empty()) {
             ImGui::SameLine();
             if (ImGui::Button(Lang::tr("Remove"))) { pushUndo(); snd.path.clear(); }
+            // écoute hors du Play, avec les réglages du moment : après un changement, réécouter
+            if (!isPlaying) {
+                ImGui::SameLine();
+                const bool listening = previewSoundId != 0 && previewObjectId == selected->id;
+                if (ImGui::Button(listening ? Lang::tr("Stop") : Lang::tr("Listen"))) {
+                    if (listening) stopPreviewSound();
+                    else startPreviewSound(*selected);
+                }
+            }
 
             // IsItemActivated : un seul Ctrl+Z pour tout un glissement du curseur
             ImGui::SliderFloat(Lang::tr("Volume"), &snd.options.volume, 0.0f, 2.0f, "%.2f");
@@ -1000,6 +1009,7 @@ void Application::buildUI() {
         drawSunGizmo();
         drawGizmo();
         drawColliders();
+        drawSoundRange();
         updateViewportPick();   // après le gizmo : il a la priorité sur le clic
         drawGameInputPanel();
         drawPrefabsPanel();

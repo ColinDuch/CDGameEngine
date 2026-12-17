@@ -1135,6 +1135,48 @@ formes de collision en fil de fer, dessinées par-dessus la scène
 elles sont déduites des objets eux-mêmes : en play, les objets physiques suivent la physique,
 donc on voit exactement les boîtes simulées
 */
+
+// la portée des sources sonores des objets sélectionnés : deux sphères en fil de fer (trois grands
+// cercles chacune). Jaune = distance min, plein volume jusque-là ; bleu = distance max, le son ne baisse plus
+void Application::drawSoundRange() {
+    const ImGuiIO& io = ImGui::GetIO();
+    const float width = io.DisplaySize.x, height = io.DisplaySize.y;
+    if (width <= 0.0f || height <= 0.0f) return;
+
+    const glm::mat4 viewProj = projectionMatrix * camera->getViewMatrix();
+    ImDrawList* dl = ImGui::GetBackgroundDrawList();
+    constexpr ImU32 MIN_COLOR = IM_COL32(255, 210, 60, 220);
+    constexpr ImU32 mAX_COLOR = IM_COL32(80, 170, 255, 170);
+    constexpr int SEGMENTS = 48;        // segments pas cercle : une sphère de 50 m reste ronde
+    constexpr float THICKNESS = 1.5f;   // pixels
+
+    // un cercle de centre c et de rayon r, dans le plan des axes u et v
+    auto circle = [&](const glm::vec3& c, const glm::vec3& u, const glm::vec3& v, float r, ImU32 color) {
+        for (int s = 0; s < SEGMENTS; ++s) {
+            const float a0 = Math::TWO_PI * s / SEGMENTS, a1 = Math::TWO_PI * (s + 1) / SEGMENTS;
+            ImVec2 p0, p1;      // un segment dont un bout est derrière la caméra n'est pas dessiné
+            if (!clipToScreen(viewProj * glm::vec4(c + r * (u * std::cos(a0) + v * std::sin(a0)), 1.0f), width, height, p0)) continue;
+            if (!clipToScreen(viewProj * glm::vec4(c + r * (u * std::cos(a1) + v * std::sin(a1)), 1.0f), width, height, p1)) continue;
+            dl->AddLine(p0, p1, color, THICKNESS);
+        }
+    };
+    auto sphere = [&](const glm::vec3& c, float r, ImU32 color) {
+        const glm::vec3 X(1.0f, 0.0f, 0.0f), Y(0.0f, 1.0f, 0.0f), Z(0.0f, 0.0f, 1.0f);
+        circle(c, X, Y, r, color);  // l'horizontale 
+        circle(c, X, Z, r, color);
+        circle(c, Y, Z, r, color);
+    };
+
+    for (int i : selectedObjects) {
+        if (i < 0 || i >= static_cast<int>(sceneObjects.size())) continue;
+        const SceneObject& o = *sceneObjects[i];
+        if (o.sound.empty() || !o.active) continue;
+        const glm::vec3 center(o.getModelMatrix()[3]);  // position monde, enfant compris
+        sphere(center, o.sound.options.minDistance, MIN_COLOR);
+        sphere(center, o.sound.options.maxDistance, mAX_COLOR);
+    }
+}
+
 void Application::drawColliders() {
     if (!showColliders) return;
 

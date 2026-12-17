@@ -458,6 +458,7 @@ void Application::drawFrame() {
         // l'oreille, une fois la caméra à sa place définitive pour cette image. Elle regarde toujours
     // comme la caméra : un son à gauche de l'écran s'entend à gauche, même posée sur la cible
     audio->setListener(listenerPosition(), camera->getFront());
+    updatePreviewSound();
 
     profiler.mark(FrameProfiler::Physics);
     

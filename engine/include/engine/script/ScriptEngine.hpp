@@ -61,6 +61,12 @@ public:
     // à chaque image en Play : les sons accrochés suivent leurs objet ; objet détruit ou son finit = on oublie
     void updateSounds();
 
+    // sources sonores des objets (Inspecteur). Au play : toutes celles qui jouent au démarrage 
+    // playObjectSound relance de début une source déjà en cours ; false si l'objet n'a pas de source
+    void playStartSounds();
+    bool playObjectSound(int index);
+    void stopObjectSound(int index);
+
     bool hasScript() const { return !instances.empty(); }
     int  scriptCount() const { return static_cast<int>(instances.size()); }
 
@@ -149,6 +155,8 @@ private:
     static int api_playSoundAt(lua_State* L);
     static int api_playSoundOn(lua_State* L);
     static int api_stopSound(lua_State* L);
+    static int api_playObjectSound(lua_State* L);
+    static int api_stopObjectSound(lua_State* L);
     static int api_playMusic(lua_State* L);
     static int api_stopMusic(lua_State* L);
     static int api_setVolume(lua_State* L);
@@ -168,7 +176,11 @@ private:
     AudioSystem* audio = nullptr;
     std::set<std::string> reportedSounds;   // sons introuvables déjà signalés : une ligne, pas une par image
     // sons accrochés à un objet par playSoundOn : updateSound() les déplace vace lui
-    struct AttachedSound { int soundId; int objectIndex; };
+    struct AttachedSound { 
+        int soundId;
+        int objectIndex;
+        bool fromSource = false;        // la source de l'objet (et non un playSoundOn)
+    };
     std::vector<AttachedSound> attachedSounds;
     const Camera* camera = nullptr;
     GameCamera* gameCamera = nullptr;

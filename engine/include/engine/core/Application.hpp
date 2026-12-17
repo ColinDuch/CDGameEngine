@@ -147,6 +147,7 @@ private:
     glm::vec3 sunGizmoPos{0.0f, 0.0f, 8.0f};   // ancrage visuel (n'affecte pas l'éclairage)
     void drawSunGizmo();
     void drawColliders();   // formes physiques en fil de fer
+    void drawSoundRange();  // portée des sources sonores sélectionnées : deux sphères en fil de fer
     bool showColliders = true;
     // capsule d'un personnage, déduite de son mesh : partagée par le Play et l'affichage
     void characterCapsule(const SceneObject& o, float& radius, float& height, glm::vec3& feet) const;
@@ -370,6 +371,15 @@ private:
     float playCameraPitch = 0.0f;
 
     void startPlay();
+
+    // écoute d'une source sonore hors deu Play (bouton de l'Inspecteur) : elle part de l'objet et le suit, 
+    // la caméra de l'éditeur sert d'oreille 
+    int previewSoundId = 0;         // 0 = aucune écoute en cours 
+    uint32_t previewObjectId = 0;   // l'objet écouté (son id : il ne bouge pas si la liste change)
+    void startPreviewSound(const SceneObject& o);
+    void stopPreviewSound();
+    void updatePreviewSound();      // à chaque image : suit l'objet, s'arrête si il disparait
+
     void stopPlay();
     void updateGameplay(float deltaTime);
     void readHudNav(int& move, bool& accept);   // flèches / croix / stick, Entrée / A

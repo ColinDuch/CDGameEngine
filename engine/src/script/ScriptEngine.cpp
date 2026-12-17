@@ -111,6 +111,40 @@ void ScriptEngine::updateSounds() {
     }
 }
 
+void ScriptEngine::playStartSounds() {
+    for (int i = 0; i < static_cast<int>(objects.size()); ++i) {
+        if (objects[i]->sound.playOnStart) playObjectSound(i);
+    }
+}
+
+bool ScriptEngine::playObjectSound(int index) {
+    if (!audio || index < 0 || index >= static_cast<int>(objects.size())) return false;
+    const SceneObject& o = *objects[index];
+    if (o.sound.empty() || !o.active) return false;
+
+    stopObjectSound(index);     // relnacer = recommencer du début, pas de supersposer deux fois le même son
+    const std::string path = (std::filesystem::path(projectRoot) / o.sound.path).string();
+    const int id = audio->playSoundTracked(path, worldPositionOf(o), o.sound.options);
+    if (id == 0) {
+        if (audio->isReady() && reportedSounds.insert(o.sound.path).second) {
+            logText += Lang::fmt("Sound source of '%s': cannot read '%s'", o.name.c_str(), o.sound.path.c_str()) + "\n";
+        }
+        return false;
+    }
+    attachedSounds.push_back({ id, index, true });      // il suit l'objet, et se coupe si il est détruit
+    return true;
+}
+
+void ScriptEngine::stopObjectSound(int index) {
+    if (!audio) return;
+    // erase_if (c++20) : retire de la liste chaque élément pour lequel la lambda répond vrai
+    std::erase_if(attachedSounds, [&](const AttachedSound& s) {
+        if (s.objectIndex != index || !s.fromSource) return false;
+        audio->stopSound(s.soundId);
+        return true;
+    });
+}
+
 /*
 --------------------------------------------------------------------------
  API exposée à Lua (table globale "Engine")
@@ -168,9 +202,11 @@ void ScriptEngine::registerApi(lua_State* L) {
     reg("setCursorVisible",     &ScriptEngine::api_setCursorVisible);
     reg("quit",                 &ScriptEngine::api_quit);
     reg("playSound",            &ScriptEngine::api_playSound);
-    reg("playSoundAt",          & ScriptEngine::api_playSoundAt);
+    reg("playSoundAt",          &ScriptEngine::api_playSoundAt);
     reg("playSoundOn",          &ScriptEngine::api_playSoundOn);
     reg("stopSound",            &ScriptEngine::api_stopSound);
+    reg("playObjectSound",      &ScriptEngine::api_playObjectSound);
+    reg("stopObjectSound",      &ScriptEngine::api_stopObjectSound);
     reg("playMusic",            &ScriptEngine::api_playMusic);
     reg("stopMusic",            &ScriptEngine::api_stopMusic);
     reg("setVolume",            &ScriptEngine::api_setVolume);
@@ -602,6 +638,7 @@ int ScriptEngine::api_spawn(lua_State* L) {
         lua_pushnil(L);
         return 1;
     }
+    if (self->objects[index]->sound.playOnStart) self->playObjectSound(index);  // sa source part avec lui
     lua_pushinteger(L, index);
     return 1;
 }
@@ -865,6 +902,23 @@ int ScriptEngine::api_playSoundOn(lua_State* L) {
     self->attachedSounds.push_back({ id, index });
     lua_pushinteger(L, id);
     return 1;
+}
+
+// Engine.playObjectSound(i) : lance (ou relance du début) la source sonore de l'objet i.
+// réglé dans l'Inspecteur. Rend false si l'objet n'a pas de source
+int ScriptEngine::api_playObjectSound(lua_State* L) {
+    ScriptEngine* self = selfFromUpvalue(L);
+    objectAt(L, 1);     // vérifie le numéro (erreur lua claire si il n'existe pas )
+    lua_pushboolean(L, self->playObjectSound(static_cast<int>(luaL_checkinteger(L, 1))));
+    return 1;
+}
+
+// Engine.stopObjectSound(i) : arrête la source de l'objet i (avec un fondu court)
+int ScriptEngine::api_stopObjectSound(lua_State* L) {
+    ScriptEngine* self = selfFromUpvalue(L);
+    objectAt(L, 1);
+    self->stopObjectSound(static_cast<int>(luaL_checkinteger(L, 1)));
+    return 0;
 }
 
 // Engine.stopSound(numéro) : arrête un son lancé par playSoundOn (un numéro inconnu ne fait rien)

@@ -598,3 +598,7 @@ Distances=Distances
 Full volume up to min, then quieter with distance. Beyond max, it stops getting quieter.=Plein volume jusqu'à min, puis de plus en plus faible. Au-delà de max, il ne baisse plus.
 Play on start=Jouer au démarrage
 Unchecked: the sound waits for a script (Engine.playObjectSound).=Décoché : le son attend qu'un script le lance (Engine.playObjectSound).
+
+Listen=Écouter
+Cannot read the sound: %s=Impossible de lire le son : %s
+Sound source of '%s': cannot read '%s'=Source sonore de « %s » : impossible de lire « %s »

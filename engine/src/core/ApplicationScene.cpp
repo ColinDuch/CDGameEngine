@@ -1126,6 +1126,7 @@ void Application::addPhysicsBody(const SceneObject& o) {
 
 void Application::startPlay() {
     settingsOpen = false;   // le bouton Play reste accessible depuis la page Paramètres
+    stopPreviewSound();     // l'écoute de l'inspecteur laisse la place au jeu
     // Instantané de l'état d'édition, pour pouvoir tout restaurer au Stop.
     playObjectCount = sceneObjects.size();  // ce qui sera créé pendant le Play viendra après 
     playNextObjectId = nextObjectId;
@@ -1179,11 +1180,37 @@ void Application::startPlay() {
         scriptStatus = Lang::tr("No project open.");
     } else {
         scripts->loadProject(currentProjectDir, scriptStatus);
+        scripts->playStartSounds();     // avant start()( : un script peut ainsi arrêter uen source)
         std::string err;
         scripts->callStart(err);
         if (!err.empty()) scriptStatus += "\n" + err;
     }
 
+}
+
+void Application::startPreviewSound(const SceneObject& o) {
+    stopPreviewSound();
+    const std::string path = (std::filesystem::path(currentProjectDir) / o.sound.path).string();
+    previewSoundId = audio->playSoundTracked(path, glm::vec3(o.getModelMatrix()[3]), o.sound.options);
+    previewObjectId = o.id;
+    if (previewSoundId == 0 && audio->isReady()) {
+        sceneMessage = Lang::fmt("Cannot read the sound: %s", o.sound.path.c_str());
+    }
+}
+
+void Application::stopPreviewSound() {
+    if (previewSoundId != 0) audio->stopSound(previewSoundId);
+    previewSoundId = 0;
+}
+
+void Application::updatePreviewSound() {
+    if (previewSoundId == 0) return;
+    const int i = indexOfObject(previewObjectId);
+    if (i < 0 || !audio->isSoundPlaying(previewSoundId)) {      // objet supprimé, ou son fini
+        stopPreviewSound();
+        return;
+    }
+    audio->setSoundPosition(previewSoundId, glm::vec3(sceneObjects[i]->getModelMatrix()[3]));
 }
 
 void Application::stopPlay() {
