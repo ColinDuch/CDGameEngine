@@ -113,7 +113,7 @@ void Application::drawAssetsPanel() {
     ImGui::Begin(trWin("Assets", "assets").c_str(), &showAssetsPanel, panelFlags);
 
     if (meshNames.empty()) {
-        ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f),
+        ImGui::TextColored(asVec4(palette().textError),
             "%s", Lang::tr("No model loaded — check the log."));
         ImGui::End();
         return;
@@ -178,16 +178,18 @@ void Application::drawObjectNode(int i) {
     // invisible : on force en plus une couleur de TEXTE et un fond lisible.
     int pushed = 0;
     if (sel) {
-        ImGui::PushStyleColor(ImGuiCol_Text,
-            active ? ImVec4(1.00f, 0.78f, 0.30f, 1.0f)    // objet ACTIF
-                   : ImVec4(1.00f, 0.62f, 0.20f, 1.0f));  // autres sélectionnés
-        ImGui::PushStyleColor(ImGuiCol_Header,       ImVec4(0.35f, 0.26f, 0.08f, 1.0f));
-        ImGui::PushStyleColor(ImGuiCol_HeaderActive, ImVec4(0.45f, 0.33f, 0.10f, 1.0f));
+        const EditorPalette& p = palette();
+        ImGui::PushStyleColor(ImGuiCol_Text,            asVec4(active ? p.selectionActive   : p.selectionOther));
+        ImGui::PushStyleColor(ImGuiCol_Header,          asVec4(active ? p.selectionActiveBg : p.selectionOtherBg));
+        ImGui::PushStyleColor(ImGuiCol_HeaderActive,    asVec4(p.selectionActiveBg));
         pushed = 3;
     }
 
+    // l'obejet actif porte aussi un » devant son nom : on le repère même sans voir les couleurs
+    // «» sous linux altgr + z ou x 
+    const std::string label = active ? "» " + display : display;
     bool open = ImGui::TreeNodeEx(reinterpret_cast<void*>(static_cast<intptr_t>(i)),
-                                  flags, "%s", display.c_str());
+                                  flags, "%s", label.c_str());
 
     if (pushed) ImGui::PopStyleColor(pushed);
 
@@ -447,7 +449,7 @@ void Application::drawSettingsGraphics() {
     // PushID : deux boutons "Redémarrer maintenant" dans la même fenêtre doivent avoir des ID distincts
     auto restartNotice = [&](const char* id) {
         ImGui::PushID(id);
-        ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.2f, 1.0f), "%s", Lang::tr("Takes effect after a restart."));
+        ImGui::TextColored(asVec4(palette().textWarning), "%s", Lang::tr("Takes effect after a restart."));
         if (!isPlaying && ImGui::Button(Lang::tr("Restart now"))) askRestart = true;
         ImGui::PopID();
     };
@@ -587,7 +589,7 @@ void Application::drawInspectorPanel() {
         if (ImGui::BeginPopupModal(prefabTitle.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
             ImGui::InputText(Lang::tr("Name"), &prefabNameBuf);
             const bool exists = std::find(prefabNames.begin(), prefabNames.end(), prefabNameBuf) != prefabNames.end();
-            if (exists) ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.2f, 1.0f), "%s", Lang::tr("This prefab exists: it will be replaced."));
+            if (exists) ImGui::TextColored(asVec4(palette().textWarning), "%s", Lang::tr("This prefab exists: it will be replaced."));
             ImGui::TextDisabled("%s", Lang::tr("The project is saved first."));
             if (ImGui::Button(Lang::tr("Create")) && !prefabNameBuf.empty()) {
                 createPrefab(selectedObjectIndex, prefabNameBuf);
@@ -694,7 +696,7 @@ void Application::drawInspectorPanel() {
                 if (ImGui::IsItemActivated()) pushUndo();
             }
             if (selected->bodyType != SceneObject::BodyType::None && selected->parent >= 0) {
-                ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.2f, 1.0f), "%s", Lang::tr("Ignored: child objects have no physics yet."));
+                ImGui::TextColored(asVec4(palette().textWarning), "%s", Lang::tr("Ignored: child objects have no physics yet."));
             }
         }
 
@@ -1255,7 +1257,8 @@ void Application::drawFpsCounter() {
             for (int s = 0; s < FrameProfiler::Count; ++s) {
                 const double ms = profiler.average(s);
                 const double share = ms / total;
-                const ImVec4 color = share > 0.3 ? ImVec4(1.0f, 0.55f, 0.3f, 1.0f) : ImVec4(0.85f, 0.85f, 0.85f, 1.0f);
+                constexpr double SLOW_SHARE = 0.3;      // plus de 30% de l'image : mis en avant
+                const ImVec4 color = share > SLOW_SHARE ? asVec4(palette().profilerSlow) : ImGui::GetStyleColorVec4(ImGuiCol_Text);
                 ImGui::TextColored(color, "%6.2f ms %3.0f%%  %s", ms, 100.0 * share, Lang::tr(FrameProfiler::name(s)));
             }
             ImGui::Separator();
@@ -1305,7 +1308,7 @@ void Application::drawSettingsControls() {
 
     // Capture de la nouvelle touche / du nouveau bouton.
     if (rebindAction >= 0) {
-        ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.2f, 1.0f),
+        ImGui::TextColored(asVec4(palette().textPrompt),
             "%s", Lang::tr("Press a key or a button... (Escape to cancel)"));
 
         int k = InputMap::pollAnyKey(window->getHandle());
@@ -1403,7 +1406,7 @@ void Application::drawCameraPanel() {
             }
         }
         if (ti < 0) {
-            ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.2f, 1.0f), "%s", Lang::tr("No target: the editor camera stays in Play."));
+            ImGui::TextColored(asVec4(palette().textWarning), "%s", Lang::tr("No target: the editor camera stays in Play."));
         }
     }
 
@@ -1642,8 +1645,9 @@ void Application::drawTimelinePanel() {
 
     // tête de lecture
     float headX = p0.x + (obj->animTime / dur) * width;
-    dl->AddLine(ImVec2(headX - 6.0f, p0.y), ImVec2(headX, p1.y), IM_COL32(255, 190, 60, 255),2.0f);
-    dl->AddTriangleFilled(ImVec2(headX - 6.0f, p0.y), ImVec2(headX + 6.0f, p0.y), ImVec2(headX, p0.y +9.0f), IM_COL32(255, 190, 60, 255));
+    const ImU32 headColor = palette().playhead;
+    dl->AddLine(ImVec2(headX - 6.0f, p0.y), ImVec2(headX, p1.y), headColor, 2.0f);
+    dl->AddTriangleFilled(ImVec2(headX - 6.0f, p0.y), ImVec2(headX + 6.0f, p0.y), ImVec2(headX, p0.y +9.0f), headColor);
 
     // marqueurs de notification
     auto& clipsMut = availableMeshes[obj->meshIndex]->getClipsMutable();
@@ -1652,11 +1656,13 @@ void Application::drawTimelinePanel() {
     for (int n = 0; n < static_cast<int>(clipMut.notifies.size()); ++n) {
         float nx = p0.x + (clipMut.notifies[n].time / dur) * width;
         bool sel = (n == animSelectedNotify);
-        ImU32 col = sel ? IM_COL32(255, 90, 90, 255) : IM_COL32(90, 200, 255, 255);
+        const ImU32 col = sel ? palette().notifySelected : palette().notify;
+        // selectionné : couleur, mais auyssi trait plus épais et point plus gros (pixels)
+        constexpr float DOT_RADIUS = 5.0f;
+        constexpr float DOT_RADIUS_SELECTED = 7.5f;
 
         dl->AddLine(ImVec2(nx, p0.y + 12.0f), ImVec2(nx, p1.y), col, sel ? 3.0f : 2.0f);
-        dl->AddCircleFilled(ImVec2(nx, p0.y + 12.0f), 5.0f, col);
-        dl->AddText(ImVec2(nx + 7.0f, p0.y + 16.0f), col, clipMut.notifies[n].name.c_str());
+        dl->AddCircleFilled(ImVec2(nx, p0.y + 12.0f), sel ? DOT_RADIUS_SELECTED : DOT_RADIUS, col);
     }
 
     // zone cliquable
