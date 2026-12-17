@@ -800,7 +800,7 @@ void Application::drawInspectorPanel() {
                                    0.1f, 0.01f, 1000.0f, "min %.1f m", "max %.1f m", ImGuiSliderFlags_AlwaysClamp);
             if (ImGui::IsItemActivated()) pushUndo();
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("Full volume up to min, then quieter with distance. Beyond max, it stops getting quieter."));
-            
+
             ImGui::SliderFloat(Lang::tr("Doppler"), &snd.options.doppler, 0.0f, 2.0f, "%.2f");
             if (ImGui::IsItemActivated()) pushUndo();
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("Pitch change when the sound or the listener moves fast. 1 = realistic, 0 = none (music), 2 = exaggerated."));
@@ -1040,7 +1040,7 @@ void Application::buildUI() {
         drawSunGizmo();
         drawGizmo();
         drawColliders();
-        drawSoundRange();
+        drawSoundRanges();
         updateViewportPick();   // après le gizmo : il a la priorité sur le clic
         drawGameInputPanel();
         drawPrefabsPanel();
@@ -1667,6 +1667,7 @@ void Application::drawTimelinePanel() {
 
         dl->AddLine(ImVec2(nx, p0.y + 12.0f), ImVec2(nx, p1.y), col, sel ? 3.0f : 2.0f);
         dl->AddCircleFilled(ImVec2(nx, p0.y + 12.0f), sel ? DOT_RADIUS_SELECTED : DOT_RADIUS, col);
+        dl->AddText(ImVec2(nx + 7.0f, p0.y + 16.0f), col, clipMut.notifies[n].name.c_str());
     }
 
     // zone cliquable

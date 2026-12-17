@@ -1138,7 +1138,7 @@ donc on voit exactement les boîtes simulées
 
 // la portée des sources sonores des objets sélectionnés : deux sphères en fil de fer (trois grands
 // cercles chacune). Jaune = distance min, plein volume jusque-là ; bleu = distance max, le son ne baisse plus
-void Application::drawSoundRange() {
+void Application::drawSoundRanges() {
     const ImGuiIO& io = ImGui::GetIO();
     const float width = io.DisplaySize.x, height = io.DisplaySize.y;
     if (width <= 0.0f || height <= 0.0f) return;
