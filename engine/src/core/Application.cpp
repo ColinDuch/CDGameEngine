@@ -452,13 +452,15 @@ void Application::drawFrame() {
         // les objets suivent leur corps physique
         for (auto& o : sceneObjects) physics.getTransform(o->id, o->position, o->orientation);
         updateGameCamera(deltaTime); // après la physique : elle suit la position finale
-        scripts->updateSounds();     // les sons accroché suivent leurs objet
+        scripts->updateSounds(deltaTime);     // les sons accroché suivent leurs objet
     }
 
-        // l'oreille, une fois la caméra à sa place définitive pour cette image. Elle regarde toujours
+    // l'oreille, une fois la caméra à sa place définitive pour cette image. Elle regarde toujours
     // comme la caméra : un son à gauche de l'écran s'entend à gauche, même posée sur la cible
-    audio->setListener(listenerPosition(), camera->getFront());
-    updatePreviewSound();
+    // en Play, sa vitesse donne l'effet Doppler ; hors Play, la caméra de l'éditeur (souvent rapide,
+    // en vol libre) est considérée immobile : l'écoute de l'Inspecteur ne change pas de hauteur
+    audio->setListener(listenerPosition(), camera->getFront(), isPlaying ? deltaTime : 0.0f);
+    updatePreviewSound(deltaTime);
 
     profiler.mark(FrameProfiler::Physics);
     

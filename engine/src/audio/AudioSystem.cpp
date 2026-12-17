@@ -1,5 +1,11 @@
 #include <engine/audio/AudioSystem.hpp>
 
+#include <algorithm>
+#include <iostream>
+#include <list>
+#include <cmath>
+#include <glm/glm.hpp>
+
 // OGG Vorbis : stb_vorbis, fourni avec miniaudio, doit être vu avant et après miniaudio
 #define STB_VORBIS_HEADER_ONLY
 #include <extras/stb_vorbis.c>
@@ -11,9 +17,6 @@
 #undef STB_VORBIS_HEADER_ONLY
 #include <extras/stb_vorbis.c>
 
-#include <algorithm>
-#include <iostream>
-#include <list>
 
 namespace {
     // Vitesse de lecture minimale (1 = normale). 0 figerait le son, négatif n'a pas de sens
@@ -29,13 +32,48 @@ namespace {
     // arrêt d'un son accroché : un fondu très court plutôt qu'une coupure nette, qui ferait un "clic"
     constexpr float STOP_FADE_MS = 30.0f;
 
-    // un son 3D : placé dans le monde, avec ses distances d'atténuation
+    // un son 3D : placé dans le monde, avec ses distances d'atténuation, et son effet Doppler
     void makeSpatial(ma_sound& s, const glm::vec3& position, const AudioSystem::SoundOptions& o) {
         const float minDistance = std::max(o.minDistance, MIN_ATTENUATION_DISTANCE);
         ma_sound_set_position(&s, position.x, position.y, position.z);
+        ma_sound_set_doppler_factor(&s, std::max(o.doppler, 0.0f));             // négatif n'aurait pas de sens donc on limite a 0
         ma_sound_set_min_distance(&s, minDistance);
         ma_sound_set_max_distance(&s, std::max(o.maxDistance, minDistance));    // jamais plus petite que la distance min
     }
+}
+
+namespace {
+    // ---- Effet Doppler : la vitesse se déduit des positions successives ----
+    // La physique avance par pas de 1/60 s alors que l'écran peut afficher 165 images par seconde :
+    // un objet bouge sur une image, puis pas sur les deux suivantes. Sa vitesse brute irait donc
+    // par à-coups (0, 0, 12, 0, 0, 12...) et le son trémolerait. On la lisse sur ce temps (secondes)
+    constexpr float VELOCITY_SMOOTHING = 0.1f;
+    // au delà (m/s), c'est un saut (téléportation, setPosition) et non un vrai mouvement 
+    constexpr float MAX_PLAUSIBLE_SPEED = 200.0f;
+
+    struct VelocityTracker {
+        glm::vec3 lastPosition{ 0.0f };
+        glm::vec3 velocity{ 0.0f };         // m/s lisée
+
+        // nouvelle position après dt secondes ; rendsd la vitesse lissée. dt = 0 : immobile 
+        glm::vec3 update(const glm::vec3& position, float dt) {
+            if (dt <= 0.0f) {
+                velocity = glm::vec3(0.0f);
+            } else {
+                const glm::vec3 raw = (position - lastPosition) / dt;
+                if (glm::length(raw) > MAX_PLAUSIBLE_SPEED) {
+                    velocity = glm::vec3(0.0f);     // un saut : on repart de zéro
+                } else {
+                    // lissage exponentiel : la poart de la nouvelle mesure dépend de dt, pour que
+                    // le résultat soit le même à 60 ou à 165 FPS
+                    const float k = 1.0f - std::exp(-dt / VELOCITY_SMOOTHING);
+                    velocity += (raw - velocity) * k;
+                }
+            }
+            lastPosition = position;
+            return velocity;
+        }
+    };
 }
 
 struct AudioSystem::Impl {
@@ -49,7 +87,10 @@ struct AudioSystem::Impl {
         ma_sound sound{};
         int id = 0;
         bool stopping = false;      // arrêt demandé : libérée à la fin de son fondu
+        VelocityTracker motion;     // sa vitesse, pour l'effet Doppler (sons suivis)
     };
+
+    VelocityTracker listenerMotion; // la vitesse de l'oreille 
 
     // des listes : un ma_sound ne doit jamais changer d'adresse
     std::list<Voice> voices;
@@ -129,14 +170,19 @@ int AudioSystem::playSoundTracked(const std::string& path, const glm::vec3& posi
     Impl::Voice* v = impl->newVoice(path, options.volume, options.pitch);
     if (!v) return 0;
     makeSpatial(v->sound, position, options);
+    v->motion.update(position, 0.0f);       // point de départ : pas encore de vitesse 
     ma_sound_set_looping(&v->sound, options.loop ? MA_TRUE : MA_FALSE);
     v->id = impl->nextId++;
     ma_sound_start(&v->sound);
     return v->id;
 }
 
-void AudioSystem::setSoundPosition(int id, const glm::vec3& position) {
-    if (Impl::Voice* v = impl->find(id)) ma_sound_set_position(&v->sound, position.x, position.y, position.z);
+void AudioSystem::setSoundPosition(int id, const glm::vec3& position, float dt) {
+    Impl::Voice* v = impl->find(id);
+    if (!v) return;
+    ma_sound_set_position(&v->sound, position.x, position.y, position.z);
+    const glm::vec3 velocity = v->motion.update(position, dt);
+    ma_sound_set_velocity(&v->sound, velocity.x, velocity.y, velocity.z);
 }
 
 void AudioSystem::stopSound(int id) {
@@ -153,10 +199,12 @@ bool AudioSystem::isSoundPlaying(int id) const {
     return false;
 }
 
-void AudioSystem::setListener(const glm::vec3& position, const glm::vec3& forward) {
+void AudioSystem::setListener(const glm::vec3& position, const glm::vec3& forward, float dt) {
     if (!impl->ready) return;
     ma_engine_listener_set_position(&impl->engine, LISTENER, position.x, position.y, position.z);
     ma_engine_listener_set_direction(&impl->engine, LISTENER, forward.x, forward.y, forward.z);
+    const glm::vec3 velocity = impl->listenerMotion.update(position, dt);
+    ma_engine_listener_set_velocity(&impl->engine, LISTENER, velocity.x, velocity.y, velocity.z);
 }
 
 bool AudioSystem::playMusic(const std::string& path, float volume, float fadeSeconds) {

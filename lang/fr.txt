@@ -607,3 +607,6 @@ Editor colors=Couleurs de l'éditeur
 Standard=Standard
 Colorblind-friendly=Adaptées aux daltoniens
 Colors of the gizmos, collisions and sound ranges. Colorblind-friendly: stays distinct with the most common forms of color blindness.=Couleurs des gizmos, des collisions et de la portée des sons. Adaptées aux daltoniens : restent distinctes avec les formes de daltonisme les plus courantes.
+
+Doppler=Doppler
+Pitch change when the sound or the listener moves fast. 1 = realistic, 0 = none (music), 2 = exaggerated.=Changement de hauteur quand le son ou l'oreille bouge vite. 1 = réaliste, 0 = aucun (musique), 2 = exagéré.

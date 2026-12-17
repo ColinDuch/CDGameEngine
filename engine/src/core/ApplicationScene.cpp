@@ -1209,14 +1209,14 @@ void Application::stopPreviewSound() {
     previewSoundId = 0;
 }
 
-void Application::updatePreviewSound() {
+void Application::updatePreviewSound(float dt) {
     if (previewSoundId == 0) return;
     const int i = indexOfObject(previewObjectId);
     if (i < 0 || !audio->isSoundPlaying(previewSoundId)) {      // objet supprimé, ou son fini
         stopPreviewSound();
         return;
     }
-    audio->setSoundPosition(previewSoundId, glm::vec3(sceneObjects[i]->getModelMatrix()[3]));
+    audio->setSoundPosition(previewSoundId, glm::vec3(sceneObjects[i]->getModelMatrix()[3]), dt);
 }
 
 void Application::stopPlay() {

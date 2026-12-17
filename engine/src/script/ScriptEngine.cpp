@@ -96,7 +96,7 @@ static glm::vec3 worldPositionOf(const SceneObject& o) {
     return o.parent < 0 ? o.position : glm::vec3(o.getModelMatrix()[3]);
 }
 
-void ScriptEngine::updateSounds() {
+void ScriptEngine::updateSounds(float dt) {
     if (!audio) return;
     for (auto it = attachedSounds.begin(); it != attachedSounds.end(); ) {
         const bool objectExists = it->objectIndex >= 0 && it->objectIndex < static_cast<int>(objects.size())
@@ -105,7 +105,7 @@ void ScriptEngine::updateSounds() {
             audio->stopSound(it->soundId);      // objet détruit : son coupé ; son fini : rien à faire
             it = attachedSounds.erase(it);
         } else {
-            audio->setSoundPosition(it->soundId, worldPositionOf(*objects[it->objectIndex]));
+            audio->setSoundPosition(it->soundId, worldPositionOf(*objects[it->objectIndex]), dt);
             ++it;
         }
     }
@@ -834,7 +834,7 @@ int ScriptEngine::api_playSound(lua_State* L) {
 }
 
 // Options d'un son 3D, lues à partir de l'argument n° first. Deux écritures :
-//   une table  { volume = 0.8, pitch = 1.2, loop = true, minDistance = 2, maxDistance = 30 }
+//   une table  { volume = 0.8, pitch = 1.2, loop = true, minDistance = 2, maxDistance = 30, doppler = 0.5 }
 //              (chaque champ est facultatif, dans n'importe quel ordre)
 //   ou l'ancienne liste  volume, hauteur, boucle  : les scripts déjà écrits continuent de marcher
 static AudioSystem::SoundOptions readSoundOptions(lua_State* L, int first) {
@@ -846,10 +846,11 @@ static AudioSystem::SoundOptions readSoundOptions(lua_State* L, int first) {
             if (lua_isnumber(L, -1)) out = static_cast<float>(lua_tonumber(L, -1));
             lua_pop(L, 1);
         };
-        number("volume", o.volume);
-        number("pitch", o.pitch);
-        number("minDistance", o.minDistance);
-        number("maxDistance", o.maxDistance);
+        number("volume",        o.volume);
+        number("pitch",         o.pitch);
+        number("minDistance",   o.minDistance);
+        number("maxDistance",   o.maxDistance);
+        number("doppler",       o.doppler);
         lua_getfield(L, first, "loop");
         o.loop = lua_toboolean(L, -1) != 0;     // absent = nil = false : joué une fois
         lua_pop(L, 1);

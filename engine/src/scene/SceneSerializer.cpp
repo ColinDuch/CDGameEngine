@@ -57,6 +57,7 @@ namespace {
         w.key("loop");        w.value(s.options.loop ? 1 : 0);
         w.key("minDistance"); w.value(static_cast<double>(s.options.minDistance));
         w.key("maxDistance"); w.value(static_cast<double>(s.options.maxDistance));
+        w.key("doppler");     w.value(static_cast<double>(s.options.doppler));
         w.key("playOnStart"); w.value(s.playOnStart ? 1 : 0);
         w.endObject();
     }
@@ -75,6 +76,7 @@ namespace {
         s.options.loop        = num("loop", s.options.loop ? 1.0f : 0.0f) != 0.0f;
         s.options.minDistance = num("minDistance", s.options.minDistance);
         s.options.maxDistance = num("maxDistance", s.options.maxDistance);
+        s.options.doppler     = num("doppler", s.options.doppler);
         s.playOnStart         = num("playOnStart", s.playOnStart ? 1.0f : 0.0f) != 0.0f;
         return s;
     }

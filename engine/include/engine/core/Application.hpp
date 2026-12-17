@@ -384,7 +384,7 @@ private:
     uint32_t previewObjectId = 0;   // l'objet écouté (son id : il ne bouge pas si la liste change)
     void startPreviewSound(const SceneObject& o);
     void stopPreviewSound();
-    void updatePreviewSound();      // à chaque image : suit l'objet, s'arrête si il disparait
+    void updatePreviewSound(float dt);      // à chaque image : suit l'objet, s'arrête si il disparait
 
     void stopPlay();
     void updateGameplay(float deltaTime);

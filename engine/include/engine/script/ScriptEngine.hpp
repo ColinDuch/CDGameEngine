@@ -59,7 +59,7 @@ public:
     void callNotify(int objectIndex, const std::string& notifyName, std::string& outError);
     void addObjectScript(int objectIndex, std::string& outError);   // objet apparu en jeu
     // à chaque image en Play : les sons accrochés suivent leurs objet ; objet détruit ou son finit = on oublie
-    void updateSounds();
+    void updateSounds(float dt);    // dt : durée de l'image, pour le doppler
 
     // sources sonores des objets (Inspecteur). Au play : toutes celles qui jouent au démarrage 
     // playObjectSound relance de début une source déjà en cours ; false si l'objet n'a pas de source

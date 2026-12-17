@@ -800,6 +800,10 @@ void Application::drawInspectorPanel() {
                                    0.1f, 0.01f, 1000.0f, "min %.1f m", "max %.1f m", ImGuiSliderFlags_AlwaysClamp);
             if (ImGui::IsItemActivated()) pushUndo();
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("Full volume up to min, then quieter with distance. Beyond max, it stops getting quieter."));
+            
+            ImGui::SliderFloat(Lang::tr("Doppler"), &snd.options.doppler, 0.0f, 2.0f, "%.2f");
+            if (ImGui::IsItemActivated()) pushUndo();
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("Pitch change when the sound or the listener moves fast. 1 = realistic, 0 = none (music), 2 = exaggerated."));
 
             // copie locale : l'instantané d'annulation doit être pris AVANT le changement
             bool loop = snd.options.loop;
