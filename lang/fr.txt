@@ -602,3 +602,8 @@ Unchecked: the sound waits for a script (Engine.playObjectSound).=Décoché : le
 Listen=Écouter
 Cannot read the sound: %s=Impossible de lire le son : %s
 Sound source of '%s': cannot read '%s'=Source sonore de « %s » : impossible de lire « %s »
+
+Editor colors=Couleurs de l'éditeur
+Standard=Standard
+Colorblind-friendly=Adaptées aux daltoniens
+Colors of the gizmos, collisions and sound ranges. Colorblind-friendly: stays distinct with the most common forms of color blindness.=Couleurs des gizmos, des collisions et de la portée des sons. Adaptées aux daltoniens : restent distinctes avec les formes de daltonisme les plus courantes.

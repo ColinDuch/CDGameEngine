@@ -44,6 +44,7 @@
 #include <engine/renderer/BoneBuffer.hpp>
 
 #include <engine/ui/ImGuiLayer.hpp>
+#include <engine/ui/EditorPalette.hpp>
 
 #include <engine/scene/GltfExporter.hpp>
 #include <engine/scene/SceneSerializer.hpp>
@@ -304,6 +305,11 @@ private:
     enum class Theme : int { Dark, Light, Classic, Count };
     Theme currentTheme = Theme::Classic;        // celui qu'ImGuiLayer applique au démarrage
     void applyTheme(Theme t);
+    // couleurs des repères de l'éditeur (gizmo, collisions, portée du son) : Standard ou Daltonien
+    PaletteKind paletteKind = PaletteKind::Standard;
+    const EditorPalette& palette() const { return paletteOf(paletteKind); }
+    void applyPalette(PaletteKind kind);        // aussi les couleurs du gizmo de transformation (ImGuizmo)
+    ImU32 colliderColor(const SceneObject& o, bool selected) const;
     void applyLanguage(int index);
     std::string sceneFilePath = "scene.json";
     std::string sceneMessage;

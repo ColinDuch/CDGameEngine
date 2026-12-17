@@ -495,6 +495,9 @@ void Application::visitPrefs(IO& io) {
     int theme = static_cast<int>(currentTheme);
     io.item("theme",               theme);
     currentTheme = static_cast<Theme>(theme);
+    int paletteIndex = static_cast<int>(paletteKind);       // un enum aussi meêm méthode
+    io.item("palette",             paletteIndex);
+    paletteKind = static_cast<PaletteKind>(paletteIndex);
     io.item("ui_locked",           uiLocked);
 
     // ---- Panneaux ouverts (menu Fenêtres) ----
@@ -525,6 +528,8 @@ void Application::loadPrefs() {
     // vérifications : un fichier modifié à la main ou abîmé ne doit rien casser
     const int theme = static_cast<int>(currentTheme);
     if (theme < 0 || theme >= static_cast<int>(Theme::Count)) currentTheme = Theme::Classic;
+    const int paletteIndex = static_cast<int>(paletteKind);
+    if (paletteIndex < 0 || paletteIndex >= static_cast<int>(PaletteKind::Count)) paletteKind = PaletteKind::Standard;
     gridHalfSize = std::clamp(gridHalfSize, GRID_MIN_EXTENT, GRID_MAX_EXTENT);
     gridStep     = std::clamp(gridStep, GRID_MIN_STEP, GRID_MAX_STEP);
     cameraNear   = std::clamp(cameraNear, CAMERA_MIN_NEAR, CAMERA_MAX_NEAR);
@@ -533,6 +538,7 @@ void Application::loadPrefs() {
     // appliquer ce qui ne se lit pas directement à chaque image 
     applyLanguage(languageIndex);       // vérifi l'index, puis charge le fichier
     applyTheme(currentTheme);
+    applyPalette(paletteKind);
     regenerateGrid();
     fpsCap = std::clamp(fpsCap, 0, MAX_FPS_CAP);
     swapchain->setVsync(vsync);

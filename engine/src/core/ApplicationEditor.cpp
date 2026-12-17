@@ -763,7 +763,7 @@ void Application::updateBrush() {
     }
     if (ok) {
         ImGui::GetBackgroundDrawList()->AddPolyline(
-            pts, nbSegments, IM_COL32(255, 220, 60, 255), ImDrawFlags_Closed, 2.0f);
+            pts, nbSegments, palette().brush, ImDrawFlags_Closed, 2.0f);
     }
 }
 
@@ -784,9 +784,9 @@ void Application::drawAxisGizmo() {
 
     struct Axis { glm::vec3 dir; ImU32 col; const char* name; };
     const Axis axes[3] = {
-        { glm::vec3(1,0,0), IM_COL32(230,  70,  70, 255), "X" },
-        { glm::vec3(0,1,0), IM_COL32( 90, 200,  90, 255), "Y" },
-        { glm::vec3(0,0,1), IM_COL32( 80, 140, 245, 255), "Z" },
+        { glm::vec3(1,0,0), palette().axisX, "X" },
+        { glm::vec3(0,1,0), palette().axisY, "Y" },
+        { glm::vec3(0,0,1), palette().axisZ, "Z" },
     };
 
     struct Tip { ImVec2 p; float depth; ImU32 col; const char* name; bool positive; };
@@ -1145,26 +1145,28 @@ void Application::drawSoundRange() {
 
     const glm::mat4 viewProj = projectionMatrix * camera->getViewMatrix();
     ImDrawList* dl = ImGui::GetBackgroundDrawList();
-    constexpr ImU32 MIN_COLOR = IM_COL32(255, 210, 60, 220);
-    constexpr ImU32 mAX_COLOR = IM_COL32(80, 170, 255, 170);
-    constexpr int SEGMENTS = 48;        // segments pas cercle : une sphère de 50 m reste ronde
-    constexpr float THICKNESS = 1.5f;   // pixels
+    const ImU32 minColor = withAlpha(palette().soundMin, 220);
+    const ImU32 maxColor = withAlpha(palette().soundMax, 170);
+    constexpr int SEGMENTS = 48;            // segments par cercle : une sphère de 50 m reste ronde
+    // épaisseurs différentes (pixels) : les deux sphères se distinguent même sans voir les couleurs
+    constexpr float MIN_THICKNESS = 2.5f;
+    constexpr float MAX_THICKNESS = 1.5f;
 
     // un cercle de centre c et de rayon r, dans le plan des axes u et v
-    auto circle = [&](const glm::vec3& c, const glm::vec3& u, const glm::vec3& v, float r, ImU32 color) {
+    auto circle = [&](const glm::vec3& c, const glm::vec3& u, const glm::vec3& v, float r, ImU32 color, float thickness) {
         for (int s = 0; s < SEGMENTS; ++s) {
             const float a0 = Math::TWO_PI * s / SEGMENTS, a1 = Math::TWO_PI * (s + 1) / SEGMENTS;
             ImVec2 p0, p1;      // un segment dont un bout est derrière la caméra n'est pas dessiné
             if (!clipToScreen(viewProj * glm::vec4(c + r * (u * std::cos(a0) + v * std::sin(a0)), 1.0f), width, height, p0)) continue;
             if (!clipToScreen(viewProj * glm::vec4(c + r * (u * std::cos(a1) + v * std::sin(a1)), 1.0f), width, height, p1)) continue;
-            dl->AddLine(p0, p1, color, THICKNESS);
+            dl->AddLine(p0, p1, color, thickness);
         }
     };
-    auto sphere = [&](const glm::vec3& c, float r, ImU32 color) {
+    auto sphere = [&](const glm::vec3& c, float r, ImU32 color, float thickness) {
         const glm::vec3 X(1.0f, 0.0f, 0.0f), Y(0.0f, 1.0f, 0.0f), Z(0.0f, 0.0f, 1.0f);
-        circle(c, X, Y, r, color);  // l'horizontale 
-        circle(c, X, Z, r, color);
-        circle(c, Y, Z, r, color);
+        circle(c, X, Y, r, color, thickness);  // l'horizontale 
+        circle(c, X, Z, r, color, thickness);
+        circle(c, Y, Z, r, color, thickness);
     };
 
     for (int i : selectedObjects) {
@@ -1172,9 +1174,22 @@ void Application::drawSoundRange() {
         const SceneObject& o = *sceneObjects[i];
         if (o.sound.empty() || !o.active) continue;
         const glm::vec3 center(o.getModelMatrix()[3]);  // position monde, enfant compris
-        sphere(center, o.sound.options.minDistance, MIN_COLOR);
-        sphere(center, o.sound.options.maxDistance, mAX_COLOR);
+        sphere(center, o.sound.options.minDistance, minColor, MIN_THICKNESS);
+        sphere(center, o.sound.options.maxDistance, maxColor, MAX_THICKNESS);
     }
+}
+
+// Couleur du fil de fer d'unne cllision, selon son corps : plus vive si 'lobjet est séléctionné.
+// Un enfant prend sa propre couleur : sa forme ne crée pas de corps (il suit son parent)
+ImU32 Application::colliderColor(const SceneObject& o, bool selected) const {
+    constexpr int ALPHA_SELECTED = 255;
+    constexpr int ALPHA_NORMAL = 150;
+    const EditorPalette& p = palette();
+    ImU32 color = p.colliderStatic;
+    if (o.bodyType == SceneObject::BodyType::Dynamic)   color = p.colliderDynamic;
+    if (o.bodyType == SceneObject::BodyType::Character) color = p.colliderCharacter;
+    if (o.parent >= 0)                                  color = p.colliderChild;
+    return withAlpha(color, selected ? ALPHA_SELECTED : ALPHA_NORMAL);
 }
 
 void Application::drawColliders() {
@@ -1208,8 +1223,7 @@ void Application::drawColliders() {
         // personnage : capsule debout (violette), comme celle que crée le Play
         if (o->bodyType == SceneObject::BodyType::Character) {
             const bool sel = std::find(selectedObjects.begin(), selectedObjects.end(), i) != selectedObjects.end();
-            const ImU32 color = (o->parent >= 0) ? IM_COL32(255, 170, 60, sel ? 255 : 150)
-                                                 : IM_COL32(200, 120, 255, sel ? 255 : 150);
+            const ImU32 color = colliderColor(*o, sel);
             const float thick = sel ? 2.0f : 1.0f;
 
             float r, h;
@@ -1248,9 +1262,7 @@ void Application::drawColliders() {
         // sphère : trois grands cercles, comme celle que crée le Play
         if (o->collider == SceneObject::Collider::Sphere) {
             const bool sel = std::find(selectedObjects.begin(), selectedObjects.end(), i) != selectedObjects.end();
-            ImU32 color = (o->bodyType == SceneObject::BodyType::Dynamic) ? IM_COL32(80, 230, 120, sel ? 255 : 150)
-                                                                          : IM_COL32(90, 160, 255, sel ? 255 : 150);
-            if (o->parent >= 0) color = IM_COL32(255, 170, 60, sel ? 255 : 150);
+            const ImU32 color = colliderColor(*o, sel);
             const float thick = sel ? 2.0f : 1.0f;
 
             const Mesh& m = *availableMeshes[o->meshIndex];
@@ -1285,9 +1297,7 @@ void Application::drawColliders() {
 
         // vert = dynamique, bleu = statique, orange = ignoré (enfant), plus vif si sélectionné
         const bool selected = std::find(selectedObjects.begin(), selectedObjects.end(), i) != selectedObjects.end();
-        const int alpha = selected ? 255 : 150;
-        ImU32 color = (o->bodyType == SceneObject::BodyType::Dynamic) ? IM_COL32(80, 230, 120, alpha) : IM_COL32(90, 160, 255, alpha);
-        if (o->parent >= 0) color = IM_COL32(255, 170, 60, alpha);
+        const ImU32 color = colliderColor(*o, selected);
 
         for (const auto& e : EDGES) {
             if (front[e[0]] && front[e[1]]) dl->AddLine(pts[e[0]], pts[e[1]], color, selected ? 2.0f : 1.0f);
@@ -1314,7 +1324,7 @@ void Application::drawSunGizmo() {
     const float head = 0.8f;
     glm::vec3 tip = sunGizmoPos + d * len;
 
-    ImU32 col = sunSelected ? IM_COL32(255, 230, 120, 255) : IM_COL32(255, 190, 40, 220);
+    ImU32 col = sunSelected ? palette().sunSelected : withAlpha(palette().sun, 220);
     ImDrawList* dl = ImGui::GetBackgroundDrawList();
 
     // Trois rayons parallèles (icône de lumière directionnelle).

@@ -353,6 +353,21 @@ void Application::applyTheme(Theme t) {
     }
 }
 
+void Application::applyPalette(PaletteKind kind) {
+    paletteKind = kind;
+    // ImGuizmo a ses propres couleurs : ses flèches prennent celles des axes de la palette.
+    // Les plans (déplacement sur deux axes à la fois) gardent la transparence d'ImGuizmo
+    constexpr float PLANE_ALPHA = 0.38f;
+    const EditorPalette& p = palette();
+    ImGuizmo::Style& style = ImGuizmo::GetStyle();
+    const ImU32 axes[3] = { p.axisX, p.axisY, p.axisZ };
+    for (int i = 0; i < 3; ++i) {
+        const ImVec4 c = ImGui::ColorConvertU32ToFloat4(axes[i]);
+        style.Colors[ImGuizmo::DIRECTION_X + i] = c;
+        style.Colors[ImGuizmo::PLANE_X + i] = ImVec4(c.x, c.y, c.z, PLANE_ALPHA);
+    }
+}
+
 void Application::drawSettingsGeneral() {
     // chaque langue est affichée sous son propre nom
     if (ImGui::BeginCombo(Lang::tr("Language"), Lang::LANGUAGES[languageIndex].name)) {
@@ -519,6 +534,16 @@ void Application::drawSettingsAppearance() {
         }
         ImGui::EndCombo();
     }
+    
+    // palette des repères de l'éditeur, indépendante du thème de l'interface
+    const int currentPalette = static_cast<int>(paletteKind);
+    if (ImGui::BeginCombo(Lang::tr("Editor colors"), Lang::tr(PALETTE_NAMES[currentPalette]))) {
+        for (int i = 0; i < static_cast<int>(PaletteKind::Count); ++i) {
+            if (ImGui::Selectable(Lang::tr(PALETTE_NAMES[i]), i == currentPalette)) applyPalette(static_cast<PaletteKind>(i));
+        }
+        ImGui::EndCombo();
+    }
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("Colors of the gizmos, collisions and sound ranges. Colorblind-friendly: stays distinct with the most common forms of color blindness."));
 
     ImGui::Checkbox(Lang::tr("Lock the interface"), &uiLocked);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("Panels can no longer be undocked, split or resized."));
