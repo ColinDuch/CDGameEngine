@@ -443,7 +443,9 @@ void Application::drawFrame() {
     const float gameDt = isPlaying ? deltaTime * timeScale : deltaTime;     // le temps du jeu, 0 en pause
     if (isPlaying) updateGameplay(gameDt);
     if (isPlaying && stopRequested) stopPlay();     // Engine.quit : après les scripts, jamais pendant
-    audio->update();        // libère les sons terminés 
+    audio->update();        // libère les sons terminés
+    // pause, relenti ou accéléré : les sons suivent le temps du jeu, slon les réglages
+    audio->setGameTime(isPlaying ? timeScale : 1.0f, gameAudio);
 
     profiler.mark(FrameProfiler::Scripts);
 

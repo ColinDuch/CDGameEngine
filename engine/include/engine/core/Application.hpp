@@ -136,6 +136,8 @@ private:
     
     bool showCameraPanel = false;
     void drawCameraPanel();
+    bool showAudioPanel = true;
+    void drawAudioPanel();          // réglages audio du jeu, propres à la scène 
     bool showAnimationPanel = true;
     void drawAnimationPanel();
 
@@ -504,6 +506,7 @@ private:
     bool showEditorInPlay = false;  // panneaux réaffichés pendant ce Play (barre des menus)
 
     GameCamera gameCamera;
+    GameAudio gameAudio;            // réglages audio de la scène (panneau audio)
     GameCamera gameCameraBeforPlay; // réglages rendus au Stop (les scripts peuvent les changer)
     float gameCamYaw = 0.0f;        // orientation pendant le Play
     float gameCamPitch = 0.0f;      // ... et son inclinaison, que le joueur change

@@ -610,3 +610,12 @@ Colors of the gizmos, collisions and sound ranges. Colorblind-friendly: stays di
 
 Doppler=Doppler
 Pitch change when the sound or the listener moves fast. 1 = realistic, 0 = none (music), 2 = exaggerated.=Changement de hauteur quand le son ou l'oreille bouge vite. 1 = réaliste, 0 = aucun (musique), 2 = exagéré.
+
+Audio=Audio
+Game time=Temps du jeu
+Effects follow game time=Les effets suivent le temps du jeu
+Paused with the game, slower and lower in slow motion. Interface sounds (ui = true) are never affected.=Suspendus avec le jeu, plus lents et plus graves au ralenti. Les sons d'interface (ui = true) ne sont jamais concernés.
+Music follows game time=La musique suit le temps du jeu
+Unchecked: the music keeps playing in the pause menu and keeps its speed in slow motion.=Décoché : la musique continue dans le menu pause et garde sa vitesse au ralenti.
+Interface sound=Son d'interface
+Ignores the game's pause and slow motion.=Ignore la pause et le ralenti du jeu.

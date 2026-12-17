@@ -817,24 +817,28 @@ int ScriptEngine::api_quit(lua_State* L) {
 Son
 --------------------------------------------------------------------------
 */
-// playSound("assets/sons/saut.wav", volume, hauteur) : chemin relatif au projet. WAV, MP3, FLAC ou encore OGG
-// volume 1 et hauteur 1 si absents ; une hauteur de 1.2 joue plus aigu (et plus vite)
+
+// définie un peu plus bas ; cette déclaration suffit pour l'utiliser dès ici 
+static AudioSystem::SoundOptions readSoundOptions(lua_State* L, int first);
+
+// playSound("assets/sons/saut.wav", [options]) : chemin relatif au projet. WAV, MP3, FLAC ou encore OGG.
+// options : la table { volume, pitch, ui }, ou volume, hauteur ; une hauteur de 1.2 joue plus aigu (et plus vite).
+// ui = true : son d'interface, que la pause et le ralenti du jeu n'affectent pas (menus)
 int ScriptEngine::api_playSound(lua_State* L) {
     ScriptEngine* self = selfFromUpvalue(L);
     const std::string rel = luaL_checkstring(L, 1);
-    const float volume = static_cast<float>(luaL_optnumber(L, 2, 1.0));
-    const float pitch = static_cast<float>(luaL_optnumber(L, 3, 1.0));
+    const AudioSystem::SoundOptions options = readSoundOptions(L, 2);
     if (!self->audio) return 0;
 
     const std::string path = (std::filesystem::path(self->projectRoot) / rel).string();
-    if (!self->audio->playSound(path, volume, pitch) && self->reportedSounds.insert(rel).second) {
+    if (!self->audio->playSound(path, options) && self->reportedSounds.insert(rel).second) {
         self->logText += Lang::fmt("playSound: cannot read '%s'", rel.c_str()) + "\n";
     }
     return 0;
 }
 
 // Options d'un son 3D, lues à partir de l'argument n° first. Deux écritures :
-//   une table  { volume = 0.8, pitch = 1.2, loop = true, minDistance = 2, maxDistance = 30, doppler = 0.5 }
+//   une table  { volume = 0.8, pitch = 1.2, loop = true, minDistance = 2, maxDistance = 30, doppler = 0.5, ui = true }
 //              (chaque champ est facultatif, dans n'importe quel ordre)
 //   ou l'ancienne liste  volume, hauteur, boucle  : les scripts déjà écrits continuent de marcher
 static AudioSystem::SoundOptions readSoundOptions(lua_State* L, int first) {
@@ -851,6 +855,9 @@ static AudioSystem::SoundOptions readSoundOptions(lua_State* L, int first) {
         number("minDistance",   o.minDistance);
         number("maxDistance",   o.maxDistance);
         number("doppler",       o.doppler);
+        lua_getfield(L, first, "ui");
+        o.ui = lua_toboolean(L, -1) != 0;   // absente = false : un son du jeu
+        lua_pop(L, 1);
         lua_getfield(L, first, "loop");
         o.loop = lua_toboolean(L, -1) != 0;     // absent = nil = false : joué une fois
         lua_pop(L, 1);

@@ -63,6 +63,7 @@ void Application::drawMenuBar() {
             ImGui::MenuItem(Lang::tr("Inspector"), nullptr, &showInspectorPanel);
             ImGui::MenuItem(Lang::tr("Lighting"), nullptr, &showLightPanel);
             ImGui::MenuItem(Lang::tr("Camera"), nullptr, &showCameraPanel);
+            ImGui::MenuItem(Lang::tr("Audio"), nullptr, &showAudioPanel);
             ImGui::MenuItem(Lang::tr("Script console"), nullptr, &showScriptConsole);
             ImGui::MenuItem(Lang::tr("Animation"), nullptr, &showAnimationPanel);
             ImGui::MenuItem(Lang::tr("Materials"), nullptr, &showMaterialPanel);
@@ -795,9 +796,11 @@ void Application::drawInspectorPanel() {
             if (ImGui::IsItemActivated()) pushUndo();
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("1 = normal. Higher is higher-pitched and faster."));
 
-            // DragFloatRange2 : deux valeurs liées, le min ne peut pas dépasser le max
+            // DragFloatRange2 : deux valeurs liées, le min ne peut pas dépasser le max.
+            // Min au moins 10 cm : en dessous, le son n'est audible que collé à l'objet
+            constexpr float MIN_SOURCE_DISTANCE = 0.1f;     // mètres
             ImGui::DragFloatRange2(Lang::tr("Distances"), &snd.options.minDistance, &snd.options.maxDistance,
-                                   0.1f, 0.01f, 1000.0f, "min %.1f m", "max %.1f m", ImGuiSliderFlags_AlwaysClamp);
+                                   0.1f, MIN_SOURCE_DISTANCE, 1000.0f, "min %.2f m", "max %.1f m", ImGuiSliderFlags_AlwaysClamp);
             if (ImGui::IsItemActivated()) pushUndo();
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("Full volume up to min, then quieter with distance. Beyond max, it stops getting quieter."));
 
@@ -812,6 +815,9 @@ void Application::drawInspectorPanel() {
             bool onStart = snd.playOnStart;
             if (ImGui::Checkbox(Lang::tr("Play on start"), &onStart)) { pushUndo(); snd.playOnStart = onStart; }
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("Unchecked: the sound waits for a script (Engine.playObjectSound)."));
+            bool ui = snd.options.ui;
+            if (ImGui::Checkbox(Lang::tr("Interface sound"), &ui)) { pushUndo(); snd.options.ui = ui; }
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("Ignores the game's pause and slow motion."));
         }
         ImGui::PopID();
 
@@ -1035,6 +1041,7 @@ void Application::buildUI() {
         drawLightPanel();
         drawTerrainPanel();
         drawCameraPanel();
+        drawAudioPanel();
         drawScriptConsole();
         updateBrush();
         drawSunGizmo();
@@ -1358,6 +1365,21 @@ void Application::drawSettingsControls() {
         savePrefs();
     }
 
+}
+
+// Réglages audio du jeu, propres à la scène : ils sont enregistrés dans scene.json
+void Application::drawAudioPanel() {
+    if (!showAudioPanel) return;
+    ImGui::Begin(trWin("Audio", "audio").c_str(), &showAudioPanel, panelFlags);
+
+    // le temps du jeu : Engine.setTimeScale (0 = pause, 0.3 = ralenti, 2 = accéléré)
+    ImGui::SeparatorText(Lang::tr("Game time"));
+    ImGui::Checkbox(Lang::tr("Effects follow game time"), &gameAudio.effectsFollowTime);
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("Paused with the game, slower and lower in slow motion. Interface sounds (ui = true) are never affected."));
+    ImGui::Checkbox(Lang::tr("Music follows game time"), &gameAudio.musicFollowsTime);
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("Unchecked: the music keeps playing in the pause menu and keeps its speed in slow motion."));
+
+    ImGui::End();
 }
 
 void Application::drawCameraPanel() {

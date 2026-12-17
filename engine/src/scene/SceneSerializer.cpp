@@ -58,6 +58,7 @@ namespace {
         w.key("minDistance"); w.value(static_cast<double>(s.options.minDistance));
         w.key("maxDistance"); w.value(static_cast<double>(s.options.maxDistance));
         w.key("doppler");     w.value(static_cast<double>(s.options.doppler));
+        w.key("ui");          w.value(s.options.ui ? 1 : 0);
         w.key("playOnStart"); w.value(s.playOnStart ? 1 : 0);
         w.endObject();
     }
@@ -77,6 +78,7 @@ namespace {
         s.options.minDistance = num("minDistance", s.options.minDistance);
         s.options.maxDistance = num("maxDistance", s.options.maxDistance);
         s.options.doppler     = num("doppler", s.options.doppler);
+        s.options.ui          = num("ui", s.options.ui ? 1.0f : 0.0f) != 0.0f;
         s.playOnStart         = num("playOnStart", s.playOnStart ? 1.0f : 0.0f) != 0.0f;
         return s;
     }
@@ -93,7 +95,8 @@ void SceneSerializer::save(const std::string& path,
                            const std::vector<NotifyData>& notifiesData,
                            const std::vector<RemovedClipData>& removedClips,
                            const std::vector<RemovedClipData>& inPlaceClips,
-                           const GameCamera& gameCamera) {
+                           const GameCamera& gameCamera,
+                           const GameAudio& gameAudio) {
     JsonWriter w;
     w.beginObject();
 
@@ -226,6 +229,12 @@ void SceneSerializer::save(const std::string& path,
     w.key("stickSpeed");        w.value(static_cast<double>(gameCamera.stickSpeed));
     w.key("invertY");           w.value(gameCamera.invertY ? 1 : 0);    // pas de booleen en JSON c'est 0 ou 1
     w.key("listenFromTarget");  w.value(gameCamera.listenFromTarget ? 1 : 0);
+    w.endObject();
+
+    w.key("audio");
+    w.beginObject();
+    w.key("effectsFollowTime"); w.value(gameAudio.effectsFollowTime ? 1 : 0);
+    w.key("musicFollowsTime");  w.value(gameAudio.musicFollowsTime ? 1 : 0);
     w.endObject();
 
     w.endObject();   // ferme la RACINE
@@ -377,6 +386,16 @@ SceneData SceneSerializer::load(const std::string& path) {
         scene.gameCamera.stickSpeed       = num("stickSpeed", defaults.stickSpeed);
         scene.gameCamera.invertY          = num("invertY", 0.0f) != 0.0f;
         scene.gameCamera.listenFromTarget = num("listenFromTarget", 0.0f) != 0.0f;
+    }
+
+    // absnent des scènes d'avant : les valeurs par défaut de GameAudio
+    if (root.has("audio")) {
+        const JsonValue& a = root["audio"];
+        auto flag = [&](const char* k, bool def) {
+            return (a.has(k) && a[k].isNumber()) ? a[k].asDouble() != 0.0 : def;
+        };
+        scene.gameAudio.effectsFollowTime = flag("effectsFollowTime", scene.gameAudio.effectsFollowTime);
+        scene.gameAudio.musicFollowsTime  = flag("musicFollowsTime", scene.gameAudio.musicFollowsTime);
     }
 
     return scene;

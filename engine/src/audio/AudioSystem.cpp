@@ -80,6 +80,7 @@ struct AudioSystem::Impl {
     ma_engine engine{};
     ma_sound_group musicGroup{};
     ma_sound_group effectsGroup{};
+    ma_sound_group uiGroup{};       // sons d'interface : ni pause ni ralenti, volume des effets
     bool ready = false;
 
     // une voix d'effet. id : 0 pour un son libre, sinon le numéro rendu au script (son suivi)
@@ -100,17 +101,19 @@ struct AudioSystem::Impl {
     int nextId = 1;                 // numéro du prochain son suivi (0 voudrait dire "échec")
 
     // une nouvelle voix d'effet, réglée mais pas encore lancée. nullptr si le fichier est illisible 
-    Voice* newVoice(const std::string& path, float volume, float pitch) {
+    Voice* newVoice(const std::string& path, const SoundOptions& o) {
         voices.emplace_back();
         ma_sound& s = voices.back().sound;
+        // un son d'interface va dans son propre groupe : la pause du jeu ne le suspend pas
+        ma_sound_group* group = o.ui ? &uiGroup : &effectsGroup;
         // DECODE : le fichier est décodé une fois en mémoire et partagé par tous ceux qui le jouent
         if (ma_sound_init_from_file(&engine, path.c_str(), MA_SOUND_FLAG_DECODE,
-                                    &effectsGroup, nullptr, &s) != MA_SUCCESS) {
+                                    group, nullptr, &s) != MA_SUCCESS) {
             voices.pop_back();
             return nullptr;
         }
-        ma_sound_set_volume(&s, std::max(0.0f, volume));
-        ma_sound_set_pitch(&s, std::max(pitch, MIN_PITCH));
+        ma_sound_set_volume(&s, std::max(0.0f, o.volume));
+        ma_sound_set_pitch(&s, std::max(o.pitch, MIN_PITCH));
         return &voices.back();
     }
 
@@ -132,6 +135,7 @@ AudioSystem::AudioSystem() : impl(std::make_unique<Impl>()) {
     }
     ma_sound_group_init(&impl->engine, 0, nullptr, &impl->musicGroup);
     ma_sound_group_init(&impl->engine, 0, nullptr, &impl->effectsGroup);
+    ma_sound_group_init(&impl->engine, 0, nullptr, &impl->uiGroup);
     // miniaudio croit par défaut que le haut est Y : le monde est présentement en Z-up (donc gauche et droite seraient mélanger)
     ma_engine_listener_set_world_up(&impl->engine, LISTENER, 0.0f, 0.0f, 1.0f);
     impl->ready = true;
@@ -140,16 +144,17 @@ AudioSystem::AudioSystem() : impl(std::make_unique<Impl>()) {
 AudioSystem::~AudioSystem() {
     if (!impl->ready) return;
     stopAll();
-    ma_sound_group_uninit(&impl->effectsGroup);     // les sons d'abord, puis les groupes, puis le moteur
+    ma_sound_group_uninit(&impl->uiGroup);          // les sons d'abord, puis les groupes, puis le moteur
+    ma_sound_group_uninit(&impl->effectsGroup);
     ma_sound_group_uninit(&impl->musicGroup);
     ma_engine_uninit(&impl->engine);
 }
 
 bool AudioSystem::isReady() const { return impl->ready; }
 
-bool AudioSystem::playSound(const std::string& path, float volume, float pitch) {
+bool AudioSystem::playSound(const std::string& path, const SoundOptions& options) {
     if (!impl->ready) return true;      // pas de carte son : silence, c'est voulu
-    Impl::Voice* v = impl->newVoice(path, volume, pitch);
+    Impl::Voice* v = impl->newVoice(path, options);
     if (!v) return false;
     ma_sound_set_spatialization_enabled(&v->sound, MA_FALSE);   // son "dans la tête" : pas de position 3D
     ma_sound_start(&v->sound);
@@ -158,7 +163,7 @@ bool AudioSystem::playSound(const std::string& path, float volume, float pitch) 
 
 bool AudioSystem::playSoundAt(const std::string& path, const glm::vec3& position, const SoundOptions& options) {
     if (!impl->ready) return true;
-    Impl::Voice* v = impl->newVoice(path, options.volume, options.pitch);
+    Impl::Voice* v = impl->newVoice(path, options);
     if (!v) return false;
     makeSpatial(v->sound, position, options);
     ma_sound_start(&v->sound);
@@ -167,7 +172,7 @@ bool AudioSystem::playSoundAt(const std::string& path, const glm::vec3& position
 
 int AudioSystem::playSoundTracked(const std::string& path, const glm::vec3& position, const SoundOptions& options) {
     if (!impl->ready) return 0;
-    Impl::Voice* v = impl->newVoice(path, options.volume, options.pitch);
+    Impl::Voice* v = impl->newVoice(path, options);
     if (!v) return 0;
     makeSpatial(v->sound, position, options);
     v->motion.update(position, 0.0f);       // point de départ : pas encore de vitesse 
@@ -245,13 +250,36 @@ void AudioSystem::stopMusic(float fadeSeconds) {
     impl->musicPath.clear();
 }
 
+namespace {
+    // le temps du jeu appliqué à un goupe : 0 = suspendu (chauqe son reprendra là ou il en était),
+    // sinon plus lent et grave (ralenti) ou plsu rapide et plus aigu (accéléré)
+    void applyTimeScale(ma_sound_group& g, float scale) {
+        if (scale <= 0.0f) {
+            ma_sound_group_stop(&g);        // un groupe arrêté ne fait plus avancer ses sons
+            return;
+        }
+        ma_sound_group_start(&g);
+        ma_sound_group_set_pitch(&g, std::max(scale, MIN_PITCH));
+    }
+}
+
+void AudioSystem::setGameTime(float timeScale, const GameAudio& settings) {
+    if (!impl->ready) return;
+    applyTimeScale(impl->effectsGroup, settings.effectsFollowTime ? timeScale : 1.0f);
+    applyTimeScale(impl->musicGroup, settings.musicFollowsTime ? timeScale : 1.0f);
+    // uigoup ; jamais touché, les sons d'interface jouent toujours normalement 
+}
+
 void AudioSystem::setVolume(Group g, float volume) {
     if (!impl->ready) return;
     volume = std::clamp(volume, 0.0f, 1.0f);
     switch (g) {
         case Group::Master:  ma_engine_set_volume(&impl->engine, volume); break;
         case Group::Music:   ma_sound_group_set_volume(&impl->musicGroup, volume); break;
-        case Group::Effects: ma_sound_group_set_volume(&impl->effectsGroup, volume); break;
+        case Group::Effects:        // les sons d'interface suivent le volume des effets 
+            ma_sound_group_set_volume(&impl->effectsGroup, volume);
+            ma_sound_group_set_volume(&impl->uiGroup, volume);
+            break;
     }
 }
 

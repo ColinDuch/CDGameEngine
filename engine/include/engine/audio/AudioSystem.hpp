@@ -4,6 +4,13 @@
 #include <string>
 #include <glm/vec3.hpp>
 
+// Réglages audio du jeu propres à une scène (panneau Audio, enregistré dans scene.json).
+// Le « temps du jeu » est celui d'Engine.setTimeScale : 0 = pause, 0.3 = ralenti, 2 = accéléré
+struct GameAudio {
+    bool effectsFollowTime = true;      // les effets se suspendent en pause, ralentissement au ralenti
+    bool musicFollowsTime = false;       // la musique aussi (non par défaut : elle continue dans le manu pause)
+};
+
 /*
 le son du moteur, avec miniaudio ; effets sonores et musiques
 miniaudio n'apparaît que dans AudioSystem.cpp (pimpl) : le reste du moteur ne le voit pas
@@ -23,10 +30,6 @@ class AudioSystem {
 
         bool isReady() const;
         const std::string& getError() const { return error; }
-
-        // effet sonore, joué une fois puis libéré. Les fichiers déjà lus restent en mémoire :
-        // rejouer le même son ne relit pas le disque. false si le fichier est illisible
-        bool playSound(const std::string& path, float volume = 1.0f, float pitch = 1.0f);
 
         // musique en boucle, lue en flux depuis le disque (pas toute en mémoire).
         // Une seule à la fois : la précédente s'efface pendant que la nouvelle monte.
@@ -48,7 +51,17 @@ class AudioSystem {
             float minDistance = DEFAULT_MIN_DISTANCE;   // mètres : plein volume en dessous
             float maxDistance = DEFAULT_MAX_DISTANCE;   // mètres : le son ne baisse plus au-delà
             float doppler = 1.0f;                       // effet Doppler : 0 = aucun, 1 = réaliste, 2 = éxagéré
+            bool ui = false;                            // son de l'interface : ignore la pause et le relenti du jeu 
         };
+
+        // effet sonore « dans la tête » (sans position), joué une fois puis libéré. Les fichiers déjà lus
+        // restent en mémoire : rejouer le même son ne relit pas le disque. false si le fichier est illisible 
+        // Seuls volume, pitch et ui comptent ici 
+        bool playSound(const std::string& path, const SoundOptions& options);
+
+        // le temps du jeu, à chauqe image : suspend, ralentit ou accélère les effets (et la musique) 
+        // selon les réglages de la scène. timeScale = 1 hors Play : tout joue normalement 
+        void setGameTime(float timeScale, const GameAudio& settings);
 
         // l'oreille : où elle est et où elle regarde (monde en Z-up). A appeler à chaque image
         // dt : durée de l'image (secondes), pour en déduire la vitesse du son effet doppler  

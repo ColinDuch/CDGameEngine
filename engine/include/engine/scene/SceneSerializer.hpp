@@ -107,6 +107,7 @@ struct SceneData {
     std::vector<RemovedClipData> removedClips;
     std::vector<RemovedClipData> inPlaceClips;   // même forme : un clip désigné par mesh + nom
     GameCamera gameCamera;  // absente des anciennes scènes : on reprend la caméra de l'éditeur
+    GameAudio gameAudio;
 };
 
 class JsonWriter;
@@ -124,7 +125,8 @@ namespace SceneSerializer {
               const std::vector<NotifyData>& notifiesData,
               const std::vector<RemovedClipData>& removedClips,
               const std::vector<RemovedClipData>& inPlaceClips,
-              const GameCamera& gameCamera);
+              const GameCamera& gameCamera,
+              const GameAudio& gameAudio);
 
     SceneData load(const std::string& path);
 

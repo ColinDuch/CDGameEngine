@@ -402,7 +402,7 @@ void Application::saveScene() {
             std::cerr << "[save] " << e.what() << std::endl;
         }
 
-        SceneSerializer::save(scenePath.string(), sceneObjects, availableMeshes, *camera, td, ed, mats, loadAnimations, notifiesData, removedClips, inPlaceClips, gameCamera);
+        SceneSerializer::save(scenePath.string(), sceneObjects, availableMeshes, *camera, td, ed, mats, loadAnimations, notifiesData, removedClips, inPlaceClips, gameCamera, gameAudio);
         std::cout << "[save] " << sceneObjects.size() << " objets -> "
                   << scenePath.string() << std::endl;
         sceneMessage = Lang::fmt("Project saved: %s", currentProjectDir.c_str());
@@ -506,6 +506,7 @@ void Application::visitPrefs(IO& io) {
     io.item("panel_inspector",     showInspectorPanel);
     io.item("panel_lighting",      showLightPanel);
     io.item("panel_camera",        showCameraPanel);
+    io.item("panel_audio",         showAudioPanel);
     io.item("panel_console",       showScriptConsole);
     io.item("panel_animation",     showAnimationPanel);
     io.item("panel_materials",     showMaterialPanel);
@@ -771,6 +772,7 @@ void Application::loadScene() {
         }
 
         gameCamera = scene.gameCamera;   // après les objets : sa cible est un id d'objet
+        gameAudio = scene.gameAudio;
         refreshPrefabs();
 
         timer.mark("environnement");
