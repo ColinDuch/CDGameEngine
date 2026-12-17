@@ -3,11 +3,22 @@
 #include <engine/renderer/Mesh.hpp>
 #include <engine/renderer/AnimStateMachine.hpp>
 
+#include <engine/audio/AudioSystem.hpp>
+
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include <memory>
 #include <vector>
 #include <string>
+
+// Source sonore d'un objet : un son réglé dans l'inspecteur, qui part de l'objet et le suit.
+// Une seule part objet ; pour plusieurs sons : des objets enfants, ou Lua (Engine.playSoundOn)
+struct SoundSource {
+    std::string path;                                   // relatif au projet ; vide = pas de source
+    AudioSystem::SoundOptions options{ .loop = true };  // en boucle par défaut : une ambience (feu, eau, machine)
+    bool playOnStart = true;                            // démarre au Play ; sinon, c'est un script qui la lance
+    bool empty() const { return path.empty(); }
+};
 
 class SceneObject {
 public:
@@ -39,6 +50,7 @@ public:
     glm::mat4 worldMatrix{1.0f};     // CACHE, recalculé une fois par frame
     std::string scriptPath;   // relatif au projet, ex "code/objet_0.lua" (vide = aucun)
     std::string prefab;     // prefab dont il vient (vide = aucun) ; simple information pour l'instant
+    SoundSource sound;      // source sonore (sound.path vide = aucune)
 
     // Euler (degrés) uniquement pour les sliders et la sauvegarde .scene.
     glm::vec3 getEulerDegrees() const;

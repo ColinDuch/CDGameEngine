@@ -587,3 +587,14 @@ Ctrl+Z brings it back.=Ctrl+Z le fait revenir.
 
 Listen from the target=Écouter depuis la cible
 Sounds are heard from the target's head instead of the camera. Left and right still follow the screen.=Les sons s'entendent depuis la tête de la cible au lieu de la caméra. La gauche et la droite suivent toujours l'écran.
+
+Sound source=Source sonore
+Choose a sound...=Choisir un son...
+The sound must be inside the project: %s=Le son doit être dans le projet : %s
+Volume=Volume
+Sound pitch=Hauteur
+1 = normal. Higher is higher-pitched and faster.=1 = normal. Plus haut = plus aigu et plus rapide.
+Distances=Distances
+Full volume up to min, then quieter with distance. Beyond max, it stops getting quieter.=Plein volume jusqu'à min, puis de plus en plus faible. Au-delà de max, il ne baisse plus.
+Play on start=Jouer au démarrage
+Unchecked: the sound waits for a script (Engine.playObjectSound).=Décoché : le son attend qu'un script le lance (Engine.playObjectSound).

@@ -347,6 +347,7 @@ private:
 
     std::string currentProjectDir;   // dossier du projet courant (vide = pas encore choisi)
     void createProjectHierarchy(const std::string& dir);
+    std::string projectRelativePath(const std::string& chosen) const;   // "" si hors du projet
     std::string startupProject;
 
     std::string pendingProjectParent;
@@ -419,6 +420,7 @@ private:
         bool animPlaying = true;
         bool animLoop = true;
         std::shared_ptr<const AnimStateMachineAsset> stateMachine;
+        SoundSource sound;
     };
 
     struct MachineState {

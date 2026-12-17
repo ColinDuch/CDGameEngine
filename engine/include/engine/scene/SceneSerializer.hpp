@@ -52,6 +52,7 @@ struct SceneObjectData {
     bool animPlaying= true;
     std::string stateMachine;   // nom de l'asset, vide = aucune
     std::string prefab; // prefab dont l'objet vient
+    SoundSource sound;
 };
 
 struct TerrainData {

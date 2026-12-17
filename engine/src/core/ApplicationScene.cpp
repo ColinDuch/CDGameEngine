@@ -1033,18 +1033,30 @@ void Application::drawFileDialogs() {
 
     if (ImGuiFileDialog::Instance()->Display("LinkScriptDlg")) {
         if (ImGuiFileDialog::Instance()->IsOk()) {
-            namespace fs = std::filesystem;
-            fs::path chosen = ImGuiFileDialog::Instance()->GetFilePathName();
-            std::error_code ec;
-            fs::path rel = fs::relative(chosen, fs::path(currentProjectDir), ec);
-
-            if (selectedObjectIndex >= 0 && selectedObjectIndex <   static_cast<int>(sceneObjects.size())) {
-                if (ec || rel.empty() || rel.string().rfind("..", 0) == 0) {
-                    sceneMessage = Lang::fmt("The script must be inside the project: %s",
-                                             chosen.string().c_str());
+            const std::string chosen = ImGuiFileDialog::Instance()->GetFilePathName();
+            const std::string rel = projectRelativePath(chosen);
+            if (selectedObjectIndex >= 0 && selectedObjectIndex < static_cast<int>(sceneObjects.size())) {
+                if (rel.empty()) {
+                    sceneMessage = Lang::fmt("The script must be inside the project: %s", chosen.c_str());
                 } else {
-                    sceneObjects[selectedObjectIndex]->scriptPath = rel.generic_string();
-                    sceneMessage = Lang::fmt("Script assigned: %s", rel.generic_string().c_str());
+                    sceneObjects[selectedObjectIndex]->scriptPath = rel;
+                    sceneMessage = Lang::fmt("Script assigned: %s", rel.c_str());
+                }
+            }
+        }
+        ImGuiFileDialog::Instance()->Close();
+    }
+
+    if (ImGuiFileDialog::Instance()->Display("SoundSourceDlg")) {
+        if (ImGuiFileDialog::Instance()->IsOk()) {
+            const std::string chosen = ImGuiFileDialog::Instance()->GetFilePathName();
+            const std::string rel = projectRelativePath(chosen);
+            if (selectedObjectIndex >= 0 && selectedObjectIndex < static_cast<int>(sceneObjects.size())) {
+                if (rel.empty()) {
+                    sceneMessage = Lang::fmt("The sound must be inside the project: %s", chosen.c_str());
+                } else {
+                    pushUndo();
+                    sceneObjects[selectedObjectIndex]->sound.path = rel;
                 }
             }
         }
@@ -1053,12 +1065,23 @@ void Application::drawFileDialogs() {
 
 }
 
+// Chemin d'un fichier relatif au projet, avec des '/' (comme dans scene.json) ;
+// vide si il est hors du projet : le projet ne serait plus transportable 
+std::string Application::projectRelativePath(const std::string& chosen) const {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    const fs::path rel = fs::relative(fs::path(chosen), fs::path(currentProjectDir), ec);
+    if (ec || rel.empty() || rel.string().rfind("..", 0) == 0) return "";
+    return rel.generic_string();
+}
+
 void Application::createProjectHierarchy(const std::string& dir) {
     namespace fs = std::filesystem;
     fs::create_directories(fs::path(dir) / "assets" / "models");
     fs::create_directories(fs::path(dir) / "assets" / "textures");
     fs::create_directories(fs::path(dir) / "assets" / "materiaux");
     fs::create_directories(fs::path(dir) / "assets" / "anims");
+    fs::create_directories(fs::path(dir) / "assets" / "sons");
     fs::create_directories(fs::path(dir) / "code");
     fs::path mainLua = fs::path(dir) / "code" / "main.lua";
     if (!fs::exists(mainLua)) {
@@ -1391,21 +1414,22 @@ std::shared_ptr<SceneObject> Application::createObject(const SceneObjectData& d,
     }
 
     auto o = std::make_shared<SceneObject>(availableMeshes[meshIndex]);
-    o->position = d.position;
+    o->position =               d.position;
     o->setEulerDegrees(d.rotation);
-    o->scale = d.scale;
-    o->meshIndex = meshIndex;
-    o->id = keepId ? claimObjectId(d.id) : newObjectId();
-    o->bodyType = d.bodyType;
-    o->mass = d.mass;
-    o->collider = d.collider;
-    o->name = d.name.empty() ? ("Object " + std::to_string(sceneObjects.size())) : d.name;
-    o->metallic = d.metallic;
-    o->roughness = d.roughness;
-    o->boxUvScale = d.boxUvScale;
-    o->scriptPath = d.scriptPath;
-    o->materialIndex = d.materialIndex;
-    o->prefab = d.prefab;
+    o->scale =                  d.scale;
+    o->meshIndex =              meshIndex;
+    o->id =                     keepId ? claimObjectId(d.id) : newObjectId();
+    o->bodyType =               d.bodyType;
+    o->mass =                   d.mass;
+    o->collider =               d.collider;
+    o->name =                   d.name.empty() ? ("Object " + std::to_string(sceneObjects.size())) : d.name;
+    o->metallic =               d.metallic;
+    o->roughness =              d.roughness;
+    o->boxUvScale =             d.boxUvScale;
+    o->scriptPath =             d.scriptPath;
+    o->materialIndex =          d.materialIndex;
+    o->prefab =                 d.prefab;
+    o->sound =                  d.sound;
 
     // animation et machine à états : utilisables tout de suite si les clips sont déjà chargés 
     // (au chargement d'une scène, ils sont recalés ensuite, une fois les fichiers d'animations lus)

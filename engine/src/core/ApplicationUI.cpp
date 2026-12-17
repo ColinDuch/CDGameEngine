@@ -726,6 +726,54 @@ void Application::drawInspectorPanel() {
             ImGui::SameLine();
             if (ImGui::Button(Lang::tr("Remove"))) selected->scriptPath.clear();
         }
+        
+        // ---- Source sonore ----
+        // PushID : "Supprimer" existe déjà pour le script, dans la même fenêtre
+        ImGui::PushID("sound");
+        ImGui::Separator();
+        ImGui::Text("%s", Lang::tr("Sound source"));
+        SoundSource& snd = selected->sound;
+        if (snd.empty()) ImGui::TextDisabled("%s", Lang::tr("(none)"));
+        else             ImGui::TextWrapped("%s", snd.path.c_str());
+
+        if (ImGui::Button(Lang::tr("Choose a sound..."))) {
+            if (currentProjectDir.empty()) {
+                sceneMessage = Lang::tr("Open or create a project first.");
+            } else {
+                IGFD::FileDialogConfig config;
+                // assets/sons, ou la racine du projet pour un projet créé avant ce dossier
+                const std::filesystem::path sounds = std::filesystem::path(currentProjectDir) / "assets" / "sons";
+                config.path = (std::filesystem::exists(sounds) ? sounds : std::filesystem::path(currentProjectDir)).string();
+                ImGuiFileDialog::Instance()->OpenDialog("SoundSourceDlg", Lang::tr("Choose a sound..."),
+                                                        ".wav,.mp3,.flac,.ogg", config);
+            }
+        }
+        if (!snd.empty()) {
+            ImGui::SameLine();
+            if (ImGui::Button(Lang::tr("Remove"))) { pushUndo(); snd.path.clear(); }
+
+            // IsItemActivated : un seul Ctrl+Z pour tout un glissement du curseur
+            ImGui::SliderFloat(Lang::tr("Volume"), &snd.options.volume, 0.0f, 2.0f, "%.2f");
+            if (ImGui::IsItemActivated()) pushUndo();
+            ImGui::SliderFloat(Lang::tr("Sound pitch"), &snd.options.pitch, 0.25f, 4.0f, "%.2f");
+            if (ImGui::IsItemActivated()) pushUndo();
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("1 = normal. Higher is higher-pitched and faster."));
+
+            // DragFloatRange2 : deux valeurs liées, le min ne peut pas dépasser le max
+            ImGui::DragFloatRange2(Lang::tr("Distances"), &snd.options.minDistance, &snd.options.maxDistance,
+                                   0.1f, 0.01f, 1000.0f, "min %.1f m", "max %.1f m", ImGuiSliderFlags_AlwaysClamp);
+            if (ImGui::IsItemActivated()) pushUndo();
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("Full volume up to min, then quieter with distance. Beyond max, it stops getting quieter."));
+
+            // copie locale : l'instantané d'annulation doit être pris AVANT le changement
+            bool loop = snd.options.loop;
+            if (ImGui::Checkbox(Lang::tr("Loop"), &loop)) { pushUndo(); snd.options.loop = loop; }
+            ImGui::SameLine();
+            bool onStart = snd.playOnStart;
+            if (ImGui::Checkbox(Lang::tr("Play on start"), &onStart)) { pushUndo(); snd.playOnStart = onStart; }
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("Unchecked: the sound waits for a script (Engine.playObjectSound)."));
+        }
+        ImGui::PopID();
 
         // ---- Suppression (un seul bouton) ----
         ImGui::Separator();

@@ -45,6 +45,39 @@ namespace {
             static_cast<float>(a[0].asDouble()), static_cast<float>(a[1].asDouble()),
             static_cast<float>(a[2].asDouble()), static_cast<float>(a[3].asDouble()));
     }
+
+    // la source sonore, suelement si l'objet en a une : les autres objets restent courts dans le fichier
+    void writeSound(JsonWriter& w, const SoundSource& s) {
+        if (s.empty()) return;
+        w.key("sound");
+        w.beginObject();
+        w.key("path");        w.value(s.path);
+        w.key("volume");      w.value(static_cast<double>(s.options.volume));
+        w.key("pitch");       w.value(static_cast<double>(s.options.pitch));
+        w.key("loop");        w.value(s.options.loop ? 1 : 0);
+        w.key("minDistance"); w.value(static_cast<double>(s.options.minDistance));
+        w.key("maxDistance"); w.value(static_cast<double>(s.options.maxDistance));
+        w.key("playOnStart"); w.value(s.playOnStart ? 1 : 0);
+        w.endObject();
+    }
+
+    // absnete (objet sans son, ou scène d'avant S3d) : une source vide ; champ manquant : sa valeur par défaut
+    SoundSource readSound(const JsonValue& o) {
+        SoundSource s;
+        if (!o.has("sound")) return s;
+        const JsonValue& j = o["sound"];
+        auto num = [&](const char* k, float def) {
+            return (j.has(k) && j[k].isNumber()) ? static_cast<float>(j[k].asDouble()) : def;
+        };
+        s.path                = (j.has("path") && j["path"].isString()) ? j["path"].asString() : std::string("");
+        s.options.volume      = num("volume", s.options.volume);
+        s.options.pitch       = num("pitch", s.options.pitch);
+        s.options.loop        = num("loop", s.options.loop ? 1.0f : 0.0f) != 0.0f;
+        s.options.minDistance = num("minDistance", s.options.minDistance);
+        s.options.maxDistance = num("maxDistance", s.options.maxDistance);
+        s.playOnStart         = num("playOnStart", s.playOnStart ? 1.0f : 0.0f) != 0.0f;
+        return s;
+    }
 }
 
 void SceneSerializer::save(const std::string& path,
@@ -390,6 +423,7 @@ void SceneSerializer::writeObject(JsonWriter& w, const SceneObject& obj,
     w.key("animPlaying");   w.value(static_cast<double>(obj.animPlaying ? 1 : 0));
     w.key("stateMachine");  w.value(obj.stateMachine.asset ? obj.stateMachine.asset->name : std::string(""));
     w.key("prefab");        w.value(obj.prefab);
+    writeSound(w, obj.sound);
     w.endObject();
 }
 
@@ -420,6 +454,7 @@ SceneObjectData SceneSerializer::readObject(const JsonValue& o) {
     data.animPlaying =      o.has("animPlaying") ? (o["animPlaying"].asDouble() != 0.0) : true;
     data.stateMachine =     o.has("stateMachine") ? o["stateMachine"].asString() : std::string("");
     data.prefab =           (o.has("prefab") && o["prefab"].isString()) ? o["prefab"].asString() : std::string("");
+    data.sound =            readSound(o);
     return data;
 }
 

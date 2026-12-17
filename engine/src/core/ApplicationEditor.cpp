@@ -430,27 +430,28 @@ void Application::duplicateSelection() {
             continue;                       // objet sans mesh : pas encore géré
 
         auto copy = std::make_shared<SceneObject>(availableMeshes[src->meshIndex]);
-        copy->position = src->position;
-        copy->orientation = src->orientation;
-        copy->scale = src->scale;
-        copy->meshIndex = src->meshIndex;
-        copy->id = newObjectId();   // une copie est un nouvel objet
-        copy->bodyType = src->bodyType;
-        copy->mass = src->mass;
-        copy->collider = src->collider;
-        copy->prefab = src->prefab;
-        copy->materialIndex = src->materialIndex;
-        copy->metallic = src->metallic;
-        copy->roughness = src->roughness;
-        copy->boxUvScale = src->boxUvScale;
-        copy->scriptPath = src->scriptPath;
-        copy->parent = src->parent;   // corrigé juste après
-        copy->name = src->name + " copy";
-        copy->animClip = src->animClip;
-        copy->animSpeed = src->animSpeed;
-        copy->animPlaying = src->animPlaying;
-        copy->animLoop = src->animLoop;
-        copy->stateMachine.asset = src->stateMachine.asset;     // la copie partage la machine
+        copy->position =                src->position;
+        copy->orientation =             src->orientation;
+        copy->scale =                   src->scale;
+        copy->meshIndex =               src->meshIndex;
+        copy->id =                      newObjectId();   // une copie est un nouvel objet
+        copy->bodyType =                src->bodyType;
+        copy->mass =                    src->mass;
+        copy->collider =                src->collider;
+        copy->prefab =                  src->prefab;
+        copy->materialIndex =           src->materialIndex;
+        copy->metallic =                src->metallic;
+        copy->roughness =               src->roughness;
+        copy->boxUvScale =              src->boxUvScale;
+        copy->sound =                   src->sound;
+        copy->scriptPath =              src->scriptPath;
+        copy->parent =                  src->parent;   // corrigé juste après
+        copy->name =                    src->name + " copy";
+        copy->animClip =                src->animClip;
+        copy->animSpeed =               src->animSpeed;
+        copy->animPlaying =             src->animPlaying;
+        copy->animLoop =                src->animLoop;
+        copy->stateMachine.asset =      src->stateMachine.asset;     // la copie partage la machine
 
         sceneObjects.push_back(copy);
         mapOldNew[i] = static_cast<int>(sceneObjects.size()) - 1;
@@ -926,27 +927,28 @@ Application::Snapshot Application::captureState() {
 
     for (const auto& o : sceneObjects) {
         ObjectState os;
-        os.meshIndex = o->meshIndex;
-        os.id = o->id;
-        os.bodyType = o->bodyType;
-        os.mass = o->mass;
-        os.collider = o->collider;
-        os.prefab = o->prefab;
-        os.position = o->position;
-        os.orientation = o->orientation;
-        os.scale = o->scale;
-        os.scriptPath = o->scriptPath;
-        os.metallic = o->metallic;
-        os.roughness = o->roughness;
-        os.name = o->name;
-        os.parent = o->parent;
-        os.materialIndex = o->materialIndex;
-        os.boxUvScale = o->boxUvScale;
-        os.animClip = o->animClip;
-        os.animSpeed = o->animSpeed;
-        os.animPlaying = o->animPlaying;
-        os.animLoop = o->animLoop;
-        os.stateMachine = o->stateMachine.asset;
+        os.meshIndex =          o->meshIndex;
+        os.id =                 o->id;
+        os.bodyType =           o->bodyType;
+        os.mass =               o->mass;
+        os.collider =           o->collider;
+        os.prefab =             o->prefab;
+        os.position =           o->position;
+        os.orientation =        o->orientation;
+        os.scale =              o->scale;
+        os.scriptPath =         o->scriptPath;
+        os.metallic =           o->metallic;
+        os.roughness =          o->roughness;
+        os.name =               o->name;
+        os.parent =             o->parent;
+        os.materialIndex =      o->materialIndex;
+        os.boxUvScale =         o->boxUvScale;
+        os.sound =              o->sound;
+        os.animClip =           o->animClip;
+        os.animSpeed =          o->animSpeed;
+        os.animPlaying =        o->animPlaying;
+        os.animLoop =           o->animLoop;
+        os.stateMachine =       o->stateMachine.asset;
         s.objects.push_back(os);      // LE PUSH_BACK EN DERNIER, toujours
     }
 
@@ -984,28 +986,29 @@ void Application::applySnapshot(const Snapshot& s) {
     for (const auto& os : s.objects) {
         if (os.meshIndex < 0 || os.meshIndex >= static_cast<int>(availableMeshes.size())) continue;
         auto varObj = std::make_shared<SceneObject>(availableMeshes[os.meshIndex]);
-        varObj->meshIndex = os.meshIndex;
-        varObj->id = claimObjectId(os.id);
-        varObj->bodyType = os.bodyType;
-        varObj->mass = os.mass;
-        varObj->collider = os.collider;
-        varObj->prefab = os.prefab;
-        varObj->position = os.position;
-        varObj->orientation = os.orientation;
-        varObj->scale = os.scale;
-        varObj->scriptPath = os.scriptPath;
-        varObj->parent = os.parent;
-        varObj->materialIndex = os.materialIndex;
+        varObj->meshIndex =             os.meshIndex;
+        varObj->id =                    claimObjectId(os.id);
+        varObj->bodyType =              os.bodyType;
+        varObj->mass =                  os.mass;
+        varObj->collider =              os.collider;
+        varObj->prefab =                os.prefab;
+        varObj->position =              os.position;
+        varObj->orientation =           os.orientation;
+        varObj->scale =                 os.scale;
+        varObj->scriptPath =            os.scriptPath;
+        varObj->parent =                os.parent;
+        varObj->materialIndex =         os.materialIndex;
         sceneObjects.push_back(varObj);
-        varObj->metallic = os.metallic;
-        varObj->roughness = os.roughness;
-        varObj->name =os.name;
-        varObj->boxUvScale = os.boxUvScale;
-        varObj->animClip = os.animClip;
-        varObj->animSpeed = os.animSpeed;
-        varObj->animPlaying = os.animPlaying;
-        varObj->animLoop = os.animLoop;
-        varObj->stateMachine.asset = os.stateMachine;
+        varObj->metallic =              os.metallic;
+        varObj->roughness =             os.roughness;
+        varObj->name =                  os.name;
+        varObj->boxUvScale =            os.boxUvScale;
+        varObj->sound =                 os.sound;
+        varObj->animClip =              os.animClip;
+        varObj->animSpeed =             os.animSpeed;
+        varObj->animPlaying =           os.animPlaying;
+        varObj->animLoop =              os.animLoop;
+        varObj->stateMachine.asset =    os.stateMachine;
         varObj->stateMachine.reset();
     }
     commandBuffer->setSceneObjects(sceneObjects);
