@@ -64,25 +64,22 @@ void Application::drawGameInputPanel() {
     ImGui::Separator();
 
     // ------------------------------------------ Capture
+    // la case attendue affiche l'invite (bindingCell) ; échap est une touche comme les autres (la pause)
     if (gameRebindAction >= static_cast<int>(actions.size())) gameRebindAction = -1;
     if (gameRebindAction >= 0) {
-        ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.2f, 1.0f), "%s", Lang::tr("Press a key or a button... (Escape to cancel)"));
-        
-        const int k = InputMap::pollAnyKey(window->getHandle());
-        const int b = InputMap::pollAnyPadButton();
         InputBinding& bind = actions[gameRebindAction].binding;
-
-        if (k == GLFW_KEY_ESCAPE) {
-            gameRebindAction = -1;
-        } else if (gameRebindSlot == SLOT_PAD_BUTTON) {
+        if (gameRebindSlot == SLOT_PAD_BUTTON) {
+            const int b = InputMap::pollAnyPadButton();
             if (b >= 0) { pushUndo(); bind.padButton = b; gameRebindAction = -1; }
-        } else if (k >= 0) {
-            pushUndo();
-            int& field = (gameRebindSlot == SLOT_KEY) ? bind.key : (gameRebindSlot == SLOT_ALT_KEY) ? bind.altKey : bind.keyModifier;
-            field = k;
-            gameRebindAction = -1;
+        } else {
+            const int k = InputMap::pollAnyKey(window->getHandle());
+            if (k >= 0) {
+                pushUndo();
+                int& field = (gameRebindSlot == SLOT_KEY) ? bind.key : (gameRebindSlot == SLOT_ALT_KEY) ? bind.altKey : bind.keyModifier;
+                field = k;
+                gameRebindAction = -1;
+            }
         }
-        ImGui::Separator();
     }
 
     // ------------------------------------------ Actions
@@ -123,25 +120,20 @@ void Application::drawGameInputPanel() {
                 gameInput.renameAction(gameRenameOld, a.name);      // les sequences suivent
             }
 
-            // un bouton par liaison : clic = capturer, clic droit = effacer
+            // une case par liaison, comme dans Paramètres : clic = capturer (recliquer annule), croix = vider
             auto bindButton = [&](const char* id, int slot, const std::string& text, int& field) {
                 ImGui::TableNextColumn();
                 const bool waiting = gameRebindAction == i && gameRebindSlot == slot;
-                const std::string label = (waiting ? std::string("...") : text) + id;
-                if (ImGui::Button(label.c_str(), ImVec2(-1.0f, 0.0f))) {
-                    gameRebindAction = i;
-                    gameRebindSlot = slot;
+                switch (bindingCell(id, text, waiting, field < 0)) {
+                    case BindingClick::Button: gameRebindAction = waiting ? -1 : i; gameRebindSlot = slot; break;
+                    case BindingClick::Clear:  pushUndo(); field = -1; gameRebindAction = -1; break;
+                    case BindingClick::None:   break;
                 }
-                if (ImGui::IsItemClicked(ImGuiMouseButton_Right) && field >= 0) {
-                    pushUndo();
-                    field = -1;
-                }
-                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("Click to assign, right-click to clear"));
             };
-            bindButton("##key", SLOT_KEY, InputMap::keyName(b.key), b.key);
-            bindButton("##alt", SLOT_ALT_KEY, InputMap::keyName(b.altKey), b.altKey);
-            bindButton("##keymod", SLOT_KEY_MOD, InputMap::keyName(b.keyModifier), b.keyModifier);
-            bindButton("##pad", SLOT_PAD_BUTTON, InputMap::padButtonName(b.padButton), b.padButton);
+            bindButton("key", SLOT_KEY, InputMap::keyName(b.key), b.key);
+            bindButton("alt", SLOT_ALT_KEY, InputMap::keyName(b.altKey), b.altKey);
+            bindButton("keymod", SLOT_KEY_MOD, InputMap::keyName(b.keyModifier), b.keyModifier);
+            bindButton("pad", SLOT_PAD_BUTTON, InputMap::padButtonName(b.padButton), b.padButton);
 
             // axe : choisi dans une liste, pas capturé (un stick bouge tout seul)
             ImGui::TableNextColumn();
@@ -191,7 +183,8 @@ void Application::drawGameInputPanel() {
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("Hold this too (combination)"));
 
             ImGui::TableNextColumn();
-            if (ImGui::SmallButton("X")) removeIndex = i;
+            // un mot, pas une croix : les croix des cases vident une touche
+            if (ImGui::SmallButton(Lang::tr("Remove"))) removeIndex = i;
 
             ImGui::PopID();
         }

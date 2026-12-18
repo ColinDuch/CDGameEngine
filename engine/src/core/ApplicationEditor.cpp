@@ -27,7 +27,7 @@
 void Application::updateCamera(float deltaTime) {
     // Échap : tout désélectionner. Placé ICI et pas dans updateEditorCamera,
     // sinon les gardes (souris sur un panneau, mode jeu, caméra libre) le bloqueraient.
-    if (input.wasPressed(ACTION_DESELECT) && !ImGui::GetIO().WantTextInput && ! settingsOpen) {
+    if (input.wasPressed(ACTION_DESELECT) && !ImGui::GetIO().WantTextInput && ! settingsOpen && !capturingKey()) {
         selectedObjectIndex = -1;
         terrainSelected = false;
         sunSelected = false;
@@ -900,7 +900,7 @@ void Application::updateEditorCamera(float dx, float dy, float wheel, float whee
     }
 
     // --- F ou pavé numérique "." : centrer sur la sélection ---
-    if (input.wasPressed(ACTION_FOCUS_SELECTION) && !io.WantTextInput) {
+    if (input.wasPressed(ACTION_FOCUS_SELECTION) && !io.WantTextInput&& !capturingKey()) {
         if (terrainSelected) {
             orbitTarget = terrain->position;
         } else if (selectedObjectIndex >= 0 &&

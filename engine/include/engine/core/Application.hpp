@@ -526,6 +526,10 @@ private:
     int gameRebindSlot = 0;     // 0 = touche, 1 = seconde touche, 2 = bouton de manette
     std::string gameRenameOld;      // nom d'une action avant son renommage
     bool capturingKey() const { return rebindAction >= 0 || gameRebindAction >= 0; }
+    // une case de touche, commune aux deux panneaux de contrôle : le bouton et sa croix pour la vider.
+    // En attente, le bouton affiche l'invit à la place du nom : rien ne bouge dans le tableau
+    enum class BindingClick { None, Button, Clear };
+    BindingClick bindingCell(const char* id, const std::string& name, bool waiting, bool empty);
     bool frustumCullingEnabled = true;
     int  culledCount = 0;
     int  lastOrbitSelection = -999;

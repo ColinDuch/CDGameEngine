@@ -1323,6 +1323,31 @@ void Application::drawScriptConsole() {
     ImGui::End();
 }
 
+// une case de touche (Paramètres -> Contrôles et Contrôles du jeu). PushID : plusieurs cases par ligne
+Application::BindingClick Application::bindingCell(const char* id, const std::string& name, bool waiting, bool empty) {
+    BindingClick click = BindingClick::None;
+    ImGui::PushID(id);
+    const float clearWidth = ImGui::GetFrameHeight();   // un bouton carré
+    const float buttonWidth = ImGui::GetContentRegionAvail().x - clearWidth - ImGui::GetStyle().ItemSpacing.x;
+
+    // en attente : l'invite, dans la couleur de la palette, sur le bouton lui-même
+    if (waiting) ImGui::PushStyleColor(ImGuiCol_Text, asVec4(palette().textPrompt));
+    const std::string label = (waiting ? std::string(Lang::tr("Press...")) : name) + "##bind";
+    if (ImGui::Button(label.c_str(), ImVec2(buttonWidth, 0.0f))) click = BindingClick::Button;
+    if (waiting) ImGui::PopStyleColor();
+    if (waiting && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("Click again to cancel"));
+
+    ImGui::SameLine();
+    ImGui::BeginDisabled(empty);
+    // Alt+Maj+; = × sur linux en tout cas
+    if (ImGui::Button("×", ImVec2(clearWidth, 0.0f))) click = BindingClick::Clear;
+    ImGui::EndDisabled();
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", Lang::tr("No key for this action"));
+
+    ImGui::PopID();
+    return click;
+}
+
 void Application::drawSettingsControls() {
     // les touches de l'éditeur (pas celles du jeu : elles appartiennent au projet, panneau Contrôles du jeu)
 
@@ -1333,32 +1358,26 @@ void Application::drawSettingsControls() {
     }
     ImGui::Separator();
 
-    // Capture de la nouvelle touche / du nouveau bouton.
+    // capture de la nouvelle touche / du nouveau bouton : la case attendue affiche l'invite (bindingCell).
+    // Échap est une touche comme les autres : on annule en recliquant sur la case
     if (rebindAction >= 0) {
-        ImGui::TextColored(asVec4(palette().textPrompt),
-            "%s", Lang::tr("Press a key or a button... (Escape to cancel)"));
-
-        int k = InputMap::pollAnyKey(window->getHandle());
-        int b = InputMap::pollAnyPadButton();
-
-        // Ctrl / Maj / Alt seuls ne font pas un raccourci : on attend la topuche qui vient avec 
-        const bool waitingForKey = InputMap::isShortcut(rebindAction) && InputMap::modifierBit(k) != 0;
-
-        if (k == GLFW_KEY_ESCAPE) {
-            rebindAction = -1;
-        } else if (rebindPad) {
-            if (b >= 0) { input.binding(rebindAction).padButton = b; rebindAction = -1; savePrefs();}
-        } else if (k >= 0 && !waitingForKey) {
-            // la nouvelle touche remplace tout le clavier : ce qu'on voit est ce qui marche 
-            InputBinding& bind = input.binding(rebindAction);
-            bind.key = k;
-            bind.altKey = -1;
-            bind.mods = InputMap::isShortcut(rebindAction) ? InputMap::heldMods(window->getHandle()) : 0;
-            rebindAction = -1;
-            savePrefs();
+        InputBinding& bind = input.binding(rebindAction);
+        if (rebindPad) {
+            const int b = InputMap::pollAnyPadButton();
+            if (b >= 0) { bind.padButton = b; rebindAction = -1; savePrefs(); }
+        } else {
+            const int k = InputMap::pollAnyKey(window->getHandle());
+            // Ctrl / Maj / Alt seuls ne font pas un raccourci : on attend la touche qui va avec
+            const bool onlyModifier = InputMap::isShortcut(rebindAction) && InputMap::modifierBit(k) != 0;
+            if (k >= 0 && !onlyModifier) {
+                // la nouvelle touche remplace tout le clavier : ce qu'on voit est ce qui marche
+                bind.key = k;
+                bind.altKey = -1;
+                bind.mods = InputMap::isShortcut(rebindAction) ? InputMap::heldMods(window->getHandle()) : 0;
+                rebindAction = -1;
+                savePrefs();
+            }
         }
-
-        ImGui::Separator();
     }
 
     if (ImGui::BeginTable("##bindings", 3,
@@ -1383,27 +1402,22 @@ void Application::drawSettingsControls() {
             ImGui::TableSetColumnIndex(0);
             ImGui::TextUnformatted(Lang::tr(bind.label));
 
-            // la touche, et une croix pour n'en mettre aucune 
+            // clic : capturer (recliquer annule). Croix : plus de touche
             ImGui::TableSetColumnIndex(1);
-            const float clearWidth = ImGui::GetFrameHeight();   // un bouton carré
-            const float keyWidth   = ImGui::GetContentRegionAvail().x - clearWidth - ImGui::GetStyle().ItemSpacing.x;
-            std::string kb = InputMap::shortcutName(bind) + "##k";
-            if (ImGui::Button(kb.c_str(), ImVec2(keyWidth, 0.0f))) { rebindAction = i; rebindPad = false; }
-            ImGui::SameLine();
-            ImGui::BeginDisabled(bind.key < 0 && bind.altKey < 0);
-            // Alt+Maj+; = ×
-            if (ImGui::Button("×", ImVec2(clearWidth, 0.0f))) {
-                bind.key = -1;
-                bind.altKey = -1;
-                bind.mods = 0;
-                savePrefs();
+            const bool waitingKey = rebindAction == i && !rebindPad;
+            switch (bindingCell("key", InputMap::shortcutName(bind), waitingKey, bind.key < 0 && bind.altKey < 0)) {
+                case BindingClick::Button: rebindAction = waitingKey ? -1 : i; rebindPad = false; break;
+                case BindingClick::Clear:  bind.key = -1; bind.altKey = -1; bind.mods = 0; rebindAction = -1; savePrefs(); break;
+                case BindingClick::None:   break;
             }
-            ImGui::EndDisabled();
-            if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", Lang::tr("No key for this action"));
 
             ImGui::TableSetColumnIndex(2);
-            std::string pb = InputMap::padButtonName(bind.padButton) + "##p";
-            if (ImGui::Button(pb.c_str(), ImVec2(-1.0f, 0.0f))) { rebindAction = i; rebindPad = true; }
+            const bool waitingPad = rebindAction == i && rebindPad;
+            switch (bindingCell("pad", InputMap::padButtonName(bind.padButton), waitingPad, bind.padButton < 0)) {
+                case BindingClick::Button: rebindAction = waitingPad ? -1 : i; rebindPad = true; break;
+                case BindingClick::Clear:  bind.padButton = -1; rebindAction = -1; savePrefs(); break;
+                case BindingClick::None:   break;
+            }
             ImGui::PopID();
         }
         ImGui::EndTable();
