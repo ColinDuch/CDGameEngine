@@ -59,6 +59,5 @@ private:
     bool exitRequested = false;
 
     bool cursorLocked = false;
-    bool tabWasPressed = false;
 
 };

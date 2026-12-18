@@ -27,13 +27,11 @@
 void Application::updateCamera(float deltaTime) {
     // Échap : tout désélectionner. Placé ICI et pas dans updateEditorCamera,
     // sinon les gardes (souris sur un panneau, mode jeu, caméra libre) le bloqueraient.
-    bool escNow = input.isDown(ACTION_DESELECT);
-    if (escNow && !deselectKeyWas && !ImGui::GetIO().WantTextInput && !settingsOpen) {
+    if (input.wasPressed(ACTION_DESELECT) && !ImGui::GetIO().WantTextInput && ! settingsOpen) {
         selectedObjectIndex = -1;
         terrainSelected = false;
         sunSelected = false;
     }
-    deselectKeyWas = escNow;
 
     // On lit les deltas une seule fois (les getters les remettent à zéro).
     float dx     = static_cast<float>(window->getMouseDeltaX());
@@ -100,17 +98,11 @@ void Application::drawGizmo() {
         gizmoActiveObject = activeId;
     }
 
-    if (!window->isCursorLocked() && !io.WantTextInput) {
-        for (int i = 0; i < IM_ARRAYSIZE(GIZMO_TOOLS); ++i) {
-            if (ImGui::IsKeyPressed(GIZMO_TOOLS[i].key)) gizmoOperation = i;
-        }
-    }
-
     ImGuizmo::OPERATION op = ImGuizmo::TRANSLATE;
     if (gizmoOperation == 1) op = ImGuizmo::ROTATE;
     else if (gizmoOperation == 2) op = ImGuizmo::SCALE;
 
-    bool useSnap = io.KeyShift && !window->isCursorLocked();
+    bool useSnap = input.isDown(ACTION_SNAP_MODIFIER) && !window->isCursorLocked();
     float snapValue = snapTranslate;
     if (gizmoOperation == 1) snapValue = snapRotate;
     else if (gizmoOperation == 2) snapValue = snapScale;
@@ -908,8 +900,7 @@ void Application::updateEditorCamera(float dx, float dy, float wheel, float whee
     }
 
     // --- F ou pavé numérique "." : centrer sur la sélection ---
-    bool fNow = input.isDown(ACTION_FOCUS_SELECTION);
-    if (fNow && !focusKeyWas && !io.WantTextInput) {
+    if (input.wasPressed(ACTION_FOCUS_SELECTION) && !io.WantTextInput) {
         if (terrainSelected) {
             orbitTarget = terrain->position;
         } else if (selectedObjectIndex >= 0 &&
@@ -919,7 +910,6 @@ void Application::updateEditorCamera(float dx, float dy, float wheel, float whee
         camera->setState(orbitTarget - forward * orbitDistance,
             camera->getYaw(), camera->getPitch());
     }
-    focusKeyWas = fNow;
 }
 
 Application::Snapshot Application::captureState() {
@@ -1443,7 +1433,7 @@ void Application::updateGameCamera(float dt) {
         sx = gameInput.value(r) - gameInput.value(l);
         sy = gameInput.value(u) - gameInput.value(d);
     }
-    
+
     gameCamYaw   -= sx * gameCamera.stickSpeed * dt;
     gameCamPitch += sy * gameCamera.stickSpeed * dt * ySign;
 

@@ -39,12 +39,6 @@ bool Window::shouldClose() const {
 
 void Window::pollEvents() {
     glfwPollEvents();
-
-    bool tabPressed = glfwGetKey(window, GLFW_KEY_TAB) == GLFW_PRESS;
-    if (tabPressed && !tabWasPressed) {
-        toggleCursorLock();
-    }
-    tabWasPressed = tabPressed;
 }
 
 std::vector<const char*> Window::getRequiredVulkanExtensions() {

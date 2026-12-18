@@ -89,6 +89,7 @@ void Application::run() {
 
 void Application::initWindow() {
     window = std::make_unique<Window>(Config::WindowWidth, Config::WindowHeight, Config::WindowTitle);
+    input.resetDefaults();      // GLFW démarré : les raccourcis peuvent lire la dispositions du clavier
     camera = std::make_unique<Camera>(glm::vec3(2.0f, 2.0f, 2.0f));
 }
 

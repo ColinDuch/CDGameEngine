@@ -5,10 +5,13 @@
 #include <ostream>
 #include <sstream>
 #include <cctype>
+#include <array>
 
 namespace {
     // En dessous, on considère que le stick est au repos (il ne revient jamais à 0 pile).
     constexpr float kDeadzone = 0.25f;
+    // les caratères ASCII (0 à 127) : la taille de la table de caractère -> touche
+    constexpr int KAsciiCount = 128;
 }
 
 void InputMap::resetDefaults() {
@@ -39,6 +42,20 @@ void InputMap::resetDefaults() {
         GLFW_KEY_F, GLFW_KEY_KP_DECIMAL, -1, -1, 1.0f);
     set(ACTION_SNAP_MODIFIER,  "snap_modifier",  "Snap modifier",
         GLFW_KEY_LEFT_SHIFT, GLFW_KEY_RIGHT_SHIFT, -1, -1, 1.0f);
+    
+    // raccourcis : W / E / R comptent par leur PLACE (une rangée sous la main, Z / E / R en AZERTY),
+    // les autres par leur LETTRE (Ctrl+Z est la touche marquée Z, quelque soit le clabvier)
+    auto shortcut = [&](int a, const char* id, const char* label, int key, int mods) {
+        bindings[a] = InputBinding{ .id = id, .label = label, .key = key, .mods = mods };
+    };
+    shortcut(ACTION_TOOL_TRANSLATE,     "tool_translate",     "Translation tool",       GLFW_KEY_W, 0);
+    shortcut(ACTION_TOOL_ROTATE,        "tool_rotate",        "Rotation tool",          GLFW_KEY_E, 0);
+    shortcut(ACTION_TOOL_SCALE,         "tool_scale",         "Scale tool",             GLFW_KEY_R, 0);
+    shortcut(ACTION_TOGGLE_ORIENTATION, "toggle_orientation", "Toggle Global / Local",  keyForChar('x'), 0);
+    shortcut(ACTION_DUPLICATE,          "duplicate",          "Duplicate selection",    keyForChar('d'), GLFW_MOD_CONTROL);
+    shortcut(ACTION_DELETE,             "delete",             "Delete selection",       GLFW_KEY_DELETE, 0);
+    shortcut(ACTION_UNDO,               "undo",               "Undo",                   keyForChar('z'), GLFW_MOD_CONTROL);
+    shortcut(ACTION_REDO,               "redo",               "Redo",                   keyForChar('y'), GLFW_MOD_CONTROL);
 }
 
 void InputMap::update(GLFWwindow* window) {
@@ -55,10 +72,60 @@ void InputMap::update(GLFWwindow* window) {
             break;
         }
     }
-
+    
+    const int held = heldMods(window);
     for (int i = 0; i < ACTION_COUNT; ++i) {
-        values[i] = evaluate(bindings[i], window, gamepadState());
+        // un raccourci veut EXACTEMENT ses Ctrl / Maj / Alt : Ctrl+Z ne part pas sur Ctrl+Maj+Z.
+        // la touche elle-même ne compte pas (un craccourci sur Maj gauche tient forcéement Maj)
+        InputBinding b = bindings[i];
+        if (isShortcut(i) && (held & ~modifierBit(b.key)) != b.mods) {
+            b.key = -1;
+            b.altKey = -1;
+        }
+        values[i] = evaluate(b, window, gamepadState());
     }
+}
+
+int InputMap::heldMods(GLFWwindow* window) {
+    auto down = [&](int key) { return glfwGetKey(window, key) == GLFW_PRESS; };
+    int mods = 0;
+    if (down(GLFW_KEY_LEFT_CONTROL) || down(GLFW_KEY_RIGHT_CONTROL))    mods |= GLFW_MOD_CONTROL;
+    if (down(GLFW_KEY_LEFT_SHIFT)   || down(GLFW_KEY_RIGHT_SHIFT))      mods |= GLFW_MOD_SHIFT;
+    if (down(GLFW_KEY_LEFT_ALT)     || down(GLFW_KEY_RIGHT_ALT))        mods |= GLFW_MOD_ALT;
+    return mods;
+}
+
+int InputMap::modifierBit(int key) {
+    switch (key) {
+        case GLFW_KEY_LEFT_CONTROL: case GLFW_KEY_RIGHT_CONTROL: return GLFW_MOD_CONTROL;
+        case GLFW_KEY_LEFT_SHIFT:   case GLFW_KEY_RIGHT_SHIFT:   return GLFW_MOD_SHIFT;
+        case GLFW_KEY_LEFT_ALT:     case GLFW_KEY_RIGHT_ALT:     return GLFW_MOD_ALT;
+        default: return 0;  
+    }
+}
+
+int InputMap::keyForChar(char c) {
+    // construire une seule fois (au premier apple, GLFW démarré) : glfwGetKeyName donne
+    // le caractère de chaque touche de la zone principale selon la disposition du clavier.
+    // le pavé numérique est endehors : ses "1", "2" ... ne doivent pas prendre la place des chiffres
+    static const std::array<int, KAsciiCount> table = [] {
+        std::array<int, KAsciiCount> t;
+        t.fill(-1);
+        for (int k = GLFW_KEY_SPACE; k <= GLFW_KEY_WORLD_2; ++k) {
+            const char* n = glfwGetKeyName(k, 0);
+            if (!n || n[0] == '\0' || n[1] != '\0') continue;   // pas un seul caractère (é donne deux octets)
+            const unsigned char ch = static_cast<unsigned char>(n[0]);
+            if (ch < KAsciiCount && t[ch] < 0) t[ch] = k;
+        }
+        return t;
+    }();
+
+    const unsigned char ch = static_cast<unsigned char>(std::tolower(static_cast<unsigned char>(c)));
+    if (ch < KAsciiCount && table[ch] >= 0) return table[ch];
+    // pas sur ce clavier Maj (les chiffres en AZERTY) : la place américaine, celle du 1 / &
+    if (ch >= 'a' && ch <= 'z') return GLFW_KEY_A + (ch - 'a');
+    if (ch >= '0' && ch <= '9') return GLFW_KEY_0 + (ch - '0');
+    return -1;
 }
 
 float InputMap::evaluate(const InputBinding& b, GLFWwindow* window, const GLFWgamepadstate* pad) {
@@ -88,7 +155,7 @@ bool InputMap::wasPressed(int action) const {
 }
 
 std::string InputMap::keyName(int key) {
-    if (key < 0) return "—";
+    if (key < 0) return Lang::tr("None");
     switch (key) {
         case GLFW_KEY_SPACE:         return Lang::tr("Space");
         case GLFW_KEY_ESCAPE:        return Lang::tr("Escape");
@@ -122,6 +189,15 @@ std::string InputMap::keyName(int key) {
         return s;
     }
     return Lang::fmt("Key %d", key);
+}
+
+std::string InputMap::shortcutName(const InputBinding& b) {
+    if (b.key < 0) return keyName(b.key);
+    std::string s;
+    if (b.mods & GLFW_MOD_CONTROL)  s += "Ctrl+";
+    if (b.mods & GLFW_MOD_SHIFT)    s += std::string(Lang::tr("Shift")) + "+";
+    if (b.mods & GLFW_MOD_ALT)      s += "Alt+";
+    return s + keyName(b.key);
 }
 
 std::string InputMap::padButtonName(int b) {
@@ -167,7 +243,7 @@ void InputMap::writeTo(std::ostream& os) const {
     for (int i = 0; i < ACTION_COUNT; ++i) {
         const InputBinding& b = bindings[i];
         os << "input." << b.id << "=" << b.key << "," << b.altKey << ","
-           << b.padButton << "," << b.padAxis << "," << b.axisSign << "\n";
+           << b.padButton << "," << b.padAxis << "," << b.axisSign << "," << b.mods << "\n";
     }
 }
 
@@ -197,6 +273,7 @@ bool InputMap::readLine(const std::string& line) {
                 case 2: b.padButton = std::stoi(tok); break;
                 case 3: b.padAxis   = std::stoi(tok); break;
                 case 4: b.axisSign  = std::stof(tok); break;
+                case 5: b.mods      = std::stoi(tok); break;
                 default: break;
             }
         } catch (...) {}

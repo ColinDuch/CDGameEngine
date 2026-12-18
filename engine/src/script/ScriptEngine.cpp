@@ -8,6 +8,7 @@
 #include <engine/core/Localization.hpp>
 #include <engine/core/GameInput.hpp>
 #include <engine/core/GameCamera.hpp>
+#include <engine/core/InputMap.hpp>
 
 #include <engine/physics/PhysicsWorld.hpp>
 
@@ -41,11 +42,8 @@ namespace {
     }
 
     int keyFromName(const std::string& n) {
-        if (n.size() == 1) {
-            char c = static_cast<char>(std::toupper(static_cast<unsigned char>(n[0])));
-            if (c >= 'A' && c <= 'Z') return GLFW_KEY_A + (c - 'A');
-            if (c >= '0' && c <= '9') return GLFW_KEY_0 + (c - '0');
-        }
+        // une lettre : la touche qui la porte sue ce clavier (AZERTY ou QUERTY)
+        if (n.size() == 1) return InputMap::keyForChar(n[0]);
         std::string s;
         for (char c : n) s += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
         if (s == "space") return GLFW_KEY_SPACE;

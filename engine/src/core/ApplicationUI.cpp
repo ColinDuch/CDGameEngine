@@ -34,8 +34,8 @@ void Application::drawMenuBar() {
         drawFileMenu();
         
         if (ImGui::BeginMenu(Lang::tr("Edit"))) {
-            if (ImGui::MenuItem(Lang::tr("Undo"), "Ctrl+Z", false, !undoStack.empty())) undo();
-            if (ImGui::MenuItem(Lang::tr("Redo"), "Ctrl+Y", false, !redoStack.empty())) redo();
+            if (ImGui::MenuItem(Lang::tr("Undo"), InputMap::shortcutName(input.binding(ACTION_UNDO)).c_str(), false, !undoStack.empty())) undo();
+            if (ImGui::MenuItem(Lang::tr("Redo"), InputMap::shortcutName(input.binding(ACTION_REDO)).c_str(), false, !redoStack.empty())) redo();
             ImGui::EndMenu();
         }
 
@@ -626,7 +626,7 @@ void Application::drawInspectorPanel() {
                 ImGui::TableNextColumn();
                 if (ImGui::RadioButton(Lang::tr(GIZMO_TOOLS[i].name), gizmoOperation == i)) gizmoOperation = i;
                 ImGui::TableNextColumn();
-                ImGui::TextDisabled("%s", ImGui::GetKeyName(GIZMO_TOOLS[i].key));
+                ImGui::TextDisabled("%s", InputMap::shortcutName(input.binding(GIZMO_TOOLS[i].action)).c_str());
             }
             ImGui::EndTable();
         }
@@ -994,6 +994,31 @@ void Application::drawMaterialPanel() {
     ImGui::End();
 }
 
+// les raccourcis de l'éditeur, réglables dans paramètres -> controles
+void Application::handleEditorShortcuts() {
+    // en train d'écrire ou de choisir  une touche : les lettres ne sont pas des racoourcis 
+    if (ImGui::GetIO().WantTextInput || capturingKey() || settingsOpen) return;
+
+    if (input.wasPressed(ACTION_TOGGLE_CURSOR)) window->toggleCursorLock();
+    if (isPlaying) return;
+
+    // dans tout les modes : les matériaux aussi s'annuelent 
+    if (input.wasPressed(ACTION_UNDO)) undo();
+    if (input.wasPressed(ACTION_REDO)) redo();
+
+    // le reste agit sur les objets : seulement en mode scène 
+    if (editorMode != EditorMode::Scene) return;
+    if (input.wasPressed(ACTION_DUPLICATE)) duplicateSelection();
+    if (input.wasPressed(ACTION_DELETE))    deleteSelection();
+    if (input.wasPressed(ACTION_TOGGLE_ORIENTATION)) gizmoLocal = !gizmoLocal;
+
+    // caméra libre (tab) : les lettres sevent à voler 
+    if (window->isCursorLocked()) return;
+    for (int i = 0; i < IM_ARRAYSIZE(GIZMO_TOOLS); ++i) {
+        if (input.wasPressed(GIZMO_TOOLS[i].action)) gizmoOperation = i;
+    }
+}
+
 void Application::buildUI() {
     updateWorldMatrices();
     imguiLayer->beginFrame();
@@ -1008,16 +1033,7 @@ void Application::buildUI() {
     // Un ID de dockspace PAR MODE : chaque mode garde sa propre disposition.
     const ImGuiID dockspaceId = ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), dockFlags);
 
-    ImGuiIO& undoIo = ImGui::GetIO();
-    if (undoIo.KeyCtrl && !undoIo.WantTextInput && !isPlaying && !capturingKey() && !settingsOpen) {
-        if (ImGui::IsKeyPressed(ImGuiKey_Z, false)) { undoIo.KeyShift ? redo() : undo(); }
-        if (ImGui::IsKeyPressed(ImGuiKey_Y, false)) redo();
-        if (ImGui::IsKeyPressed(ImGuiKey_D, false)) duplicateSelection();
-    }
-
-    if (!undoIo.WantTextInput && !isPlaying && !capturingKey() && !settingsOpen && ImGui::IsKeyPressed(ImGuiKey_Delete, false)) {
-        deleteSelection();
-    }
+    handleEditorShortcuts();
 
     drawMenuBar();
 
@@ -1325,13 +1341,23 @@ void Application::drawSettingsControls() {
         int k = InputMap::pollAnyKey(window->getHandle());
         int b = InputMap::pollAnyPadButton();
 
+        // Ctrl / Maj / Alt seuls ne font pas un raccourci : on attend la topuche qui vient avec 
+        const bool waitingForKey = InputMap::isShortcut(rebindAction) && InputMap::modifierBit(k) != 0;
+
         if (k == GLFW_KEY_ESCAPE) {
             rebindAction = -1;
         } else if (rebindPad) {
-            if (b >= 0) { input.binding(rebindAction).padButton = b; rebindAction = -1; savePrefs(); }
-        } else {
-            if (k >= 0) { input.binding(rebindAction).key = k; rebindAction = -1; savePrefs(); }
+            if (b >= 0) { input.binding(rebindAction).padButton = b; rebindAction = -1; savePrefs();}
+        } else if (k >= 0 && !waitingForKey) {
+            // la nouvelle touche remplace tout le clavier : ce qu'on voit est ce qui marche 
+            InputBinding& bind = input.binding(rebindAction);
+            bind.key = k;
+            bind.altKey = -1;
+            bind.mods = InputMap::isShortcut(rebindAction) ? InputMap::heldMods(window->getHandle()) : 0;
+            rebindAction = -1;
+            savePrefs();
         }
+
         ImGui::Separator();
     }
 
@@ -1343,18 +1369,42 @@ void Application::drawSettingsControls() {
         ImGui::TableHeadersRow();
 
         for (int i = 0; i < ACTION_COUNT; ++i) {
+            ImGui::PushID(i);
+            InputBinding& bind = input.binding(i);
+
+            // une ligne de titre avant chaque partie
+            if (i == 0 || i == ACTION_FIRST_SHORTCUT) {
+                ImGui::TableNextRow();
+                ImGui::TableSetColumnIndex(0);
+                ImGui::SeparatorText(Lang::tr(i == 0 ? "Camera": "Shortcuts"));
+            }
             ImGui::TableNextRow();
 
             ImGui::TableSetColumnIndex(0);
-            ImGui::TextUnformatted(Lang::tr(input.binding(i).label));
+            ImGui::TextUnformatted(Lang::tr(bind.label));
 
+            // la touche, et une croix pour n'en mettre aucune 
             ImGui::TableSetColumnIndex(1);
-            std::string kb = InputMap::keyName(input.binding(i).key) + "##k" + std::to_string(i);
-            if (ImGui::Button(kb.c_str(), ImVec2(-1.0f, 0.0f))) { rebindAction = i; rebindPad = false; }
+            const float clearWidth = ImGui::GetFrameHeight();   // un bouton carré
+            const float keyWidth   = ImGui::GetContentRegionAvail().x - clearWidth - ImGui::GetStyle().ItemSpacing.x;
+            std::string kb = InputMap::shortcutName(bind) + "##k";
+            if (ImGui::Button(kb.c_str(), ImVec2(keyWidth, 0.0f))) { rebindAction = i; rebindPad = false; }
+            ImGui::SameLine();
+            ImGui::BeginDisabled(bind.key < 0 && bind.altKey < 0);
+            // Alt+Maj+; = ×
+            if (ImGui::Button("×", ImVec2(clearWidth, 0.0f))) {
+                bind.key = -1;
+                bind.altKey = -1;
+                bind.mods = 0;
+                savePrefs();
+            }
+            ImGui::EndDisabled();
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", Lang::tr("No key for this action"));
 
             ImGui::TableSetColumnIndex(2);
-            std::string pb = InputMap::padButtonName(input.binding(i).padButton) + "##p" + std::to_string(i);
+            std::string pb = InputMap::padButtonName(bind.padButton) + "##p";
             if (ImGui::Button(pb.c_str(), ImVec2(-1.0f, 0.0f))) { rebindAction = i; rebindPad = true; }
+            ImGui::PopID();
         }
         ImGui::EndTable();
     }

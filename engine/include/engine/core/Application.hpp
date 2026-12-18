@@ -89,6 +89,7 @@ private:
     void updateEditorCamera(float dx, float dy, float wheel, float wheelX);
     void updateUniformBuffer();
     void buildUI();
+    void handleEditorShortcuts();
     void drawMenuBar();
     void drawAssetsPanel();
     void drawHierarchyPanel();
@@ -191,9 +192,6 @@ private:
     int fpsCap = 0;                 // plafond d'images par secondes, 0 = aucun
     static constexpr int MAX_FPS_CAP = 1000;
     bool swapchainDirty = false;    // à recréer à la fin de l'image (changement de vsync)
-    bool focusKeyWas = false;
-
-    void updateEditorCamera();
 
     void updateBrush();
     bool brushActive = false;
@@ -334,11 +332,11 @@ private:
 
     bool terrainVisible = true;
 
-    struct GizmoTool { const char* name; ImGuiKey key; };
+    struct GizmoTool { const char* name; InputAction action; };
     static constexpr GizmoTool GIZMO_TOOLS[] = {
-        { "Translation", ImGuiKey_W },
-        { "Rotation",    ImGuiKey_E },
-        { "Scale",       ImGuiKey_R },
+        { "Translation", ACTION_TOOL_TRANSLATE},
+        { "Rotation",    ACTION_TOOL_ROTATE},
+        { "Scale",       ACTION_TOOL_SCALE},
     };
     int gizmoOperation = 0; // index dans GIZMO_TOOLS : 0 = translation, 1 = rotation, 2 = échelle
     bool gizmoLocal = false;    // axes du gizmo : false = ceux du monde (global), true = ceux de l'objet (local)
@@ -498,7 +496,6 @@ private:
     bool showTimelinePanel = true;
     void drawTimelinePanel();
 
-    bool deselectKeyWas = false;
     bool orbitAroundSelection = true;
     bool trackpadMode = false;      // deux doigts = orbite, Maj = déplacement, Ctrl = zoom
     EditorNavigation editorNav;     // vitesse de la caméra de l'éditeur (paramètres)
