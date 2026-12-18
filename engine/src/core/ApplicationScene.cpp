@@ -1398,7 +1398,7 @@ std::string Application::projectPath(const std::string& rel) const {
     const fs::path candidate = fs::path(currentProjectDir) / rel;
     std::error_code ec;
     if (fs::exists(candidate, ec)) return candidate.string();
-    return rel;     // repli : ancien chemin absolu, ou relatif au moteur
+    return rel;     // repli : chemin relatif au moteur (primitives intégrées), ou absolu
 }
 
 std::shared_ptr<SceneObject> Application::createObject(const SceneObjectData& d, bool keepId) {

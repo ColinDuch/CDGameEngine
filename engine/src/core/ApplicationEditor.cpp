@@ -1442,11 +1442,8 @@ void Application::updateGameCamera(float dt) {
     if (l >= 0 && r >= 0 && u >= 0 && d >= 0) {
         sx = gameInput.value(r) - gameInput.value(l);
         sy = gameInput.value(u) - gameInput.value(d);
-    } else if (const GLFWgamepadstate* pad = input.gamepadState()) {
-        // projet plus ancien, sans actions look_* : le stick droit directement
-        sx = InputMap::padValue(pad, -1, GLFW_GAMEPAD_AXIS_RIGHT_X, 1.0f) - InputMap::padValue(pad, -1, GLFW_GAMEPAD_AXIS_RIGHT_X, -1.0f);
-        sy = InputMap::padValue(pad, -1, GLFW_GAMEPAD_AXIS_RIGHT_Y, -1.0f) - InputMap::padValue(pad, -1, GLFW_GAMEPAD_AXIS_RIGHT_Y, 1.0f);
     }
+    
     gameCamYaw   -= sx * gameCamera.stickSpeed * dt;
     gameCamPitch += sy * gameCamera.stickSpeed * dt * ySign;
 

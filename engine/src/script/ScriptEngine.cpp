@@ -822,7 +822,7 @@ Son
 static AudioSystem::SoundOptions readSoundOptions(lua_State* L, int first);
 
 // playSound("assets/sons/saut.wav", [options]) : chemin relatif au projet. WAV, MP3, FLAC ou encore OGG.
-// options : la table { volume, pitch, ui }, ou volume, hauteur ; une hauteur de 1.2 joue plus aigu (et plus vite).
+// options : la table { volume, pitch, ui }, une hauteur de 1.2 joue plus aigu (et plus vite).
 // ui = true : son d'interface, que la pause et le ralenti du jeu n'affectent pas (menus)
 int ScriptEngine::api_playSound(lua_State* L) {
     ScriptEngine* self = selfFromUpvalue(L);
@@ -837,40 +837,37 @@ int ScriptEngine::api_playSound(lua_State* L) {
     return 0;
 }
 
-// Options d'un son 3D, lues à partir de l'argument n° first. Deux écritures :
-//   une table  { volume = 0.8, pitch = 1.2, loop = true, minDistance = 2, maxDistance = 30, doppler = 0.5, ui = true }
-//              (chaque champ est facultatif, dans n'importe quel ordre)
-//   ou l'ancienne liste  volume, hauteur, boucle  : les scripts déjà écrits continuent de marcher
+// Options d'un son, dans la table (facultative) de l'argument n° first :
+//   { volume = 0.8, pitch = 1.2, loop = true, minDistance = 2, maxDistance = 30, doppler = 0.5, ui = true }
+// chaque champ est facultatif, dans n'importe quel ordre ; sans table : les valeurs par défaut
 static AudioSystem::SoundOptions readSoundOptions(lua_State* L, int first) {
     AudioSystem::SoundOptions o;
-    if (lua_istable(L, first)) {
-        // lua_getfield pose la valeur du champ sur la pile : on la lit, puis on la retire
-        auto number = [&](const char* key, float& out) {
-            lua_getfield(L, first, key);
-            if (lua_isnumber(L, -1)) out = static_cast<float>(lua_tonumber(L, -1));
-            lua_pop(L, 1);
-        };
-        number("volume",        o.volume);
-        number("pitch",         o.pitch);
-        number("minDistance",   o.minDistance);
-        number("maxDistance",   o.maxDistance);
-        number("doppler",       o.doppler);
-        lua_getfield(L, first, "ui");
-        o.ui = lua_toboolean(L, -1) != 0;   // absente = false : un son du jeu
+    if (lua_isnoneornil(L, first)) return o;        // pas de table : un son ordinaire
+    luaL_checktype(L, first, LUA_TTABLE);           // autre chose (un nombre...) : erreur Lua claire
+
+    // lua_getfield pose la valeur du champ sur la pile : on la lit, puis on la retire
+    auto number = [&](const char* key, float& out) {
+        lua_getfield(L, first, key);
+        if (lua_isnumber(L, -1)) out = static_cast<float>(lua_tonumber(L, -1));
         lua_pop(L, 1);
-        lua_getfield(L, first, "loop");
-        o.loop = lua_toboolean(L, -1) != 0;     // absent = nil = false : joué une fois
+    };
+    auto flag = [&](const char* key, bool& out) {
+        lua_getfield(L, first, key);
+        out = lua_toboolean(L, -1) != 0;            // absent = nil = false
         lua_pop(L, 1);
-    } else {
-        o.volume = static_cast<float>(luaL_optnumber(L, first, 1.0));
-        o.pitch  = static_cast<float>(luaL_optnumber(L, first + 1, 1.0));
-        o.loop   = lua_toboolean(L, first + 2) != 0;
-    }
+    };
+    number("volume",      o.volume);
+    number("pitch",       o.pitch);
+    number("minDistance", o.minDistance);
+    number("maxDistance", o.maxDistance);
+    number("doppler",     o.doppler);
+    flag("loop", o.loop);                           // absent : joué une fois
+    flag("ui",   o.ui);                             // absent : un son du jeu
     return o;
 }
 
 // Engine.playSoundAt("chemin", x, y, z, [options]) : un effet posé dans le monde, joué une fois.
-// options : la table { volume, pitch, minDistance, maxDistance }, ou volume, hauteur
+// options : la table { volume, pitch, minDistance, maxDistance, doppler, ui }
 int ScriptEngine::api_playSoundAt(lua_State* L) {
     ScriptEngine* self = selfFromUpvalue(L);
     const std::string rel = luaL_checkstring(L, 1);
@@ -888,7 +885,7 @@ int ScriptEngine::api_playSoundAt(lua_State* L) {
 }
 
 // Engine.playSoundOn(i, "chemin", [options]) : un son qui suit l'objet i.
-// options : la table { volume, pitch, loop, minDistance, maxDistance }, ou volume, hauteur, boucle.
+// options : la table { volume, pitch, loop, minDistance, maxDistance, doppler, ui }.
 // Rend un numéro pour Engine.stopSound, ou nil si le son n'a pas pu démarrer
 int ScriptEngine::api_playSoundOn(lua_State* L) {
     ScriptEngine* self = selfFromUpvalue(L);

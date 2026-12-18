@@ -63,7 +63,7 @@ namespace {
         w.endObject();
     }
 
-    // absnete (objet sans son, ou scène d'avant S3d) : une source vide ; champ manquant : sa valeur par défaut
+    // absnet : sa valeur par défaut de GameAudio
     SoundSource readSound(const JsonValue& o) {
         SoundSource s;
         if (!o.has("sound")) return s;
@@ -280,13 +280,8 @@ SceneData SceneSerializer::load(const std::string& path) {
         scene.terrain.sizeX =           static_cast<float>(t["sizeX"].asDouble());
         scene.terrain.sizeY =           static_cast<float>(t["sizeY"].asDouble());
         scene.terrain.uvTiling =        static_cast<float>(t["uvTiling"].asDouble());
-        // "view" en toutes lettres. Les scènes plus anciennes avaient un numéro "renderMode" : 5 voulait dire damier
-        if (t.has("view") && t["view"].isString()) {
-            scene.terrain.renderMode = terrainViewFromName(t["view"].asString());
-        } else {
-            const bool oldChecker = t.has("renderMode") && t["renderMode"].isNumber() && t["renderMode"].asDouble() == 5.0;
-            scene.terrain.renderMode = oldChecker ? RenderMode::TerrainChecker : RenderMode::TerrainLayers;
-        }
+        scene.terrain.renderMode =      (t.has("view") && t["view"].isString()) ? terrainViewFromName(t["view"].asString())
+                                                                                : RenderMode::TerrainLayers;
         scene.terrain.position =        readVec3(t["position"]);
         scene.terrain.rotation =        readVec3(t["rotation"]);
         scene.terrain.scale =           readVec3(t["scale"]);
@@ -381,14 +376,14 @@ SceneData SceneSerializer::load(const std::string& path) {
         scene.gameCamera.distance = num("distance", 5.0f);
         scene.gameCamera.height   = num("height", 1.6f);
         scene.gameCamera.pitch    = num("pitch", -15.0f);
-        const GameCamera defaults;      // une scene plus ancienne n'a pas ces champs : valeurs par defaut
+        const GameCamera defaults;      // champs absent : valeurs par defaut
         scene.gameCamera.mouseSensitivity = num("mouseSensitivity", defaults.mouseSensitivity);
         scene.gameCamera.stickSpeed       = num("stickSpeed", defaults.stickSpeed);
         scene.gameCamera.invertY          = num("invertY", 0.0f) != 0.0f;
         scene.gameCamera.listenFromTarget = num("listenFromTarget", 0.0f) != 0.0f;
     }
 
-    // absnent des scènes d'avant : les valeurs par défaut de GameAudio
+    // absnent : les valeurs par défaut de GameAudio
     if (root.has("audio")) {
         const JsonValue& a = root["audio"];
         auto flag = [&](const char* k, bool def) {
@@ -459,9 +454,7 @@ SceneObjectData SceneSerializer::readObject(const JsonValue& o) {
     data.scriptPath =       o.has("scriptPath") ? o["scriptPath"].asString() : std::string("");
     data.metallic =         o.has("metallic") ? static_cast<float>(o["metallic"].asDouble()) : 0.0f;
     data.roughness =        o.has("roughness") ? static_cast<float>(o["roughness"].asDouble()) : 0.5f;
-    // "worldUvScale" : ancien nom, du temps de la projection monde (scène d'avant le 16/12/2026)
-    data.boxUvScale =       o.has("boxUvScale") ? static_cast<float>(o["boxUvScale"].asDouble())
-                          : o.has("worldUvScale") ? static_cast<float>(o["worldUvScale"].asDouble()) : 0.0f;
+    data.boxUvScale =       o.has("boxUvScale") ? static_cast<float>(o["boxUvScale"].asDouble()) : 0.0f;
     data.materialIndex =    o.has("materialIndex") ? static_cast<int>(o["materialIndex"].asDouble()) : -1;
     data.parent =           o.has("parent") ? static_cast<int>(o["parent"].asDouble()) : -1;
     data.name =             o.has("name") ? o["name"].asString() : std::string("");

@@ -183,7 +183,7 @@ bool InputMap::readLine(const std::string& line) {
     for (int i = 0; i < ACTION_COUNT; ++i) {
         if (id == bindings[i].id) { idx = i; break; }
     }
-    if (idx < 0) return true;   // action inconnue (ancien fichier) : ligne ignorée
+    if (idx < 0) return true;   // action inconnue ( fichier modifié à la main) : ligne ignorée
 
     InputBinding& b = bindings[idx];
     std::stringstream ss(line.substr(eq + 1));

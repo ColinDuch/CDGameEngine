@@ -43,10 +43,6 @@ public:
     const std::vector<Material>& getMaterials() const { return materials; }
     const std::vector<SubMesh>& getSubMeshes() const { return submeshes; }
 
-    // Anciens accesseurs (compat) : renvoient le 1er matériau.
-    const std::string& getDiffuseTexturePath() const { return diffuseTexturePath; }
-    const std::string& getNormalTexturePath() const { return normalTexturePath; }
-
     const std::vector<AnimationClip>& getClips() const { return clips; }
 
     /*
@@ -68,9 +64,6 @@ private:
 
     std::vector<Material> materials;
     std::vector<SubMesh> submeshes;
-
-    std::string diffuseTexturePath;
-    std::string normalTexturePath;
 
     std::vector<AnimationClip> clips;
 };

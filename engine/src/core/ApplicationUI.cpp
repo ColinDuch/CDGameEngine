@@ -338,7 +338,7 @@ void Application::drawSettingsPage() {
     ImGui::End();
 }
 
-// Langue de l'interface. Un index inconnu (vieux preferences.txt) = anglais.
+// Langue de l'interface. Un index inconnu (preferences.txt abimé) = anglais.
 void Application::applyLanguage(int index) {
     if (index < 0 || index >= Lang::LANGUAGE_COUNT) index = 0;
     languageIndex = index;

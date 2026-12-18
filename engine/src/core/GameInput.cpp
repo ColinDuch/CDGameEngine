@@ -274,7 +274,7 @@ void GameInput::load(const std::string& path) {
         loaded.push_back(a);
     }
 
-    // séquences : absentes des anciens fichiers
+    // séquences : facultatives
     std::vector<GameSequence> loadedSeq;
     if (root.has("sequences") && root["sequences"].isArray()) {
         for (const auto& o : root["sequences"].asArray()) {

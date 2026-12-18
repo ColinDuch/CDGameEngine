@@ -66,7 +66,7 @@ public:
     // Les sous-meshes à dessiner (chacun sa texture/damier + normal map).
     const std::vector<SubMeshRender>& getSubMeshes() const { return subMeshes; }
 
-    // Compat : descriptor set du 1er sous-mesh (utilisé par la grille).
+    // descriptor set du 1er sous-mesh : la grille, qui n'en a qu'un, s'en sert pour se dessiner
     VkDescriptorSet getDescriptorSetHandle() const { return subMeshes[0].getDescriptorSetHandle(); }
 
     const std::string& getTexturePath() const { return texturePath; }

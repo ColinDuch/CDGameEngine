@@ -298,10 +298,6 @@ void Model::loadModel(const std::string& filepath, bool yUpToZUp) {
         submeshes.push_back(sub);
     }
 
-    // --- 3) Compat : les anciens accesseurs renvoient le 1er matériau ---
-    diffuseTexturePath = materials[0].diffuseTexturePath;
-    normalTexturePath  = materials[0].normalTexturePath;
-
     if (anyBones) {
         clips = extractClips(scene, skeleton);
         std::cout << "[Model]" << clips.size() << " clips d'aniamtion" << std::endl;

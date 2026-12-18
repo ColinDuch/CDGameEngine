@@ -42,7 +42,7 @@ struct SceneObjectData {
     int materialIndex = -1;
     int parent = -1;
     std::string name;
-    uint32_t id = 0;    // 0 = absent du fichier (ancienne scène)
+    uint32_t id = 0;    // 0 = absent du fichier : l'objet reçcoit un nouvel id
     SceneObject::BodyType bodyType = SceneObject::BodyType::None;
     float mass = 1.0f;
     SceneObject::Collider collider = SceneObject::Collider::Box;
@@ -106,7 +106,7 @@ struct SceneData {
     std::vector<NotifyData> notifies;
     std::vector<RemovedClipData> removedClips;
     std::vector<RemovedClipData> inPlaceClips;   // même forme : un clip désigné par mesh + nom
-    GameCamera gameCamera;  // absente des anciennes scènes : on reprend la caméra de l'éditeur
+    GameCamera gameCamera;  // absente du fichier: réglages par défaut (came de l'éditeur en Play)
     GameAudio gameAudio;
 };
 
