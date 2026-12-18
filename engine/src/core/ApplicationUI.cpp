@@ -3,10 +3,12 @@
 #include <engine/core/Localization.hpp>
 #include <engine/core/UiHelpers.hpp>
 #include <engine/core/MathUtils.hpp>
+#include <engine/core/EditorPresets.hpp>
 
 #include <engine/renderer/UniformBufferObject.hpp>
 #include <engine/renderer/GriGeometry.hpp>
 #include <engine/renderer/Frustum.hpp>
+#include <engine/renderer/TextureCache.hpp>
 
 #include <glm/gtc/type_ptr.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -27,7 +29,33 @@
 #include <misc/cpp/imgui_stdlib.h>
 #include <cctype>
 #include <imgui_impl_vulkan.h>
-#include <engine/renderer/TextureCache.hpp>
+
+namespace {
+    // la liste des préréglages, sur les pages Controles et Naviagtion
+    // « Personnalisé » s'affiche quand rien ne correspond, mais ne se choisit pas.
+    // Renvoie true si un préréglage vient d'être appliqué 
+    bool EditorPresetCombo(InputMap& input, EditorNavigation& nav) {
+        const EditorPreset current = detectEditorPreset(input, nav);
+        bool applied = false;
+
+        const bool open = ImGui::BeginCombo(Lang::tr("Preset"), Lang::tr(editorPresetName(current)));
+        if (!open && ImGui::IsItemHovered()) {
+            ImGui::SetTooltip("%s", Lang::tr("Keyboard shortcuts and mouse gestures of another program. Gamepad and speeds are kept."));
+        }
+        if (open) {
+            for (int p = 0; p < static_cast<int>(EditorPreset::Count); ++p) {
+                const EditorPreset preset = static_cast<EditorPreset>(p);
+                const bool selected = preset == current;
+                if (ImGui::Selectable(Lang::tr(editorPresetName(preset)), selected) && !selected) {
+                    applyEditorPreset(preset, input, nav);
+                    applied = true;
+                }
+            }
+            ImGui::EndCombo();
+        }
+        return applied;
+    }
+}
 
 void Application::drawMenuBar() {
     if (ImGui::BeginMainMenuBar()) {
@@ -399,6 +427,7 @@ void Application::drawSettingsNavigation() {
 
     // les gestes de souris : un bouton, avec exactement les Ctrl / Maj / Alt cochés
     ImGui::SeparatorText(Lang::tr("Mouse"));
+    if (EditorPresetCombo(input, editorNav)) save = true;
     struct ButtonChoice { int button; const char* name; };
     static constexpr ButtonChoice MOUSE_BUTTONS[] = {
         { -1,                         "(none)" },
@@ -1057,18 +1086,20 @@ void Application::handleEditorShortcuts() {
     if (input.wasPressed(ACTION_TOGGLE_CURSOR)) window->toggleCursorLock();
     if (isPlaying) return;
 
-    // dans tout les modes : les matériaux aussi s'annuelent 
+    // caméra libre (Tab) : les touches servent à voler. Sinon, en AZERTY, Ctrl (sprint)
+    // + Z (avancer) annulait, et Ctrl + D (sprint à droite) dupliquait la sélection
+    if (window->isCursorLocked()) return;
+
+    // dans tous les modes : les matériaux aussi s'annulent
     if (input.wasPressed(ACTION_UNDO)) undo();
     if (input.wasPressed(ACTION_REDO)) redo();
 
-    // le reste agit sur les objets : seulement en mode scène 
+    // le reste agit sur les objets : seulement en mode scène
     if (editorMode != EditorMode::Scene) return;
     if (input.wasPressed(ACTION_DUPLICATE)) duplicateSelection();
     if (input.wasPressed(ACTION_DELETE))    deleteSelection();
     if (input.wasPressed(ACTION_TOGGLE_ORIENTATION)) gizmoLocal = !gizmoLocal;
 
-    // caméra libre (tab) : les lettres sevent à voler 
-    if (window->isCursorLocked()) return;
     for (int i = 0; i < IM_ARRAYSIZE(GIZMO_TOOLS); ++i) {
         if (input.wasPressed(GIZMO_TOOLS[i].action)) gizmoOperation = i;
     }
@@ -1410,6 +1441,11 @@ void Application::drawSettingsControls() {
         ImGui::TextDisabled(Lang::tr("Gamepad: %s"), input.gamepadName().c_str());
     } else {
         ImGui::TextDisabled("%s", Lang::tr("No gamepad detected"));
+    }
+    // un préréglage change aussi les gestes de souris (page Nav)
+    if (EditorPresetCombo(input, editorNav)) {
+        rebindAction = -1;
+        savePrefs();
     }
     ImGui::Separator();
 

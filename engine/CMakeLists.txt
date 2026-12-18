@@ -9,6 +9,7 @@ add_library(engine STATIC
     src/core/ApplicationStateMachine.cpp
     src/core/GameInput.cpp
     src/core/ApplicationGameInput.cpp
+    src/core/EditorPresets.cpp
 
     src/audio/AudioSystem.cpp
 

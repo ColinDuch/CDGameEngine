@@ -641,3 +641,8 @@ Pan=Déplacer
 Zoom=Zoomer
 Emulate 3-button mouse=Émuler la souris 3 boutons
 Alt + left click acts as the middle click: for a mouse without a clickable wheel, or a trackpad.=Alt + clic gauche fait le clic molette : pour une souris sans clic molette, ou un pavé tactile.
+
+Preset=Préréglage
+Engine=Moteur
+Custom=Personnalisé
+Keyboard shortcuts and mouse gestures of another program. Gamepad and speeds are kept.=Les raccourcis clavier et les gestes de souris d'un autre logiciel. La manette et les vitesses sont gardées.
