@@ -87,6 +87,9 @@ private:
     float calculateDeltaTime();
     void updateCamera(float deltaTime);
     void updateEditorCamera(float dx, float dy, float wheel, float wheelX);
+    // le bouton qui fait ce geste en ce moment, -1 si le geste n'est pas en cours 
+    int activeGestureButton(const MouseGesture& g) const;
+    bool mouseNavigating() const;   // un des gestes est en cours : le clic n'est pas pour la scène 
     void updateUniformBuffer();
     void buildUI();
     void handleEditorShortcuts();

@@ -1,5 +1,13 @@
 #pragma once 
 
+#include <GLFW/glfw3.h>
+
+// un geste de navigation : un bouton de souris tenu avec Ctrl / Maj / Alt
+struct MouseGesture {
+    int button = -1;        // GLFW_MOUSE_BUTTON_LEFT / MIDDLE / RIGHT, -1 = aucun 
+    int mods = 0;           // GLFW_MOD_CONTROL | GLFW_MOD_SHIFT | GLFW_MOD_ALT
+};
+
 /*
 vistesse de la caméra de l'éditeur. Ce sont les préférences de l'utilisateur
 (elles dépendent de sa souris ou de son pavé tactile, pas du jeu) : enregistrées dans
@@ -16,6 +24,25 @@ struct EditorNavigation {
     float dragZoomPerPixel = 0.05f;     // Alt + Ctrl + glisser : crans de zoom par pixel
     float trackpadOrbitDeg = 6.0f;      // pavé tactile : déegrés d'orbite par cran de défilement à deux doigts 
     float trackpadPanPixels = 20.0f;    // pavé tactile : pixels de déplacment par cran
+
+    // les gestes de souris (préréglages Moteur)
+    MouseGesture orbit      { GLFW_MOUSE_BUTTON_MIDDLE, 0 };
+    MouseGesture orbitAlt   { GLFW_MOUSE_BUTTON_RIGHT, 0 };     // le clic molette est parfois pris par le système 
+    MouseGesture pan        { GLFW_MOUSE_BUTTON_MIDDLE, GLFW_MOD_SHIFT };
+    MouseGesture zoom       { GLFW_MOUSE_BUTTON_MIDDLE, GLFW_MOD_CONTROL };
+    bool emulate3Button = true;     // Alt + clic gauche = clic molette (souris sans molette, pavé tactile)
+
+    // le bouton qui fait ce geste quand ces Crtl / Maj / Alt sont tenus, -1 si aucun 
+    int buttonFor(const MouseGesture& g, int held) const {
+        if (g.button < 0) return -1;
+        if (held == g.mods) return g.button;
+        // souris 3 boutons émulé : Alt + clic gauche fait le clic molette, Alt n'est pas compté 
+        const bool altHeld = (held & GLFW_MOD_ALT) != 0;
+        if (emulate3Button && altHeld && g.button == GLFW_MOUSE_BUTTON_MIDDLE && (held & ~GLFW_MOD_ALT) == g.mods) {
+            return GLFW_MOUSE_BUTTON_LEFT;
+        }
+        return -1;
+    }
 
     // garde-fous, pas des gouts : distance d'orbite permise, en mètres
     static constexpr float MIN_DISTANCE = 0.5f;     // plus près, la caméra traverserait l'objet visé

@@ -362,7 +362,7 @@ void Application::updateViewportPick() {
 
     const ImGuiIO& io = ImGui::GetIO();
     if (io.WantCaptureMouse || !ImGui::IsMouseClicked(ImGuiMouseButton_Left)) return;
-    if (io.KeyAlt) return;      // Alt + clic : navigation, pas sélection
+    if (mouseNavigating()) return;      // ce clic fait un geste de navigation, pas une sélection
     if (ImGuizmo::IsOver() || ImGuizmo::IsUsing()) return;      // ce clic est pour le gizmo
 
     glm::vec3 origin, dir;
@@ -713,11 +713,12 @@ void Application::updateBrush() {
     brushHitPos = hit;
     brushActive = true;
 
-    // Alt + clic : c'est la navigation (pavé tactile), pas le pinceau
-    if (!io.KeyAlt && (ImGui::IsMouseClicked(ImGuiMouseButton_Left) ||
-                       ImGui::IsMouseClicked(ImGuiMouseButton_Right))) pushUndo();
+    // un geste de navigation (Alt + clic avec la souris émulée...) n'est pas un coup de pinceau
+    const bool navigating = mouseNavigating();
+    if (!navigating && (ImGui::IsMouseClicked(ImGuiMouseButton_Left) ||
+                        ImGui::IsMouseClicked(ImGuiMouseButton_Right))) pushUndo();
 
-    if (sculptEnabled && !io.KeyAlt) {
+    if (sculptEnabled && !navigating) {    
         float amount = brushStrength * io.DeltaTime;
 
         if (brushMode == 0) {
@@ -819,19 +820,28 @@ void Application::drawAxisGizmo() {
     }
 }
 
+int Application::activeGestureButton(const MouseGesture& g) const {
+    const int held = InputMap::heldMods(window->getHandle());
+    const int button = editorNav.buttonFor(g, held);
+    if (button < 0 || glfwGetMouseButton(window->getHandle(), button) != GLFW_PRESS) return -1;
+    // en sculpture, le clic droit seul creuse le terrain
+    if (sculptEnabled && button == GLFW_MOUSE_BUTTON_RIGHT && held == 0) return -1;
+    // le clic gauche sur le gizmo le manipule
+    if (button == GLFW_MOUSE_BUTTON_LEFT && (ImGuizmo::IsOver() || ImGuizmo::IsUsing())) return -1;
+    return button;
+}
+
+bool Application::mouseNavigating() const {
+    for (const MouseGesture* g : { &editorNav.orbit, &editorNav.orbitAlt, &editorNav.pan, &editorNav.zoom }) {
+        if (activeGestureButton(*g) >= 0) return true;
+    }
+    return false;
+}
+
 void Application::updateEditorCamera(float dx, float dy, float wheel, float wheelX) {
     ImGuiIO& io = ImGui::GetIO();
     if (io.WantCaptureMouse) return;
     if (isPlaying) return;
-
-    GLFWwindow* w = window->getHandle();
-
-    // Le clic molette est souvent capté par le système (défilement par bouton) :
-    // on accepte aussi le clic droit, sauf en mode sculpt où il creuse le terrain.
-    bool middle = glfwGetMouseButton(w, GLFW_MOUSE_BUTTON_MIDDLE) == GLFW_PRESS
-               || (!sculptEnabled && glfwGetMouseButton(w, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS);
-
-    bool shift = input.isDown(ACTION_SNAP_MODIFIER);
 
     // Axes de la caméra lus dans la matrice de vue (indépendant de la convention).
     glm::mat4 varViewMtrx = camera->getViewMatrix();
@@ -863,23 +873,26 @@ void Application::updateEditorCamera(float dx, float dy, float wheel, float whee
         camera->setState(orbitTarget - forward * orbitDistance, camera->getYaw(), camera->getPitch());
     };
 
-    // souris à 3 boutons émulée : Alt + clic gauche, comme dans Blender
-    // (jamais sur le gizmo, qui garde son clic gauche)
-    const bool altDrag = io.KeyAlt && glfwGetMouseButton(w, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS
-                      && !ImGuizmo::IsOver() && !ImGuizmo::IsUsing();
-
-    // --- Glisser : orbite, Maj = déplacement, Alt + Ctrl = zoom ---
-    if ((middle || altDrag) && (dx != 0.0f || dy != 0.0f)) {
-        if (shift) pan(dx, dy);
-        else if (altDrag && io.KeyCtrl) zoom(-dy * editorNav.dragZoomPerPixel);
-        else orbit(dx * editorNav.orbitDegPerPixel, dy * editorNav.orbitDegPerPixel);
-        return;
+    // --- Glisser : les gestes de Paramètres -> Navigation ---
+    if (dx != 0.0f || dy != 0.0f) {
+        if (activeGestureButton(editorNav.pan) >= 0) {
+            pan(dx, dy);
+            return;
+        }
+        if (activeGestureButton(editorNav.zoom) >= 0) {
+            zoom(-dy * editorNav.dragZoomPerPixel);
+            return;
+        }
+        if (activeGestureButton(editorNav.orbit) >= 0 || activeGestureButton(editorNav.orbitAlt) >= 0) {
+            orbit(dx * editorNav.orbitDegPerPixel, dy * editorNav.orbitDegPerPixel);
+            return;
+        }
     }
 
     // --- Pavé tactile : deux doigts (le défilement), hors sculpt où il règle le pinceau ---
     if (trackpadMode && !sculptEnabled && (wheel != 0.0f || wheelX != 0.0f)) {
         if (io.KeyCtrl) zoom(wheel);                      // les pincements arrivent souvent ainsi
-        else if (shift) pan(-wheelX * editorNav.trackpadPanPixels, -wheel * editorNav.trackpadPanPixels);
+        else if (io.KeyShift) pan(-wheelX * editorNav.trackpadPanPixels, -wheel * editorNav.trackpadPanPixels);
         else orbit(-wheelX * editorNav.trackpadOrbitDeg, -wheel * editorNav.trackpadOrbitDeg);
         return;
     }

@@ -393,12 +393,67 @@ void Application::drawSettingsNavigation() {
 
     if (ImGui::Checkbox(Lang::tr("Trackpad mode"), &trackpadMode)) savePrefs();
     if (ImGui::IsItemHovered()) {
-        ImGui::SetTooltip("%s", Lang::tr("Two fingers: orbit. Shift + two fingers: pan. Ctrl + two fingers: zoom. Alt + click and drag works too, with or without this mode."));
+            ImGui::SetTooltip("%s", Lang::tr("Two fingers: orbit. Shift + two fingers: pan. Ctrl + two fingers: zoom."));
+    }
+    bool save = false;
+
+    // les gestes de souris : un bouton, avec exactement les Ctrl / Maj / Alt cochés
+    ImGui::SeparatorText(Lang::tr("Mouse"));
+    struct ButtonChoice { int button; const char* name; };
+    static constexpr ButtonChoice MOUSE_BUTTONS[] = {
+        { -1,                         "(none)" },
+        { GLFW_MOUSE_BUTTON_LEFT,     "Left click" },
+        { GLFW_MOUSE_BUTTON_MIDDLE,   "Middle click" },
+        { GLFW_MOUSE_BUTTON_RIGHT,    "Right click" },
+    };
+    constexpr float BUTTON_COMBO_WIDTH = 140.0f;    // pixels : "Clic molette" en entier
+    if (ImGui::BeginTable("##gestures", 5, ImGuiTableFlags_SizingFixedFit)) {
+        ImGui::TableSetupColumn(Lang::tr("Gesture"));
+        ImGui::TableSetupColumn(Lang::tr("Button"));
+        ImGui::TableSetupColumn("Ctrl");
+        ImGui::TableSetupColumn(Lang::tr("Shift"));
+        ImGui::TableSetupColumn("Alt");
+        ImGui::TableHeadersRow();
+
+        auto gestureRow = [&](const char* label, MouseGesture& g) {
+            ImGui::PushID(label);
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::TextUnformatted(Lang::tr(label));
+
+            ImGui::TableNextColumn();
+            const char* current = "?";
+            for (const auto& c : MOUSE_BUTTONS) if (c.button == g.button) current = c.name;
+            ImGui::SetNextItemWidth(BUTTON_COMBO_WIDTH);
+            if (ImGui::BeginCombo("##button", Lang::tr(current))) {
+                for (const auto& c : MOUSE_BUTTONS) {
+                    if (ImGui::Selectable(Lang::tr(c.name), c.button == g.button)) { g.button = c.button; save = true; }
+                }
+                ImGui::EndCombo();
+            }
+
+            // CheckboxFlags : la case allume ou éteint ce bit de g.mods (voir |= et &)
+            for (int mod : { GLFW_MOD_CONTROL, GLFW_MOD_SHIFT, GLFW_MOD_ALT }) {
+                ImGui::TableNextColumn();
+                ImGui::PushID(mod);
+                if (ImGui::CheckboxFlags("##mod", &g.mods, mod)) save = true;
+                ImGui::PopID();
+            }
+            ImGui::PopID();
+        };
+        gestureRow("Orbit",          editorNav.orbit);
+        gestureRow("Orbit (second)", editorNav.orbitAlt);
+        gestureRow("Pan",            editorNav.pan);
+        gestureRow("Zoom",           editorNav.zoom);
+        ImGui::EndTable();
+    }
+    if (ImGui::Checkbox(Lang::tr("Emulate 3-button mouse"), &editorNav.emulate3Button)) save = true;
+    if (ImGui::IsItemHovered()) {
+        ImGui::SetTooltip("%s", Lang::tr("Alt + left click acts as the middle click: for a mouse without a clickable wheel, or a trackpad."));
     }
 
     // vitesses de la caméra de l'éditeur : enregistrées à la fin du geste, pas à chaque image du glisser
     ImGui::SeparatorText(Lang::tr("Speeds"));
-    bool save = false;
     auto slider = [&](const char* label, float* v, float lo, float hi, const char* format) {
         ImGui::SliderFloat(label, v, lo, hi, format);
         if (ImGui::IsItemDeactivatedAfterEdit()) save = true;
@@ -409,7 +464,7 @@ void Application::drawSettingsNavigation() {
     slider(Lang::tr("Pan speed"), &panMm, 0.3f, 6.0f, "%.1f mm/px");
     editorNav.panPerPixel = panMm / 1000.0f;
     slider(Lang::tr("Zoom per notch"), &editorNav.zoomPercent, 2.0f, 40.0f, "%.0f %%");
-    slider(Lang::tr("Drag zoom (Alt + Ctrl)"), &editorNav.dragZoomPerPixel, 0.01f, 0.2f, "%.2f");
+    slider(Lang::tr("Drag zoom speed"), &editorNav.dragZoomPerPixel, 0.01f, 0.2f, "%.2f");
     slider(Lang::tr("Trackpad orbit"), &editorNav.trackpadOrbitDeg, 1.0f, 20.0f, "%.1f deg");
     slider(Lang::tr("Trackpad pan"), &editorNav.trackpadPanPixels, 5.0f, 60.0f, "%.0f px");
     if (ImGui::Button(Lang::tr("Reset navigation"))) {

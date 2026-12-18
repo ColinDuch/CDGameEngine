@@ -459,6 +459,16 @@ void Application::visitPrefs(IO& io) {
     io.item("nav_dragzoom",        editorNav.dragZoomPerPixel);
     io.item("nav_trackpad_orbit",  editorNav.trackpadOrbitDeg);
     io.item("nav_trackpad_pan",    editorNav.trackpadPanPixels);
+    // gestes de souris : le bouton (-1 = aucun) et les Ctrl / Maj / Alt (GLFW_MOD_*)
+    auto gesture = [&](const std::string& key, MouseGesture& g) {
+        io.item(key + "_button", g.button);
+        io.item(key + "_mods",   g.mods);
+    };
+    gesture("gesture_orbit",      editorNav.orbit);
+    gesture("gesture_orbit_alt",  editorNav.orbitAlt);
+    gesture("gesture_pan",        editorNav.pan);
+    gesture("gesture_zoom",       editorNav.zoom);
+    io.item("nav_emulate3",        editorNav.emulate3Button);
     io.item("camera_near",         cameraNear);
     io.item("camera_far",          cameraFar);
     // la vitesse de vol vit dans la caméra : on passe par une copie, lue puis rendue

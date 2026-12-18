@@ -456,7 +456,7 @@ Reload failed: %s=Échec du rechargement : %s
 '%s' is not a Dynamic body (Physics, in the Inspector)='%s' n'est pas un corps Dynamique (Physique, dans l'Inspecteur)
 
 Trackpad mode=Mode pavé tactile
-Two fingers: orbit. Shift + two fingers: pan. Ctrl + two fingers: zoom. Alt + click and drag works too, with or without this mode.=Deux doigts : orbite. Maj + deux doigts : déplacement. Ctrl + deux doigts : zoom. Alt + clic glissé fonctionne aussi, avec ou sans ce mode.
+Two fingers: orbit. Shift + two fingers: pan. Ctrl + two fingers: zoom.=Deux doigts : orbite. Maj + deux doigts : déplacement. Ctrl + deux doigts : zoom.
 
 # --- Camera de jeu ---
 Game camera=Caméra de jeu
@@ -529,7 +529,7 @@ Navigation=Navigation
 Orbit speed=Vitesse d'orbite
 Pan speed=Vitesse de déplacement
 Zoom per notch=Zoom par cran
-Drag zoom (Alt + Ctrl)=Zoom en glissant (Alt + Ctrl)
+Drag zoom speed=Vitesse du zoom en glissant
 Trackpad orbit=Orbite au pavé tactile
 Trackpad pan=Déplacement au pavé tactile
 Reset navigation=Réinitialiser la navigation
@@ -628,3 +628,16 @@ Delete selection=Supprimer la sélection
 Shortcuts=Raccourcis
 Shift=Maj
 No key for this action=Aucune touche pour cette action
+
+Mouse=Souris
+Gesture=Geste
+Button=Bouton
+Left click=Clic gauche
+Middle click=Clic molette
+Right click=Clic droit
+Orbit=Tourner
+Orbit (second)=Tourner (2e geste)
+Pan=Déplacer
+Zoom=Zoomer
+Emulate 3-button mouse=Émuler la souris 3 boutons
+Alt + left click acts as the middle click: for a mouse without a clickable wheel, or a trackpad.=Alt + clic gauche fait le clic molette : pour une souris sans clic molette, ou un pavé tactile.
