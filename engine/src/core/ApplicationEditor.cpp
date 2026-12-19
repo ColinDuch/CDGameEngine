@@ -402,18 +402,35 @@ std::shared_ptr<Mesh> Application::meshAt(int index) const {
     return availableMeshes[index];
 }
 
-void Application::addEmptyObject() {
-    pushUndo();     // ctrl z pour le retirer 
-
-    auto o = std::make_shared<SceneObject>(nullptr);
-    o->meshIndex = -1;      // obligatoire : la valeur pas défaut est 0 et c'est le cube donc -1 
+void Application::placeNewObject(std::shared_ptr<SceneObject> o) {
+    pushUndo();     // ctrl z revient à la scene sasn lui
     o->id = newObjectId();
-    o->name = std::string(Lang::tr("Empty")) + " " + std::to_string(sceneObjects.size());
     o->position = orbitTarget;      // au centre de ce que regarde la cam 
-
     sceneObjects.push_back(o);
     commandBuffer->setSceneObjects(sceneObjects);
     selectObject(static_cast<int>(sceneObjects.size()) -1, false, false);
+}
+
+void Application::addEmptyObject() {
+    auto o = std::make_shared<SceneObject>(nullptr);
+    o->meshIndex = -1;      // obligatoire car si c'est 0 ça serait remplacé par un cube au rechargement 
+    o->name = std::string(Lang::tr("Empty")) + " " + std::to_string(sceneObjects.size());
+    placeNewObject(o); 
+}
+
+void Application::addObject(int meshIndex) {
+    const std::shared_ptr<Mesh> mesh = meshAt(meshIndex);
+    if (!mesh) return;      // numéro invalide : rien à poser 
+
+    auto o = std::make_shared<SceneObject>(mesh);
+    o->meshIndex = meshIndex;
+    o->name = std::string(Lang::tr(meshNames[meshIndex].c_str())) + " " + std::to_string(sceneObjects.size());
+    o->metallic = mesh->getMetallic();
+    o->roughness = mesh->getRoughness();
+    // Une primitive rçoit le damier projeté. Un modèle garde sa texture lors de l'import
+    const bool primitive = !mesh->getBuiltinName().empty();
+    o->boxUvScale = primitive ? 1.0f : 0.0f;
+    placeNewObject(o);
 }
 
 void Application::duplicateSelection() {

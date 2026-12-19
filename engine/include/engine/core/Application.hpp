@@ -125,6 +125,7 @@ private:
     void importScene(const std::string& path);
     void drawLightPanel();
     void importObjModel(const std::string& path);
+    void openImportDialog();    // la fenêtre de chois du fichier à importer
     void drawFileDialogs();
     void drawFpsCounter();
     void drawTerrainPanel();
@@ -259,6 +260,9 @@ private:
     void duplicateSelection();
     void deleteSelection();
     void addEmptyObject();
+    void addObject(int meshIndex);      // un objet avec ce mesh (primitive ou modèle importé)
+    // pose un objet neuf : anulable, au centre de la vue, sélectionneé 
+    void placeNewObject(std::shared_ptr<SceneObject> o);
 
     // --- identifiants stables des objets ---
     uint32_t nextObjectId = 1;

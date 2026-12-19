@@ -70,6 +70,26 @@ void Application::drawMenuBar() {
         // AJouter : grisé hors du mode Scène et pendant le pLya
         if (ImGui::BeginMenu(Lang::tr("Add"), editorMode == EditorMode::Scene && !isPlaying)) {
             if (ImGui::MenuItem(Lang::tr("Empty object"))) addEmptyObject();
+            ImGui::Separator();
+
+            // Les primitives : les premiers mesh de la liste
+            for (size_t i = 0; i < builtinMeshCount; ++i) {
+                if (ImGui::MenuItem(Lang::tr(meshNames[i].c_str()))) addObject(static_cast<int>(i));
+            }
+
+            // Les modèles déjà importés : rangé après les primitives 
+            const bool hasImported = availableMeshes.size() > builtinMeshCount;
+            if (ImGui::BeginMenu(Lang::tr("Imported models"), hasImported)) {
+                for (size_t i = builtinMeshCount; i < availableMeshes.size(); ++i) {
+                    ImGui::PushID(static_cast<int>(i));     // deux fichiers du même nom restent différents 
+                    if (ImGui::MenuItem(meshNames[i].c_str())) addObject(static_cast<int>(i));
+                    ImGui::PopID();
+                }
+                ImGui::EndMenu();
+            }
+
+            ImGui::Separator();
+            if (ImGui::MenuItem(Lang::tr("Import a model (.obj, .fbx...)..."))) openImportDialog();
             ImGui::EndMenu();
         }
 
@@ -172,20 +192,7 @@ void Application::drawAssetsPanel() {
         ImGui::EndCombo();
     }
 
-    if (ImGui::Button(Lang::tr("Add object"))) {
-        auto newObject = std::make_shared<SceneObject>(availableMeshes[selectedMeshIndex]);
-        newObject->position = glm::vec3(static_cast<float>(sceneObjects.size()) * 2.0f, 0.0f, 0.0f);
-        newObject->meshIndex = selectedMeshIndex;
-        newObject->id = newObjectId();
-        newObject->name = meshNames[selectedMeshIndex] + " " + std::to_string(sceneObjects.size());
-        newObject->metallic  = availableMeshes[newObject->meshIndex]->getMetallic();
-        newObject->roughness = availableMeshes[newObject->meshIndex]->getRoughness();
-        // Les primitives de blockout sont en projection par objet par défaut.
-        newObject->boxUvScale = availableMeshes[selectedMeshIndex]->isSkinned() ? 0.0f : 1.0f;
-        
-        sceneObjects.push_back(newObject);
-        commandBuffer->setSceneObjects(sceneObjects);
-    }
+    if (ImGui::Button(Lang::tr("Add object"))) addObject(selectedMeshIndex);
 
     ImGui::End();
 }

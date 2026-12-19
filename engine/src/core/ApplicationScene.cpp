@@ -796,21 +796,33 @@ void Application::loadScene() {
 
     for(size_t k = 0; k < sceneObjects.size(); ++k) {
         int meshIdx = sceneObjects[k]->meshIndex;
-        std::cout << "[obj] " << k << sceneObjects[k]->name << "' meshIndex=" <<meshIdx;
+        std::cout << "[obj] " << k << " '" << sceneObjects[k]->name << "' meshIndex=" <<meshIdx;
         if (meshIdx >= 0 && meshIdx < static_cast<int>(availableMeshes.size())) {
             const auto& sk = availableMeshes[meshIdx]->getSkeleton();
             std::cout << " -> '" << meshNames[meshIdx] << "'"
                       << (availableMeshes[meshIdx]->isSkinned() ? " [skinne]" : "")
                       << " noeuds=" << sk.bones.size()
                       << " pesés=" << sk.skinnedCount();
+        } else if (sceneObjects[k]->isEmpty()) {
+            std::cout << "-> objet vide";
         } else {
-            std::cout << "   HORS BORNES";
+            std::cout << "   HORS BORNES";      // problèmes si numéro inconnu
         }
         std::cout << std::endl;
     }
 
     undoStack.clear();
     redoStack.clear();
+}
+
+void Application::openImportDialog() {
+    // ouvre la fenêtre de choxi. le fichier choisi est traité plus loin
+    // là ou la fenêtre "ImportObjDlg" est affiché à chauqe image.
+    IGFD::FileDialogConfig config;
+    config.path = ".";
+    ImGuiFileDialog::Instance()->OpenDialog(
+        "ImportObjDlg", Lang::tr("Choose a 3D model"), ".obj,.fbx,.gltf,.glb,.dae,.stl", config
+    );
 }
 
 void Application::drawFileMenu() {
@@ -837,13 +849,7 @@ void Application::drawFileMenu() {
 
         ImGui::Separator();
 
-        if (ImGui::MenuItem(Lang::tr("Import a model (.obj, .fbx...)..."))) {
-            IGFD::FileDialogConfig config;
-            config.path = ".";
-            ImGuiFileDialog::Instance()->OpenDialog(
-                "ImportObjDlg", Lang::tr("Choose a 3D model"), ".obj,.fbx,.gltf,.glb,.dae,.stl", config
-            );
-        }
+        if (ImGui::MenuItem(Lang::tr("Import a model (.obj, .fbx...)..."))) openImportDialog();
 
         ImGui::Separator();
 
@@ -908,14 +914,8 @@ void Application::importObjModel(const std::string& path) {
 
         int newMeshIndex = static_cast<int>(availableMeshes.size() - 1);
 
-        // Instancie un objet dans la scène avec ce mesh.
-        auto newObject = std::make_shared<SceneObject>(availableMeshes[newMeshIndex]);
-        newObject->position = glm::vec3(0.0f);
-        newObject->meshIndex = newMeshIndex;
-        newObject->id = newObjectId();
-        newObject->name = name;
-        sceneObjects.push_back(newObject);
-        commandBuffer->setSceneObjects(sceneObjects);
+        // pose tout de usite un objet avec ce modèle 
+        addObject(newMeshIndex);
 
         sceneMessage = Lang::fmt("Model imported: %s", name.c_str());
     } catch (const std::exception& e) {
