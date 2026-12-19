@@ -15,6 +15,22 @@ namespace {
         nav.emulate3Button = false;
     }
 
+    // Unity, Unreal et Godot : on vole en tenant le clic droit.
+    // E monte et Q descend. Ce sont des places sur le clavier E et A en AZERTY.
+    // Les touches du moteur (Espcae et Maj) restent en 2e touhce.
+    void rightClickFly(InputMap& keys, EditorNavigation& nav) {
+        nav.fly         = { GLFW_MOUSE_BUTTON_RIGHT, 0 };
+        nav.orbitAlt    = NO_GESTURE;       // sinon le clic droit tournerait et volerait 
+
+        InputBinding& up = keys.binding(ACTION_MOVE_UP);
+        up.altKey   = up.key;       // Espace passe en 2ème touche 
+        up.key      = GLFW_KEY_E;
+
+        InputBinding& down = keys.binding(ACTION_MOVE_DOWN);
+        down.altKey = down.key;     // Maj passe en 2ème touche
+        down.key    = GLFW_KEY_Q;
+    }
+
     // les touches et les gestes d'un préréglages, construits dans des réglages neufs.
     // Chaque préréglages ne décrit que ce qui diffère du préréglage Moteur
     void buildPreset(EditorPreset preset, InputMap& keys, EditorNavigation& nav) {
@@ -60,6 +76,7 @@ namespace {
                 setKey(ACTION_FOCUS_SELECTION,    GLFW_KEY_F);
                 setKey(ACTION_SNAP_MODIFIER,      GLFW_KEY_LEFT_CONTROL, 0, GLFW_KEY_RIGHT_CONTROL);
                 altNavigation(nav, 0);
+                rightClickFly(keys, nav);
                 break;
 
             case EditorPreset::Unreal:
@@ -67,10 +84,12 @@ namespace {
                 setKey(ACTION_DUPLICATE,          letter('w'), GLFW_MOD_CONTROL);
                 setKey(ACTION_FOCUS_SELECTION,    GLFW_KEY_F);
                 altNavigation(nav, 0);
+                rightClickFly(keys, nav);
                 break;
 
             case EditorPreset::Godot:
                 setKey(ACTION_TOGGLE_ORIENTATION, letter('t'));
+                rightClickFly(keys, nav);
                 break;      // la souris de Godot est déjà celle du moteur
 
             case EditorPreset::Count:
@@ -114,6 +133,7 @@ void applyEditorPreset(EditorPreset preset, InputMap& input, EditorNavigation& n
     nav.orbitAlt        = gestures.orbitAlt;
     nav.pan             = gestures.pan;
     nav.zoom            = gestures.zoom;
+    nav.fly             = gestures.fly;
     nav.emulate3Button  = gestures.emulate3Button;
 }
 
@@ -127,6 +147,7 @@ EditorPreset detectEditorPreset(const InputMap& input, const EditorNavigation& n
                  && sameGesture(nav.orbitAlt,   gestures.orbitAlt)
                  && sameGesture(nav.pan,        gestures.pan)
                  && sameGesture(nav.zoom,       gestures.zoom)
+                 && sameGesture(nav.fly,        gestures.fly)
                  && nav.emulate3Button == gestures.emulate3Button;
         
         for (int i = 0; same && i < ACTION_COUNT; ++i) {
