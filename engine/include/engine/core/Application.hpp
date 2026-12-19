@@ -411,14 +411,17 @@ private:
     float timeScale = 1.0f;     // Engine.setTimeScale : 0 = pause
     bool stopRequested = false;   // Engine.quit : Stop à la fin de l'image
 
-    // images de HUD : chargées à la première demande, libérées au Stop
-    struct HudImage {
+    // images affiché par ImGui : le HUD et les Icônes de l'éditeur
+    // chargées à la première demande, libérées au Stop
+    struct UiImage {
         std::shared_ptr<Texture> texture;       // nullptr : fichier introuvable
         VkDescriptorSet set = VK_NULL_HANDLE;   // ce que ImGui dessine
     };
-    std::unordered_map<std::string, HudImage> hudImages;
-    const HudImage& hudImage(const std::string& rel);
-    void clearHudImages();
+    using UiImageCache = std::unordered_map<std::string, UiImage>;
+    UiImageCache hudImages;     // le HUD appartient au jeu donc il disparait au Stop
+    UiImageCache editorIcons;   // les icones éditeur gardé jusqu'à la fermeture
+    const UiImage& loadUiImage(UiImageCache& cache, const std::string& rel);
+    void clearUiImages(UiImageCache& cache);
 
     std::unique_ptr<ScriptEngine> scripts;
     std::unique_ptr<AudioSystem> audio;     // effets sonores et musique 

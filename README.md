@@ -666,6 +666,7 @@ Physique, plus tard : zones de déclenchement et événements de collision dans 
 ## Licence
 
 Le code du moteur est distribué sous **Mozilla Public License 2.0** (voir `LICENSE`) : on peut l'utiliser librement, y compris pour des jeux commerciaux fermés, mais toute modification des fichiers du moteur doit rester ouverte. Les bibliothèques embarquées ou téléchargées conservent leurs propres licences, toutes permissives (MIT, BSD, zlib…).
+Les icônes de l'éditeur (`assets/icons/kenney_game-icons/`) viennent du pack « Game Icons » de Kenney (www.kenney.nl), sous licence CC0 (domaine public).
 
 ## Notes
 

@@ -297,6 +297,11 @@ namespace{
     // Zone ou le clic la sélectionne 
     constexpr float EMPTY_ICON_PICK_RADIUS = 22.0f;
 
+    // icone par défaut  des obj vides = pack de Kenney
+    // img blanches 
+    constexpr const char* EMPTY_ICON_FILE = "assets/icons/kenney_game-icons/PNG/White/2x/plus.png";
+    constexpr const char* SOUND_ICON_FILE = "assets/icons/kenney_game-icons/PNG/White/2x/audioOn.png";
+
     // Clip space -> pixels à l'écran. Renvoie false si le point est derrière la caméra.
     bool clipToScreen(const glm::vec4& clip, float width, float height, ImVec2& out) {
         if (clip.w <= MIN_CLIP_W) return false;
@@ -1445,11 +1450,22 @@ void Application::drawEmptyIcons() {
         if (i == selectedObjectIndex) color = palette().selectionActive;
         else if (isSelected(i))       color = palette().selectionOther;
         
-        // un cercle et une croix de taille fixe, c'est simple et ça fait le taff
+        // icone haut-parleur pour les sons sinon + 
+        const char* file = o.sound.empty() ? EMPTY_ICON_FILE : SOUND_ICON_FILE;
+        const UiImage& icon = loadUiImage(editorIcons, file);
         const float r = EMPTY_ICON_RADIUS;
-        dl->AddCircle(c, r, color, 0, 1.5f);
-        dl->AddLine(ImVec2(c.x - r, c.y), ImVec2(c.x + r, c.y), color, 1.5f);
-        dl->AddLine(ImVec2(c.x, c.y - r), ImVec2(c.x, c.y + r), color, 1.5f);
+
+        if (icon.set != VK_NULL_HANDLE) {
+            // img blanche × couleur = icone couleur
+            const ImTextureID id = static_cast<ImTextureID>(reinterpret_cast<uintptr_t>(icon.set));
+            dl->AddImage(id, ImVec2(c.x - r, c.y - r), ImVec2(c.x + r, c.y + r),
+                         ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f), color);
+        } else {
+            // Img introuvable on dessine une croix
+            dl->AddCircle(c, r, color, 0, 1.5f);
+            dl->AddLine(ImVec2(c.x - r, c.y), ImVec2(c.x + r, c.y), color, 1.5f);
+            dl->AddLine(ImVec2(c.x, c.y - r), ImVec2(c.x, c.y - r), color, 1.5f);
+        }
     }
 }
 

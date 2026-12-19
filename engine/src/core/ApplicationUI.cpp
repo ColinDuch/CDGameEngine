@@ -1995,7 +1995,7 @@ void Application::drawHud() {
         if (it.kind == ScriptEngine::HudItem::Kind::Image) {
             if (it.w <= 0.0f || it.h <= 0.0f) continue;
             const ImVec2 end(pos.x + it.w * sx, pos.y + it.h * sy);
-            const HudImage& img = hudImage(it.text);
+            const UiImage& img = loadUiImage(hudImages, it.text);
             if (img.set == VK_NULL_HANDLE) {
                 dl->AddRectFilled(pos, end, MISSING_IMAGE);
             } else {
@@ -2027,30 +2027,31 @@ void Application::drawHud() {
     }
 }
 
-// une image du HUD, chargée une seule fois. Introuvable : on s'en souvient pour ne pas réessayer à chaque image
-const Application::HudImage& Application::hudImage(const std::string& rel) {
-    auto it = hudImages.find(rel);
-    if (it != hudImages.end()) return it->second;
+// une img chargée 1 seule fois dans ce cache
+// introuvable : on s'en souvient aussi pour pas réessayer 
+const Application::UiImage& Application::loadUiImage(UiImageCache& cache ,const std::string& rel) {
+    auto it = cache.find(rel);
+    if (it != cache.end()) return it->second;
 
-    HudImage img;
+    UiImage img;
     try {
         img.texture = TextureCache::get(vulkanContext, projectPath(rel));
         img.set = ImGui_ImplVulkan_AddTexture(img.texture->getImageView(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     } catch (const std::exception& e) {
-        img = HudImage{};
-        std::cerr << "[hud] " << rel << " : " << e.what() << std::endl;
+        img = UiImage{};
+        std::cerr << "[image] " << rel << " : " << e.what() << std::endl;
     }
-    return hudImages.emplace(rel, img).first->second;
+    return cache.emplace(rel, img).first->second;
 }
 
 // au Stop et à la fermeture : le GPU doit d'abord avoir fini de les dessiner
-void Application::clearHudImages() {
-    if (hudImages.empty()) return;
+void Application::clearUiImages(UiImageCache& cache) {
+    if (cache.empty()) return;
     vkDeviceWaitIdle(vulkanDevice->getHandle());
-    for (auto& [rel, img] : hudImages) {
+    for (auto& [rel, img] : cache) {
         if (img.set != VK_NULL_HANDLE) ImGui_ImplVulkan_RemoveTexture(img.set);
     }
-    hudImages.clear();
+    cache.clear();
 }
 
 // "Redemarrer ?" : comme Quitter, mais dans main() relance le moteur sur le même projet

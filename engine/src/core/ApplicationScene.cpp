@@ -1235,7 +1235,7 @@ void Application::updatePreviewSound(float dt) {
 void Application::stopPlay() {
     isPlaying = false;
     physics.endPlay();
-    clearHudImages();
+    clearUiImages(hudImages);   // au Stop on dégages les img du HUD
     audio->stopAll();
     for (auto g : {AudioSystem::Group::Master, AudioSystem::Group::Music, AudioSystem::Group::Effects }) {
         audio->setVolume(g, 1.0f);      // les réglages du jeu ne sont plus pris en compte au Stop
