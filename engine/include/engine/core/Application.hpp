@@ -97,7 +97,6 @@ private:
     void buildUI();
     void handleEditorShortcuts();
     void drawMenuBar();
-    void drawAssetsPanel();
     void drawHierarchyPanel();
     void drawInspectorPanel();
 
@@ -310,11 +309,9 @@ private:
     std::shared_ptr<Mesh> meshAt(int index) const;
     std::vector<std::string> meshNames;
     size_t builtinMeshCount = 0;
-    int selectedMeshIndex = 0;
 
     bool uiLocked = true;
     ImGuiWindowFlags panelFlags = 0;
-    bool showAssetsPanel = true;
     bool showHierarchyPanel = true;
     bool showInspectorPanel = true;
     bool showLightPanel = false;

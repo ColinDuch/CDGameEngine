@@ -112,7 +112,6 @@ void Application::drawMenuBar() {
 
         // les panneaux de l'éditeur ; tous les réglages sont dans Paramètres
         if (ImGui::BeginMenu(Lang::tr("Windows"))) {
-            ImGui::MenuItem(Lang::tr("Assets"), nullptr, &showAssetsPanel);
             ImGui::MenuItem(Lang::tr("Hierarchy"), nullptr, &showHierarchyPanel);
             ImGui::MenuItem(Lang::tr("Inspector"), nullptr, &showInspectorPanel);
             ImGui::MenuItem(Lang::tr("Lighting"), nullptr, &showLightPanel);
@@ -160,41 +159,6 @@ void Application::drawMenuBar() {
 
         ImGui::EndPopup();
     }
-}
-
-void Application::drawAssetsPanel() {
-    if (!showAssetsPanel) return;
-
-    ImGui::Begin(trWin("Assets", "assets").c_str(), &showAssetsPanel, panelFlags);
-
-    if (meshNames.empty()) {
-        ImGui::TextColored(asVec4(palette().textError),
-            "%s", Lang::tr("No model loaded — check the log."));
-        ImGui::End();
-        return;
-    }
-
-    // L'index peut survivre à un échec de chargement : on le ramène dans les bornes.
-    if (selectedMeshIndex < 0 || selectedMeshIndex >= static_cast<int>(meshNames.size())) {
-        selectedMeshIndex = 0;
-    }
-
-    if (ImGui::BeginCombo(Lang::tr("Model"), meshNames[selectedMeshIndex].c_str())) {
-        for (size_t i = 0; i < meshNames.size(); i++) {
-            bool isSelected = (selectedMeshIndex == static_cast<int>(i));
-            if (ImGui::Selectable(meshNames[i].c_str(), isSelected)) {
-                selectedMeshIndex = static_cast<int>(i);
-            }
-            if (isSelected) {
-                ImGui::SetItemDefaultFocus();
-            }
-        }
-        ImGui::EndCombo();
-    }
-
-    if (ImGui::Button(Lang::tr("Add object"))) addObject(selectedMeshIndex);
-
-    ImGui::End();
 }
 
 void Application::drawObjectNode(int i) {
@@ -1153,7 +1117,6 @@ void Application::buildUI() {
     } else if (gameView) {
         // rien : pas de panneaux, pas de fil de fer
     } else if (editorMode == EditorMode::Scene) {
-        drawAssetsPanel();
         drawHierarchyPanel();
         drawInspectorPanel();
         drawLightPanel();

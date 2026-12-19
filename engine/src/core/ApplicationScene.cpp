@@ -221,7 +221,6 @@ void Application::clearScene() {
 
     selectedObjectIndex = -1;
     selectedObjects.clear();
-    selectedMeshIndex = 0;
 
     commandBuffer->setSceneObjects(sceneObjects);
 }
@@ -512,7 +511,6 @@ void Application::visitPrefs(IO& io) {
     io.item("ui_locked",           uiLocked);
 
     // ---- Panneaux ouverts (menu Fenêtres) ----
-    io.item("panel_assets",        showAssetsPanel);
     io.item("panel_hierarchy",     showHierarchyPanel);
     io.item("panel_inspector",     showInspectorPanel);
     io.item("panel_lighting",      showLightPanel);
