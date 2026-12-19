@@ -292,6 +292,11 @@ namespace{
     // En dessous de ce seuil, le point est derrière (ou collé à) la caméra : pas de projection.
     constexpr float MIN_CLIP_W = 0.0001f;
 
+    // icone obj vide en px meme taille tout le temps 
+    constexpr float EMPTY_ICON_RADIUS = 20.0f;
+    // Zone ou le clic la sélectionne 
+    constexpr float EMPTY_ICON_PICK_RADIUS = 1.0f;
+
     // Clip space -> pixels à l'écran. Renvoie false si le point est derrière la caméra.
     bool clipToScreen(const glm::vec4& clip, float width, float height, ImVec2& out) {
         if (clip.w <= MIN_CLIP_W) return false;
@@ -368,10 +373,14 @@ void Application::updateViewportPick() {
     if (mouseNavigating()) return;      // ce clic fait un geste de navigation, pas une sélection
     if (ImGuizmo::IsOver() || ImGuizmo::IsUsing()) return;      // ce clic est pour le gizmo
 
-    glm::vec3 origin, dir;
-    if (!mouseRay(origin, dir)) return;
+    // les icônes des obvjets vides d'abord dessiné par desus la scène
+    int hit = pickEmptyIcon();
+    if (hit < 0) {
+        glm::vec3 origin, dir;
+        if (!mouseRay(origin, dir)) return;
+        hit = pickObject(origin, dir);
+    }
 
-    const int hit = pickObject(origin, dir);
     if (hit >= 0) {
         selectObject(hit, io.KeyCtrl, false);   // Ctrl : ajoute ou retire
     } else if (!io.KeyCtrl) {
@@ -1407,6 +1416,66 @@ void Application::drawSunGizmo() {
         dl->AddCircleFilled(c, 7.0f, col);
         dl->AddCircle(c, 11.0f, col, 0, 1.5f);
     }
+}
+
+bool Application::emptyIconPos(const SceneObject& o, ImVec2& out) const {
+    const ImGuiIO& io = ImGui::GetIO();
+    const glm::mat4 vp = projectionMatrix * camera->getViewMatrix();
+    // la 4ème colonne de la matrice monde : vraie position parents compris 
+    const glm::vec3 world = glm::vec3(o.getModelMatrix()[3]);
+    return clipToScreen(vp * glm::vec4(world, 1.0f), io.DisplaySize.x, io.DisplaySize.y, out); 
+}
+
+void Application::drawEmptyIcons() {
+    if (isPlaying) return;      // en jeu invisible
+
+    ImDrawList* dl = ImGui::GetBackgroundDrawList();
+    // la couleur du texte du th-me, un peu trnaparent 
+    const ImU32 normal = withAlpha(ImGui::GetColorU32(ImGuiCol_Text), 160);
+
+    for (int i = 0; i < static_cast<int>(sceneObjects.size()); ++i) {
+        const SceneObject& o = *sceneObjects[i];
+        if (!o.isEmpty() || !o.active) continue;
+
+        ImVec2 c;
+        if (!emptyIconPos(o, c)) continue;      // derrière la cam
+
+        // meme couleurs que hiérarchie : l'objet actif et les autres sélectionnés 
+        ImU32 color = normal;
+        if (i == selectedObjectIndex) color = palette().selectionActive;
+        else if (isSelected(i))       color = palette().selectionOther;
+        
+        // un cercle et une croix de taille fixe, c'est simple et ça fait le taff
+        const float r = EMPTY_ICON_RADIUS;
+        dl->AddCircle(c, r, color, 0, 1.5f);
+        dl->AddLine(ImVec2(c.x - r, c.y), ImVec2(c.x + r, c.y), color, 1.5f);
+        dl->AddLine(ImVec2(c.x, c.y - r), ImVec2(c.x, c.y + r), color, 1.5f);
+    }
+}
+
+int Application::pickEmptyIcon() const {
+    const ImVec2 mouse = ImGui::GetIO().MousePos;
+    int best = -1;
+    // comparaison des distances au ²
+    // départ à la limite seuel une icone à moisn de EMPTY_ICON_PICK_RADIUS est prise 
+    float bestDist2 = EMPTY_ICON_RADIUS * EMPTY_ICON_PICK_RADIUS;
+
+    for (int i = 0; i < static_cast<int>(sceneObjects.size()); ++i) {
+        const SceneObject& o = *sceneObjects[i];
+        if (!o.isEmpty() || !o.active) continue;
+
+        ImVec2 c;
+        if (!emptyIconPos(o, c)) continue;
+
+        const float dx = c.x - mouse.x;
+        const float dy = c.y - mouse.y;
+        const float dist2 = dx * dx + dy * dy;
+        if (dist2 < bestDist2) {
+            bestDist2 = dist2;
+            best = i;
+        }
+    }
+    return best;
 }
 
 /*

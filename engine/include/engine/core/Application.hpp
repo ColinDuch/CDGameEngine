@@ -157,6 +157,10 @@ private:
     bool showSunGizmo = true;
     glm::vec3 sunGizmoPos{0.0f, 0.0f, 8.0f};   // ancrage visuel (n'affecte pas l'éclairage)
     void drawSunGizmo();
+    // Objets vides : une icone dans la vue, à la place de la forme qu'ils n'ont pas 
+    void drawEmptyIcons();
+    bool emptyIconPos(const SceneObject& o, ImVec2& out) const;     // false si derruère la cam 
+    int pickEmptyIcon() const;      // l'objet vide sous la souris, -1 sinon
     void drawColliders();   // formes physiques en fil de fer
     void drawSoundRanges();  // portée des sources sonores sélectionnées : deux sphères en fil de fer
     bool showColliders = true;

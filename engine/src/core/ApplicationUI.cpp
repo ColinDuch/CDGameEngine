@@ -1163,6 +1163,7 @@ void Application::buildUI() {
         drawScriptConsole();
         updateBrush();
         drawSunGizmo();
+        drawEmptyIcons();
         drawGizmo();
         drawColliders();
         drawSoundRanges();
