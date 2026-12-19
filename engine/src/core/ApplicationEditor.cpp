@@ -295,7 +295,7 @@ namespace{
     // icone obj vide en px meme taille tout le temps 
     constexpr float EMPTY_ICON_RADIUS = 20.0f;
     // Zone ou le clic la sélectionne 
-    constexpr float EMPTY_ICON_PICK_RADIUS = 1.0f;
+    constexpr float EMPTY_ICON_PICK_RADIUS = 22.0f;
 
     // Clip space -> pixels à l'écran. Renvoie false si le point est derrière la caméra.
     bool clipToScreen(const glm::vec4& clip, float width, float height, ImVec2& out) {
