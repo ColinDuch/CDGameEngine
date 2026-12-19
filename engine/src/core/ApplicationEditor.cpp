@@ -46,6 +46,9 @@ void Application::updateCamera(float deltaTime) {
         if (window->isCursorLocked()) lookDelta += glm::vec2(dx, dy);
         return;
     }
+    // vol en tenant un bouton : on bloque la souris ici,
+    // puis le code en vol en dessous fait bouger la caméra 
+    updateFlyGesture();
 
     if (window->isCursorLocked()) {
         // Mode vol libre (Tab) : inchangé.
@@ -832,10 +835,26 @@ int Application::activeGestureButton(const MouseGesture& g) const {
 }
 
 bool Application::mouseNavigating() const {
-    for (const MouseGesture* g : { &editorNav.orbit, &editorNav.orbitAlt, &editorNav.pan, &editorNav.zoom }) {
+    for (const MouseGesture* g : { &editorNav.orbit, &editorNav.orbitAlt, &editorNav.pan, &editorNav.zoom, &editorNav.fly }) {
         if (activeGestureButton(*g) >= 0) return true;
     }
     return false;
+}
+
+void Application::updateFlyGesture() {
+    if (flyButton < 0) {
+        // départ : curseur libre, pas en vole ni en Play
+        // et un clic commencé dans la vue, pas sur un panneau
+        if (window->isCursorLocked() || isPlaying || ImGui::GetIO().WantCaptureMouse) return;
+        const int button = activeGestureButton(editorNav.fly);
+        if (button < 0) return;
+        flyButton = button;
+        window->setCursorLocked(true);
+    } else if (glfwGetMouseButton(window->getHandle(), flyButton) != GLFW_PRESS) {
+        // fin : le bouton qui a lancé vol est relaché 
+        flyButton = -1;
+        window->setCursorLocked(false);
+    }
 }
 
 void Application::updateEditorCamera(float dx, float dy, float wheel, float wheelX) {

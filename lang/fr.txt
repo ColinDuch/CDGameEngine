@@ -646,3 +646,19 @@ Preset=Préréglage
 Engine=Moteur
 Custom=Personnalisé
 Keyboard shortcuts and mouse gestures of another program. Gamepad and speeds are kept.=Les raccourcis clavier et les gestes de souris d'un autre logiciel. La manette et les vitesses sont gardées.
+Fly (hold)=Voler (tenir)
+Move forward=Avancer
+Move backward=Reculer
+Move left=Aller à gauche
+Move right=Aller à droite
+Move up=Monter
+Move down=Descendre
+Sprint=Aller plus vite
+Snap modifier=Magnétisme (tenir)
+Toggle cursor=Libérer / capturer la souris
+Focus selection=Centrer sur la sélection
+Keeps textures sharp when seen at a grazing angle (floors, walls). Higher = sharper, negligible cost on a recent card.=Garde les textures nettes vues de biais (sols, murs). Plus haut = plus net, coût négligeable sur une carte récente.
+The engine waits between two frames when it is ahead. Useful on battery. 0 = no cap.=Le moteur attend entre deux images quand il est en avance. Utile sur batterie. 0 = pas de limite.
+1 = normal. Higher is higher-pitched and faster.=1 = normal. Plus haut = plus aigu et plus rapide.
+Pitch change when the sound or the listener moves fast. 1 = realistic, 0 = none (music), 2 = exaggerated.=Le son change de hauteur quand la source ou l'auditeur bouge vite. 1 = réaliste, 0 = aucun (musique), 2 = exagéré.
+Paused with the game, slower and lower in slow motion. Interface sounds (ui = true) are never affected.=En pause avec le jeu, plus lent et plus grave au ralenti. Les sons d'interface (ui = true) ne sont jamais touchés.

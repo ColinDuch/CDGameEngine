@@ -30,6 +30,7 @@ struct EditorNavigation {
     MouseGesture orbitAlt   { GLFW_MOUSE_BUTTON_RIGHT, 0 };     // le clic molette est parfois pris par le système 
     MouseGesture pan        { GLFW_MOUSE_BUTTON_MIDDLE, GLFW_MOD_SHIFT };
     MouseGesture zoom       { GLFW_MOUSE_BUTTON_MIDDLE, GLFW_MOD_CONTROL };
+    MouseGesture fly        { -1, 0 };      // voler tant que le bouton est tenu (pour Unity, Unreal et Godot); aucun par défaut 
     bool emulate3Button = true;     // Alt + clic gauche = clic molette (souris sans molette, pavé tactile)
 
     // le bouton qui fait ce geste quand ces Crtl / Maj / Alt sont tenus, -1 si aucun 

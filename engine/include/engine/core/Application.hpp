@@ -89,7 +89,10 @@ private:
     void updateEditorCamera(float dx, float dy, float wheel, float wheelX);
     // le bouton qui fait ce geste en ce moment, -1 si le geste n'est pas en cours 
     int activeGestureButton(const MouseGesture& g) const;
-    bool mouseNavigating() const;   // un des gestes est en cours : le clic n'est pas pour la scène 
+    bool mouseNavigating() const;   // un des gestes est en cours : le clic n'est pas pour la scène
+    // vol au geste : vérouille le curseur quand le bouton « voler » est pressé 
+    // dans la vue, le libère quand il est relaché 
+    void updateFlyGesture();
     void updateUniformBuffer();
     void buildUI();
     void handleEditorShortcuts();
@@ -502,6 +505,7 @@ private:
     bool orbitAroundSelection = true;
     bool trackpadMode = false;      // deux doigts = orbite, Maj = déplacement, Ctrl = zoom
     EditorNavigation editorNav;     // vitesse de la caméra de l'éditeur (paramètres)
+    int flyButton = -1;             // bouton qui tient le vol au gest, -1 on vole différement 
     bool maximizeOnPlay = true;     // en Play : le jeu, son HUD et la barre des menus seulement
     bool showEditorInPlay = false;  // panneaux réaffichés pendant ce Play (barre des menus)
 

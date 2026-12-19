@@ -474,6 +474,7 @@ void Application::drawSettingsNavigation() {
         gestureRow("Orbit (second)", editorNav.orbitAlt);
         gestureRow("Pan",            editorNav.pan);
         gestureRow("Zoom",           editorNav.zoom);
+        gestureRow("Fly (hold)",     editorNav.fly);
         ImGui::EndTable();
     }
     if (ImGui::Checkbox(Lang::tr("Emulate 3-button mouse"), &editorNav.emulate3Button)) save = true;

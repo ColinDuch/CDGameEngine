@@ -447,58 +447,59 @@ namespace {
 template <class IO>
 void Application::visitPrefs(IO& io) {
     // ---- Général ----
-    io.item("language",            languageIndex);
-    io.item("maximizeplay",        maximizeOnPlay);
+    io.item("language",             languageIndex);
+    io.item("maximizeplay",         maximizeOnPlay);
 
     // ---- Navigation ----
-    io.item("orbit_selection",     orbitAroundSelection);
-    io.item("trackpad",            trackpadMode);
-    io.item("nav_orbit",           editorNav.orbitDegPerPixel);
-    io.item("nav_pan",             editorNav.panPerPixel);
-    io.item("nav_zoom",            editorNav.zoomPercent);
-    io.item("nav_dragzoom",        editorNav.dragZoomPerPixel);
-    io.item("nav_trackpad_orbit",  editorNav.trackpadOrbitDeg);
-    io.item("nav_trackpad_pan",    editorNav.trackpadPanPixels);
+    io.item("orbit_selection",      orbitAroundSelection);
+    io.item("trackpad",             trackpadMode);
+    io.item("nav_orbit",            editorNav.orbitDegPerPixel);
+    io.item("nav_pan",              editorNav.panPerPixel);
+    io.item("nav_zoom",             editorNav.zoomPercent);
+    io.item("nav_dragzoom",         editorNav.dragZoomPerPixel);
+    io.item("nav_trackpad_orbit",   editorNav.trackpadOrbitDeg);
+    io.item("nav_trackpad_pan",     editorNav.trackpadPanPixels);
     // gestes de souris : le bouton (-1 = aucun) et les Ctrl / Maj / Alt (GLFW_MOD_*)
     auto gesture = [&](const std::string& key, MouseGesture& g) {
         io.item(key + "_button", g.button);
         io.item(key + "_mods",   g.mods);
     };
-    gesture("gesture_orbit",      editorNav.orbit);
-    gesture("gesture_orbit_alt",  editorNav.orbitAlt);
-    gesture("gesture_pan",        editorNav.pan);
-    gesture("gesture_zoom",       editorNav.zoom);
-    io.item("nav_emulate3",        editorNav.emulate3Button);
-    io.item("camera_near",         cameraNear);
-    io.item("camera_far",          cameraFar);
+    gesture("gesture_orbit",        editorNav.orbit);
+    gesture("gesture_orbit_alt",    editorNav.orbitAlt);
+    gesture("gesture_pan",          editorNav.pan);
+    gesture("gesture_zoom",         editorNav.zoom);
+    gesture("gesture_fly",          editorNav.fly);
+    io.item("nav_emulate3",         editorNav.emulate3Button);
+    io.item("camera_near",          cameraNear);
+    io.item("camera_far",           cameraFar);
     // la vitesse de vol vit dans la caméra : on passe par une copie, lue puis rendue
     float flySpeed = camera->getMovementSpeed();
     io.item("fly_speed",           flySpeed);
     camera->setMovementSpeed(flySpeed);
 
     // ---- Affichage ----
-    io.item("grid",                gridVisible);
-    io.item("grid_extent",         gridHalfSize);
-    io.item("grid_step",           gridStep);
-    io.item("world_axes",          showAxisGizmo);
-    io.item("sun_gizmo",           showSunGizmo);
-    io.item("fps_counter",         showFpsCounter);
-    io.item("profiler",            showProfiler);
-    io.item("colliders",           showColliders);
+    io.item("grid",                 gridVisible);
+    io.item("grid_extent",          gridHalfSize);
+    io.item("grid_step",            gridStep);
+    io.item("world_axes",           showAxisGizmo);
+    io.item("sun_gizmo",            showSunGizmo);
+    io.item("fps_counter",          showFpsCounter);
+    io.item("profiler",             showProfiler);
+    io.item("colliders",            showColliders);
 
     // ---- Graphismes ----
-    io.item("gpu",                 gpuPreference);
-    io.item("shadow_auto",         shadowAutoRadius);
-    io.item("shadow_radius",       shadowRadius);
-    io.item("vsync",               vsync);
-    io.item("fps_cap",             fpsCap);
-    io.item("anisotropy",          anisotropy);
+    io.item("gpu",                  gpuPreference);
+    io.item("shadow_auto",          shadowAutoRadius);
+    io.item("shadow_radius",        shadowRadius);
+    io.item("vsync",                vsync);
+    io.item("fps_cap",              fpsCap);
+    io.item("anisotropy",           anisotropy);
 
     // ---- Édition ----
-    io.item("snap_translate",      snapTranslate);
-    io.item("snap_rotate",         snapRotate);
-    io.item("snap_scale",          snapScale);
-    io.item("gizmo_local",         gizmoLocal);
+    io.item("snap_translate",       snapTranslate);
+    io.item("snap_rotate",          snapRotate);
+    io.item("snap_scale",           snapScale);
+    io.item("gizmo_local",          gizmoLocal);
 
     // ---- Apparence ----
     // le thème est un enum : on passe par un int (vérifié au chargement, dans loadPrefs)
