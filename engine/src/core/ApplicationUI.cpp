@@ -67,6 +67,12 @@ void Application::drawMenuBar() {
             ImGui::EndMenu();
         }
 
+        // AJouter : grisé hors du mode Scène et pendant le pLya
+        if (ImGui::BeginMenu(Lang::tr("Add"), editorMode == EditorMode::Scene && !isPlaying)) {
+            if (ImGui::MenuItem(Lang::tr("Empty object"))) addEmptyObject();
+            ImGui::EndMenu();
+        }
+
         ImGui::Separator();
         if (isPlaying) {
             if (ImGui::MenuItem(Lang::tr("Stop"))) stopPlay();
@@ -732,20 +738,22 @@ void Application::drawInspectorPanel() {
         if (ImGui::IsItemActivated()) pushUndo();
 
         ImGui::Separator();
-
-        bool boxUV = selected->boxUvScale > 0.0f;
-        if (ImGui::Checkbox(Lang::tr("Projected texture (blockout)"), &boxUV)) {
-            pushUndo();
-            selected->boxUvScale = boxUV ? 1.0f : 0.0f;
-        }
-        if (ImGui::IsItemHovered()) {
-            ImGui::SetTooltip("%s", Lang::tr("Unchecked: the texture follows the model's UVs. Primitives have no texture of their own and show the missing-texture checker."));
-        }
-        if (boxUV) {
-            ImGui::DragFloat(Lang::tr("Tile size"), &selected->boxUvScale,
-                             0.05f, 0.05f, 50.0f, "%.2f");
-            if (ImGui::IsItemActivated()) pushUndo();
-        }
+        // Texture projetée : seulement pour un objet qu'on dessine 
+        if (!selected->isEmpty()) { 
+            bool boxUV = selected->boxUvScale > 0.0f;
+            if (ImGui::Checkbox(Lang::tr("Projected texture (blockout)"), &boxUV)) {
+                pushUndo();
+                selected->boxUvScale = boxUV ? 1.0f : 0.0f;
+            }
+            if (ImGui::IsItemHovered()) {
+                ImGui::SetTooltip("%s", Lang::tr("Unchecked: the texture follows the model's UVs. Primitives have no texture of their own and show the missing-texture checker."));
+            }
+            if (boxUV) {
+                ImGui::DragFloat(Lang::tr("Tile size"), &selected->boxUvScale,
+                                0.05f, 0.05f, 50.0f, "%.2f");
+                if (ImGui::IsItemActivated()) pushUndo();
+            } 
+        }      // fin de : pas un objet vide
 
         // ---- Orientation du modèle ----
         if (selected->meshIndex >= 0 && selected->meshIndex < static_cast<int>(availableMeshes.size())
@@ -759,7 +767,7 @@ void Application::drawInspectorPanel() {
 
         // ---- Physique ----
         ImGui::Separator();
-        {
+        if (!selected->isEmpty()) {     // sans forme pas de physique 
             const char* types[] = { Lang::tr("None"), Lang::tr("Static"), Lang::tr("Dynamic"), Lang::tr("Character") };
             int type = static_cast<int>(selected->bodyType);
             if (ImGui::Combo(Lang::tr("Physics"), &type, types, 4)) {
@@ -1221,6 +1229,8 @@ void Application::buildUI() {
     culledCount = 0;
 
     for (int i = 0; i < static_cast<int>(sceneObjects.size()); ++i) {
+        // Objet vide : il n'entre pas dans les lites à dessiner 
+        if (sceneObjects[i]->isEmpty()) continue;
         // --- Frustum culling : boîte locale transformée dans le monde. ---
         if (frustumCullingEnabled) {
             const auto& mesh = sceneObjects[i]->getMesh();

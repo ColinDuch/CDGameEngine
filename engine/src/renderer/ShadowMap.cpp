@@ -333,6 +333,7 @@ void ShadowMap::record(VkCommandBuffer cmd,
         const auto& object = objects[i];
 
         if (!object->active) continue;   // détruit en Play : pas d'ombre
+        if (object->isEmpty()) continue;    // objet vide pas de forme, donc pas d'ombres
 
         // cet objet a-t-il de quoi être skinné ?
         const bool skinned = (skinnedPipeline != VK_NULL_HANDLE)

@@ -1416,6 +1416,8 @@ std::shared_ptr<SceneObject> Application::createObject(const SceneObjectData& d,
     const std::string modelPath = projectPath(d.modelPath);
     const std::string texturePath = projectPath(d.texturePath);
     int meshIndex = -1;
+    // Objet vide : aucun modèle à chercher ni à charger. meshIndex reste à -1
+    const bool empty = (d.modelPath == SceneObject::EMPTY_MODEL_PATH);
 
     // une primitive : par son nom
     if (d.modelPath.rfind("builtin:", 0) == 0) {
@@ -1433,7 +1435,7 @@ std::shared_ptr<SceneObject> Application::createObject(const SceneObjectData& d,
     }
 
     // un modèle importé : même fichier, même texture, même redressement 
-    if (meshIndex < 0) {
+    if (!empty && meshIndex < 0) {
         for (size_t i = 0; i < availableMeshes.size(); ++i) {
             if (availableMeshes[i]->getModelPath() == modelPath && 
                 availableMeshes[i]->getTexturePath() == texturePath && 
@@ -1445,7 +1447,7 @@ std::shared_ptr<SceneObject> Application::createObject(const SceneObjectData& d,
     }
 
     // pas encore chargé : on le charge 
-    if (meshIndex < 0) {
+    if (!empty && meshIndex < 0) {
         try {
             auto newMesh = std::make_shared<Mesh>(vulkanContext, modelPath, texturePath,
                                                   descriptorPool->getHandle(), descriptorSetLayout->getHandle(),
@@ -1459,7 +1461,7 @@ std::shared_ptr<SceneObject> Application::createObject(const SceneObjectData& d,
         }
     }
 
-    auto o = std::make_shared<SceneObject>(availableMeshes[meshIndex]);
+    auto o = std::make_shared<SceneObject>(meshAt(meshIndex));
     o->position =               d.position;
     o->setEulerDegrees(d.rotation);
     o->scale =                  d.scale;
@@ -1482,9 +1484,12 @@ std::shared_ptr<SceneObject> Application::createObject(const SceneObjectData& d,
     o->animSpeed = d.animSpeed;
     o->animLoop = d.animLoop;
     o->animPlaying = d.animPlaying;
-    const auto& clips = availableMeshes[meshIndex]->getClips();
-    for (size_t c = 0; c < clips.size(); ++c) {
-        if (clips[c].name == d.animClipName) { o->animClip = static_cast<int>(c); break; }
+    // un objet vide n'a pas de mesh donc pas d'anims
+    if (!o->isEmpty()) {
+        const auto& clips = o->getMesh()->getClips();
+        for (size_t c = 0; c < clips.size(); ++c) {
+            if (clips[c].name == d.animClipName) { o->animClip = static_cast<int>(c); break; }
+        }
     }
     o->stateMachine.asset = findAnimMachine(d.stateMachine);
     return o;

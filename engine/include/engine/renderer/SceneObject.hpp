@@ -41,6 +41,11 @@ public:
     // Mesh partagé (nécessaire au frustum culling : boîte englobante).
     const std::shared_ptr<Mesh>& getMesh() const { return mesh; }
     void setMesh(std::shared_ptr<Mesh> m) { mesh = std::move(m); }      // modèle rechargé
+    // un objet vide n'a pas de mesh : rien à dessiner 
+    // il sert de rpère dans la scene (son, point d'apparition, ...)
+    bool isEmpty() const { return mesh == nullptr; }
+    // le mot écrit dans scene.json à la place du modèle d'un objet vide
+    static constexpr const char* EMPTY_MODEL_PATH = "empty:";
 
     glm::vec3 position{0.0f, 0.0f, 0.0f};
     glm::quat orientation{1.0f, 0.0f, 0.0f, 0.0f};   // rotation = VÉRITÉ (pas de gimbal)

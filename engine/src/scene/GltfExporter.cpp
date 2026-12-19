@@ -72,7 +72,8 @@ void GltfExporter::exportScene(const std::string& filepath,
     w.beginArray();
     for (const auto& object : sceneObjects) {
         w.beginObject();
-        w.key("mesh"); w.value(object->meshIndex);
+        // objet vide : un noeud sans mesh (GLTF le permet, masi pas «mesh : -1»)
+        if (!object->isEmpty()) { w.key("mesh"); w.value(object->meshIndex); }
 
         w.key("translation");
         w.beginArray();

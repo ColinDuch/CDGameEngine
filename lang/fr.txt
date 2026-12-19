@@ -662,3 +662,6 @@ The engine waits between two frames when it is ahead. Useful on battery. 0 = no 
 1 = normal. Higher is higher-pitched and faster.=1 = normal. Plus haut = plus aigu et plus rapide.
 Pitch change when the sound or the listener moves fast. 1 = realistic, 0 = none (music), 2 = exaggerated.=Le son change de hauteur quand la source ou l'auditeur bouge vite. 1 = réaliste, 0 = aucun (musique), 2 = exagéré.
 Paused with the game, slower and lower in slow motion. Interface sounds (ui = true) are never affected.=En pause avec le jeu, plus lent et plus grave au ralenti. Les sons d'interface (ui = true) ne sont jamais touchés.
+Add=Ajouter
+Empty object=Objet vide
+Empty=Vide

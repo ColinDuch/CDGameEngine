@@ -394,7 +394,28 @@ int Application::indexOfObject(uint32_t id) const {
     }
     return -1;
 }
- 
+
+std::shared_ptr<Mesh> Application::meshAt(int index) const {
+    // -1 veut dire « objet vide ». Un numéro hors de la liste aussi :
+    // mieux vaut un objet vide qu'un objet perdu
+    if (index < 0 || index >= static_cast<int>(availableMeshes.size())) return nullptr;
+    return availableMeshes[index];
+}
+
+void Application::addEmptyObject() {
+    pushUndo();     // ctrl z pour le retirer 
+
+    auto o = std::make_shared<SceneObject>(nullptr);
+    o->meshIndex = -1;      // obligatoire : la valeur pas défaut est 0 et c'est le cube donc -1 
+    o->id = newObjectId();
+    o->name = std::string(Lang::tr("Empty")) + " " + std::to_string(sceneObjects.size());
+    o->position = orbitTarget;      // au centre de ce que regarde la cam 
+
+    sceneObjects.push_back(o);
+    commandBuffer->setSceneObjects(sceneObjects);
+    selectObject(static_cast<int>(sceneObjects.size()) -1, false, false);
+}
+
 void Application::duplicateSelection() {
     if (selectedObjects.empty()) return;
     const int n = static_cast<int>(sceneObjects.size());
@@ -421,10 +442,8 @@ void Application::duplicateSelection() {
     for (int i = 0; i < n; ++i) {
         if (!toCopy[i]) continue;
         const auto& src = sceneObjects[i];
-        if (src->meshIndex < 0 || src->meshIndex >= static_cast<int>(availableMeshes.size()))
-            continue;                       // objet sans mesh : pas encore géré
 
-        auto copy = std::make_shared<SceneObject>(availableMeshes[src->meshIndex]);
+        auto copy = std::make_shared<SceneObject>(meshAt(src->meshIndex));
         copy->position =                src->position;
         copy->orientation =             src->orientation;
         copy->scale =                   src->scale;
@@ -1006,8 +1025,7 @@ void Application::applySnapshot(const Snapshot& s) {
     // --- Objets ---
     sceneObjects.clear();
     for (const auto& os : s.objects) {
-        if (os.meshIndex < 0 || os.meshIndex >= static_cast<int>(availableMeshes.size())) continue;
-        auto varObj = std::make_shared<SceneObject>(availableMeshes[os.meshIndex]);
+        auto varObj = std::make_shared<SceneObject>(meshAt(os.meshIndex));
         varObj->meshIndex =             os.meshIndex;
         varObj->id =                    claimObjectId(os.id);
         varObj->bodyType =              os.bodyType;

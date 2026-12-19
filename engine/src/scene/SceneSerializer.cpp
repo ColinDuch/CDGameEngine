@@ -415,9 +415,9 @@ void SceneSerializer::writeObject(JsonWriter& w, const SceneObject& obj,
             w.key("yUpToZUp"); w.value(mesh->isYUpToZUp() ? 1 : 0);
         }
     } else {
-        // Objet sans mesh (groupe / Empty).
-        w.key("modelPath");   w.value(std::string(""));
-        w.key("texturePath"); w.value(std::string(""));
+        // Objet vide : un mot réservé à la place du modèle
+        w.key("modelPath");     w.value(std::string(SceneObject::EMPTY_MODEL_PATH));
+        w.key("texturePath");   w.value(std::string(""));
     }
     w.key("scriptPath");    w.value(obj.scriptPath);
     writeVec3(w, "position", obj.position);
@@ -425,7 +425,7 @@ void SceneSerializer::writeObject(JsonWriter& w, const SceneObject& obj,
     writeVec3(w, "scale", obj.scale);
     w.key("metallic");      w.value(static_cast<double>(obj.metallic));
     w.key("roughness");     w.value(static_cast<double>(obj.roughness));
-    w.key("boxUvScale");  w.value(static_cast<double>(obj.boxUvScale));
+    w.key("boxUvScale");    w.value(static_cast<double>(obj.boxUvScale));
     w.key("materialIndex"); w.value(static_cast<double>(obj.materialIndex));
     w.key("parent");        w.value(static_cast<double>(obj.parent));
     w.key("name");          w.value(obj.name);

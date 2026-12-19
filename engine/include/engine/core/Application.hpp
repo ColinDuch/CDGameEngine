@@ -258,6 +258,7 @@ private:
     void updateViewportPick();      // clic gauche dans la scène 
     void duplicateSelection();
     void deleteSelection();
+    void addEmptyObject();
 
     // --- identifiants stables des objets ---
     uint32_t nextObjectId = 1;
@@ -297,6 +298,8 @@ private:
     static constexpr float  GRID_MAX_STEP   = 50.0f;
 
     std::vector<std::shared_ptr<Mesh>> availableMeshes;
+    // le mesh à ce numéro de la liste, ou nullptr pour -1 (objet vide)
+    std::shared_ptr<Mesh> meshAt(int index) const;
     std::vector<std::string> meshNames;
     size_t builtinMeshCount = 0;
     int selectedMeshIndex = 0;
