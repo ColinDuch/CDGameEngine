@@ -823,6 +823,21 @@ void Application::openImportDialog() {
     );
 }
 
+void Application::openSoundDialog(bool newObject) {
+    if (currentProjectDir.empty()) {
+        sceneMessage = Lang::tr("Open or create a project first.");
+        return;
+    }
+    soundDialogNewObject = newObject;
+
+    IGFD::FileDialogConfig config;
+    // assets/sons, ou la racine du projet
+    const std::filesystem::path sounds = std::filesystem::path(currentProjectDir) / "assets" / "sons";
+    config.path = (std::filesystem::exists(sounds) ? sounds : std::filesystem::path(currentProjectDir)).string();
+    ImGuiFileDialog::Instance()->OpenDialog("SoundSourceDlg", Lang::tr("Choose a sound..."), 
+                                            ".wav,.map3,.flac,.ogg", config);
+}
+
 void Application::drawFileMenu() {
     if (ImGui::BeginMenu(Lang::tr("File"))) {
         if (ImGui::MenuItem(Lang::tr("Save"))) {
@@ -1068,15 +1083,18 @@ void Application::drawFileDialogs() {
         if (ImGuiFileDialog::Instance()->IsOk()) {
             const std::string chosen = ImGuiFileDialog::Instance()->GetFilePathName();
             const std::string rel = projectRelativePath(chosen);
-            if (selectedObjectIndex >= 0 && selectedObjectIndex < static_cast<int>(sceneObjects.size())) {
-                if (rel.empty()) {
-                    sceneMessage = Lang::fmt("The sound must be inside the project: %s", chosen.c_str());
-                } else {
-                    pushUndo();
-                    sceneObjects[selectedObjectIndex]->sound.path = rel;
-                }
+            if (rel.empty()) {
+                sceneMessage = Lang::fmt("The sound must be inside the project: %s", chosen.c_str());
+            } else if (soundDialogNewObject) {
+                addSoundSource(rel);        // menu d'ajout
+            } else if (selectedObjectIndex >= 0 && selectedObjectIndex < static_cast<int>(sceneObjects.size())) {
+                pushUndo();
+                sceneObjects[selectedObjectIndex]->sound.path = rel;
             }
         }
+        // toujours remis à false 
+        // sinon le prochain choisir un son créerait un objet
+        soundDialogNewObject = false;
         ImGuiFileDialog::Instance()->Close();
     }
 
@@ -1476,6 +1494,7 @@ std::shared_ptr<SceneObject> Application::createObject(const SceneObjectData& d,
     o->materialIndex =          d.materialIndex;
     o->prefab =                 d.prefab;
     o->sound =                  d.sound;
+    o->iconPath =               d.iconPath;
 
     // animation et machine à états : utilisables tout de suite si les clips sont déjà chargés 
     // (au chargement d'une scène, ils sont recalés ensuite, une fois les fichiers d'animations lus)

@@ -56,6 +56,7 @@ public:
     std::string scriptPath;   // relatif au projet, ex "code/objet_0.lua" (vide = aucun)
     std::string prefab;     // prefab dont il vient (vide = aucun) ; simple information pour l'instant
     SoundSource sound;      // source sonore (sound.path vide = aucune)
+    std::string iconPath;  // icone dans la vue 
 
     // Euler (degrés) uniquement pour les sliders et la sauvegarde .scene.
     glm::vec3 getEulerDegrees() const;

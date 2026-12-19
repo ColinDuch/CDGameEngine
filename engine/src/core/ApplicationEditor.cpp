@@ -301,6 +301,7 @@ namespace{
     // img blanches 
     constexpr const char* EMPTY_ICON_FILE = "assets/icons/kenney_game-icons/PNG/White/2x/plus.png";
     constexpr const char* SOUND_ICON_FILE = "assets/icons/kenney_game-icons/PNG/White/2x/audioOn.png";
+    constexpr const char* ENGINE_ICON_DIR = "assets/icons/kenney_game-icons/PNG/White/2x";
 
     // Clip space -> pixels à l'écran. Renvoie false si le point est derrière la caméra.
     bool clipToScreen(const glm::vec4& clip, float width, float height, ImVec2& out) {
@@ -432,6 +433,15 @@ void Application::addEmptyObject() {
     placeNewObject(o); 
 }
 
+void Application::addSoundSource(const std::string& soundPath) {
+    auto o = std::make_shared<SceneObject>(nullptr);
+    o->meshIndex = -1;  // obj vide 
+    o->sound.path = soundPath;
+    // nom du fichier, sans dossier ni extension
+    o->name = std::filesystem::path(soundPath).stem().string();
+    placeNewObject(o);
+}
+
 void Application::addObject(int meshIndex) {
     const std::shared_ptr<Mesh> mesh = meshAt(meshIndex);
     if (!mesh) return;      // numéro invalide : rien à poser 
@@ -489,6 +499,7 @@ void Application::duplicateSelection() {
         copy->roughness =               src->roughness;
         copy->boxUvScale =              src->boxUvScale;
         copy->sound =                   src->sound;
+        copy->iconPath =                src->iconPath;
         copy->scriptPath =              src->scriptPath;
         copy->parent =                  src->parent;   // corrigé juste après
         copy->name =                    src->name + " copy";
@@ -1016,6 +1027,7 @@ Application::Snapshot Application::captureState() {
         os.materialIndex =      o->materialIndex;
         os.boxUvScale =         o->boxUvScale;
         os.sound =              o->sound;
+        os.iconPath =           o->iconPath;
         os.animClip =           o->animClip;
         os.animSpeed =          o->animSpeed;
         os.animPlaying =        o->animPlaying;
@@ -1075,6 +1087,7 @@ void Application::applySnapshot(const Snapshot& s) {
         varObj->name =                  os.name;
         varObj->boxUvScale =            os.boxUvScale;
         varObj->sound =                 os.sound;
+        varObj->iconPath =              os.iconPath;
         varObj->animClip =              os.animClip;
         varObj->animSpeed =             os.animSpeed;
         varObj->animPlaying =           os.animPlaying;
@@ -1431,6 +1444,34 @@ bool Application::emptyIconPos(const SceneObject& o, ImVec2& out) const {
     return clipToScreen(vp * glm::vec4(world, 1.0f), io.DisplaySize.x, io.DisplaySize.y, out); 
 }
 
+std::string Application::emptyIconFile(const SceneObject& o) const {
+    if (!o.iconPath.empty()) return o.iconPath;     // 1. choisie dans l'inspecteur
+    return o.sound.empty() ? EMPTY_ICON_FILE : SOUND_ICON_FILE; // 2. un son ou 3. +
+}
+
+void Application::refreshIconChoices() {
+    namespace fs = std::filesystem;
+    iconChoices.clear();
+
+    // ajooute les .png d'un dossier trié par nom 
+    // rel le début du chemin pour l'enregistrment dans scene.json
+    auto addFolder = [&](const fs::path& dir, const std::string& rel) {
+        std::error_code ec; // dossier absent donc rien à lire
+        std::vector<std::string> names;
+        for (const auto& entry : fs::directory_iterator(dir, ec)) {
+            if (entry.path().extension() == ".png") names.push_back(entry.path().filename().string());
+        }
+        std::sort(names.begin(), names.end());
+        for (const auto& name : names) iconChoices.push_back(rel + "/" + name);
+    };
+
+    // icones du projet d'abord puis la suite 
+    if (!currentProjectDir.empty()) {
+        addFolder(fs::path(currentProjectDir) / "assets" / "icons", "assets/icons");
+    }
+    addFolder(ENGINE_ICON_DIR, ENGINE_ICON_DIR);
+}
+
 void Application::drawEmptyIcons() {
     if (isPlaying) return;      // en jeu invisible
 
@@ -1450,9 +1491,8 @@ void Application::drawEmptyIcons() {
         if (i == selectedObjectIndex) color = palette().selectionActive;
         else if (isSelected(i))       color = palette().selectionOther;
         
-        // icone haut-parleur pour les sons sinon + 
-        const char* file = o.sound.empty() ? EMPTY_ICON_FILE : SOUND_ICON_FILE;
-        const UiImage& icon = loadUiImage(editorIcons, file);
+        // icone choisie sinon haut parleur pour les sons ou +
+        const UiImage& icon = loadUiImage(editorIcons, emptyIconFile(o));
         const float r = EMPTY_ICON_RADIUS;
 
         if (icon.set != VK_NULL_HANDLE) {
@@ -1464,7 +1504,7 @@ void Application::drawEmptyIcons() {
             // Img introuvable on dessine une croix
             dl->AddCircle(c, r, color, 0, 1.5f);
             dl->AddLine(ImVec2(c.x - r, c.y), ImVec2(c.x + r, c.y), color, 1.5f);
-            dl->AddLine(ImVec2(c.x, c.y - r), ImVec2(c.x, c.y - r), color, 1.5f);
+            dl->AddLine(ImVec2(c.x, c.y - r), ImVec2(c.x, c.y + r), color, 1.5f);
         }
     }
 }

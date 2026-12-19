@@ -125,6 +125,11 @@ private:
     void drawLightPanel();
     void importObjModel(const std::string& path);
     void openImportDialog();    // la fenêtre de chois du fichier à importer
+    // fenetre de choix de son
+    // newObject = true : crée une source sonore
+    //           = false : on ajout un son sur l'obj
+    void openSoundDialog(bool newObject);
+    bool soundDialogNewObject = false;
     void drawFileDialogs();
     void drawFpsCounter();
     void drawTerrainPanel();
@@ -160,6 +165,9 @@ private:
     void drawEmptyIcons();
     bool emptyIconPos(const SceneObject& o, ImVec2& out) const;     // false si derruère la cam 
     int pickEmptyIcon() const;      // l'objet vide sous la souris, -1 sinon
+    std::string emptyIconFile(const SceneObject& o) const;      // le fichier de son icone
+    std::vector<std::string> iconChoices;       // les icones proposé dans l'inspecteur
+    void refreshIconChoices();                  // relit les dossier d'icones
     void drawColliders();   // formes physiques en fil de fer
     void drawSoundRanges();  // portée des sources sonores sélectionnées : deux sphères en fil de fer
     bool showColliders = true;
@@ -266,6 +274,7 @@ private:
     void addObject(int meshIndex);      // un objet avec ce mesh (primitive ou modèle importé)
     // pose un objet neuf : anulable, au centre de la vue, sélectionneé 
     void placeNewObject(std::shared_ptr<SceneObject> o);
+    void addSoundSource(const std::string& soundPath);      // obj vide mais en son
 
     // --- identifiants stables des objets ---
     uint32_t nextObjectId = 1;
@@ -413,6 +422,8 @@ private:
     struct UiImage {
         std::shared_ptr<Texture> texture;       // nullptr : fichier introuvable
         VkDescriptorSet set = VK_NULL_HANDLE;   // ce que ImGui dessine
+        // numéro ImGui pour désigné l'image 
+        ImTextureID id() const { return static_cast<ImTextureID>(reinterpret_cast<uintptr_t>(set)); }
     };
     using UiImageCache = std::unordered_map<std::string, UiImage>;
     UiImageCache hudImages;     // le HUD appartient au jeu donc il disparait au Stop
@@ -454,6 +465,7 @@ private:
         bool animLoop = true;
         std::shared_ptr<const AnimStateMachineAsset> stateMachine;
         SoundSource sound;
+        std::string iconPath;
     };
 
     struct MachineState {

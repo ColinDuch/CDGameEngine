@@ -53,6 +53,7 @@ struct SceneObjectData {
     std::string stateMachine;   // nom de l'asset, vide = aucune
     std::string prefab; // prefab dont l'objet vient
     SoundSource sound;
+    std::string iconPath;
 };
 
 struct TerrainData {

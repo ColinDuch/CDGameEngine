@@ -440,6 +440,7 @@ void SceneSerializer::writeObject(JsonWriter& w, const SceneObject& obj,
     w.key("stateMachine");  w.value(obj.stateMachine.asset ? obj.stateMachine.asset->name : std::string(""));
     w.key("prefab");        w.value(obj.prefab);
     writeSound(w, obj.sound);
+    w.key("icon");          w.value(obj.iconPath);
     w.endObject();
 }
 
@@ -469,6 +470,7 @@ SceneObjectData SceneSerializer::readObject(const JsonValue& o) {
     data.stateMachine =     o.has("stateMachine") ? o["stateMachine"].asString() : std::string("");
     data.prefab =           (o.has("prefab") && o["prefab"].isString()) ? o["prefab"].asString() : std::string("");
     data.sound =            readSound(o);
+    data.iconPath =         (o.has("icon") && o["icon"].isString()) ? o["icon"].asString() : std::string("");
     return data;
 }
 

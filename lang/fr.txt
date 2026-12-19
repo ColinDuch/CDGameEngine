@@ -671,3 +671,7 @@ Cone=Cône
 Pyramid=Pyramide
 Slope=Pente
 Plane=Plan
+Sound source...=Source sonore...
+Icon=Icône
+Choose an icon...=Choisir une icône...
+Default icon=Icône par défaut

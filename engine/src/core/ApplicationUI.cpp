@@ -69,7 +69,7 @@ void Application::drawMenuBar() {
 
         // AJouter : grisé hors du mode Scène et pendant le pLya
         if (ImGui::BeginMenu(Lang::tr("Add"), editorMode == EditorMode::Scene && !isPlaying)) {
-            if (ImGui::MenuItem(Lang::tr("Empty object"))) addEmptyObject();
+            if (ImGui::MenuItem(Lang::tr("Sound source..."))) openSoundDialog(true);
             ImGui::Separator();
 
             // Les primitives : les premiers mesh de la liste
@@ -724,7 +724,60 @@ void Application::drawInspectorPanel() {
                                 0.05f, 0.05f, 50.0f, "%.2f");
                 if (ImGui::IsItemActivated()) pushUndo();
             } 
-        }      // fin de : pas un objet vide
+        } else {
+            // obj vide : icone qui le montre dans la vue
+            // un clic sur l'apperçu ouvre la grille des icones 
+            ImGui::Text("%s", Lang::tr("Icon"));
+            ImGui::SameLine();
+
+            // icones blanches, teinte à la couleur du texte
+            // sinon elle seraient invisible
+            const ImVec4 tint = ImGui::GetStyleColorVec4(ImGuiCol_Text);
+            const ImVec4 noBackground(0.0f, 0.0f, 0.0, 0.0f);
+            constexpr float PREVIEW_SIZE = 32.0f;   // px
+            
+            bool openPicker = false;
+            const UiImage& current = loadUiImage(editorIcons, emptyIconFile(*selected));
+            if (current.set != VK_NULL_HANDLE) {
+                openPicker = ImGui::ImageButton("##currenticon", current.id(), ImVec2(PREVIEW_SIZE, PREVIEW_SIZE),
+                                                ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f), noBackground, tint);
+            } else {
+                openPicker = ImGui::Button(Lang::tr("Choose an icon..."));      // img introuvable
+            }
+            if (openPicker) {
+                refreshIconChoices();   // relu à chaque ouverture : un PNG ajouté apprait de suite
+                ImGui::OpenPopup("##iconpicker");
+            }
+            if (!selected->iconPath.empty()) {
+                ImGui::SameLine();
+                if (ImGui::Button(Lang::tr("Default icon"))) { pushUndo(); selected->iconPath.clear(); }
+            }
+
+            // la grille : un clic choisit l'icone et ferme la fenêtre
+            if (ImGui::BeginPopup("##iconpicker")) {
+                constexpr float CELL_SIZE = 40.0f;  // px
+                constexpr int COLUMNS = 8;
+                int shown = 0;      // icones affichées 
+                for (size_t k = 0; k < iconChoices.size(); ++k) {
+                    const UiImage& choice = loadUiImage(editorIcons, iconChoices[k]);
+                    if (choice.set == VK_NULL_HANDLE) continue;    // img illisble
+
+                    if (shown % COLUMNS != 0) ImGui::SameLine();
+                    ++ shown;
+
+                    ImGui::PushID(static_cast<int>(k));
+                    if (ImGui::ImageButton("##icon", choice.id(), ImVec2(CELL_SIZE, CELL_SIZE), 
+                                           ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f), noBackground, tint)) {
+                        pushUndo();
+                        selected->iconPath = iconChoices[k];
+                        ImGui::CloseCurrentPopup();
+                    }
+                    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", iconChoices[k].c_str());
+                    ImGui::PopID();
+                }
+                ImGui::EndPopup();
+            }
+        }       // fin de : pas un objet vide
 
         // ---- Orientation du modèle ----
         if (selected->meshIndex >= 0 && selected->meshIndex < static_cast<int>(availableMeshes.size())
@@ -828,18 +881,8 @@ void Application::drawInspectorPanel() {
         if (snd.empty()) ImGui::TextDisabled("%s", Lang::tr("(none)"));
         else             ImGui::TextWrapped("%s", snd.path.c_str());
 
-        if (ImGui::Button(Lang::tr("Choose a sound..."))) {
-            if (currentProjectDir.empty()) {
-                sceneMessage = Lang::tr("Open or create a project first.");
-            } else {
-                IGFD::FileDialogConfig config;
-                // assets/sons, ou la racine du projet pour un projet créé avant ce dossier
-                const std::filesystem::path sounds = std::filesystem::path(currentProjectDir) / "assets" / "sons";
-                config.path = (std::filesystem::exists(sounds) ? sounds : std::filesystem::path(currentProjectDir)).string();
-                ImGuiFileDialog::Instance()->OpenDialog("SoundSourceDlg", Lang::tr("Choose a sound..."),
-                                                        ".wav,.mp3,.flac,.ogg", config);
-            }
-        }
+        if (ImGui::Button(Lang::tr("Choose a sound..."))) openSoundDialog(false);
+
         if (!snd.empty()) {
             ImGui::SameLine();
             if (ImGui::Button(Lang::tr("Remove"))) { pushUndo(); snd.path.clear(); }
