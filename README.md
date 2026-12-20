@@ -81,7 +81,7 @@ Moteur de jeu vidéo 3D en **C++ / Vulkan** avec éditeur intégré, développé
 
 - Interface ImGui dockable : Hiérarchie, Inspecteur, Éclairage, Terrain, Matériaux, Caméra, Audio, Contrôles du jeu, Animation, Timeline, Machine à états, Prefabs, Console de script
 - Trois modes : **Scène**, **Éditeur de matériaux** et **Éditeur d'animation**
-- **Bibliothèque de primitives de blockout** disponible au démarrage : cube, sphère, cylindre, cône, pyramide, rampe, plan
+- **Bibliothèque de primitives de blockout** disponible au démarrage : cube, sphère, cylindre, cône, pyramide, rampe, plan, et une **capsule** de personnage (2 m de haut, 0,5 m de rayon, pieds à l'origine)
 - **Menu Ajouter** : objet vide, source sonore, primitives, modèles déjà importés et import d'un modèle ; tout ajout arrive au centre de la vue, sélectionné, et s'annule avec `Ctrl+Z`
 - **Objets vides** (comme l'Empty de Blender) : un repère sans forme, pour un son, un point d'apparition, une cible de caméra ou un parent ; affichés dans la vue par une **icône** cliquable, choisie dans l'Inspecteur (pack Kenney ou ses propres PNG)
 - **Hiérarchie en arbre** avec parentage par glisser-déposer ; la position monde est conservée au reparentage (comportement Blender)
@@ -729,6 +729,6 @@ Les icônes de l'éditeur (`assets/icons/kenney_game-icons/`) viennent du pack �
 - `build/`, `build-release/`, `build-clang/`, les `.spv`, `logs/`, `imgui.ini` et `preferences.txt` sont régénérables ou personnels : ils ne sont pas versionnés (voir `.gitignore`).
 - GLFW, GLM, Jolt Physics et miniaudio étant récupérés par CMake, une connexion Internet est nécessaire à la première configuration.
 - Les assets fournis avec un moteur doivent être librement redistribuables. Le contenu créé par Epic (mannequin d'Unreal, MetaHumans, Megascans) est licencié pour un usage avec Unreal Engine uniquement et n'a donc pas sa place ici.
-- Le personnage de test venait de Mixamo et appartient à Adobe : il a été retiré du dépôt, et une capsule le remplacera dans les primitives. On peut toujours importer un personnage Mixamo dans un projet, pour un usage personnel.
+- Le personnage de test venait de Mixamo et appartient à Adobe : il a été retiré du dépôt et remplacé par la **capsule** des primitives. On peut toujours importer un personnage Mixamo dans un projet, pour un usage personnel.
 
 Ce README est rédigé avec l'aide d'une IA.

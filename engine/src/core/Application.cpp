@@ -263,6 +263,7 @@ void Application::loadBuiltinMeshes() {
         { "assets/models/Primitive_Pyramid.fbx",  "Pyramid" },
         { "assets/models/Primitive_Slope.fbx",    "Slope" },
         { "assets/models/Primitive_Plane.fbx",    "Plane" },
+        { "assets/models/Primitive_Capsule.fbx",  "Capsule" },
     };
     const std::string kBlockoutTex = TextureCache::BLOCKOUT;    // damier généré : cases de 0.5 m
 
@@ -281,19 +282,6 @@ void Application::loadBuiltinMeshes() {
         }
     }
 
-    // --- Personnage riggé : PAS de texture -> il garde la couleur de son matériau. ---
-    try {
-        auto character = std::make_shared<Mesh>(
-            vulkanContext, "assets/models/Primitive_Character.fbx", "",
-            descriptorPool->getHandle(), descriptorSetLayout->getHandle(),
-            uniformBuffer->getHandle(), true
-        );
-        character->setBuiltinName("Character");
-        availableMeshes.push_back(character);
-        meshNames.push_back("Character");
-    } catch (const std::exception& e) {
-        std::cerr << "Personnage ignore : " << e.what() << std::endl;
-    }
     for (size_t i= 0; i < availableMeshes.size(); ++i) {
         std::cout <<"[lib] " <<i << " : "
             << (i < meshNames.size() ? meshNames[i] : std::string("<NO NAME"))
