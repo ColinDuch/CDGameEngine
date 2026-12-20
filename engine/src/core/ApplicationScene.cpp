@@ -517,6 +517,7 @@ void Application::visitPrefs(IO& io) {
     io.item("panel_camera",        showCameraPanel);
     io.item("panel_audio",         showAudioPanel);
     io.item("panel_console",       showScriptConsole);
+    io.item("panel_lua_help",      showLuaHelpPanel);
     io.item("panel_animation",     showAnimationPanel);
     io.item("panel_materials",     showMaterialPanel);
     io.item("panel_game_controls", showGameInputPanel);

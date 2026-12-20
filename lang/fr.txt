@@ -1,94 +1,649 @@
-# Traduction francaise. Format : texte_anglais=texte_francais
-Terrain=Terrain
+# Traduction française de CDGameEngine.
+# Format : texte_anglais=texte_français, une traduction par ligne. Les lignes qui commencent par # sont ignorées.
+# Un « = » qui fait partie du texte anglais s'écrit « \= » : la séparation est le premier « = » sans « \ » devant.
+# Les traductions sont rangées par partie de l'éditeur, dans l'ordre où le code les utilise.
+# Un texte sans traduction reste en anglais.
+
+# ---- Mots communs ----
 Camera=Caméra
-Lighting=Éclairage
+Animation=Animation
+Cancel=Annuler
+(none)=(aucun)
+Name=Nom
+Scale=Échelle
+Physics=Physique
+Remove=Supprimer
+Loop=Boucler
+Gamepad=Manette
+
+# ---- Démarrage ----
+Invalid project (scene.json not found): %s=Projet invalide (scene.json introuvable) : %s
+Default=Défaut
+Sphere=Sphère
+Cylinder=Cylindre
+Cone=Cône
+Pyramid=Pyramide
+Slope=Pente
+Plane=Plan
+
+# ---- Barre de menus ----
+Edit=Édition
+Undo=Annuler
+Redo=Rétablir
+Add=Ajouter
+Empty object=Objet vide
+Sound source...=Source sonore...
+Imported models=Modèles importés
+Import a model (.obj, .fbx...)...=Importer un modèle (.obj, .fbx...)...
+Stop=Arrêter
+Show editor=Afficher l'éditeur
+  [PLAY MODE]=  [MODE JEU]
+Play=Jouer
+Scene=Scène
+Material editor=Éditeur de matériaux
+Animation editor=Éditeur d'animation
+Windows=Fenêtres
 Hierarchy=Hiérarchie
 Inspector=Inspecteur
-Settings=Paramètres
+Lighting=Éclairage
+Audio=Audio
 Script console=Console de script
-Exposure=Exposition
-Brush=Pinceau
-Radius (units)=Rayon (unités)
-Strength=Force
-Enable sculpt=Activer le sculpt
-Show ground=Afficher le sol
-Show grid=Afficher la grille
-Save=Enregistrer
-Save as...=Enregistrer sous...
-Open project...=Ouvrir un projet...
-Delete this object=Supprimer cet objet
-Material (PBR)=Matériau (PBR)
-Metallic=Métallique
-Roughness=Rugosité
-Save and quit=Enregistrer et quitter
-Quit=Quitter
+Lua help=Aide Lua
+Materials=Matériaux
+Game controls=Contrôles du jeu
+Prefabs=Prefabs
+State machine=Machine à états
+Settings=Paramètres
+Open a scene?=Ouvrir une scène ?
+Opening a scene will replace the current one.=Ouvrir une scène remplacera celle en cours.
+Unsaved changes will be lost.=Les modifications non enregistrées seront perdues.
+Save then open=Enregistrer puis ouvrir
+Open without saving=Ouvrir sans enregistrer
+Empty=Vide
 
-# --- Messages de scene / projet ---
+# ---- Fichiers et projets ----
+State machine not saved: %s=Machine à états non enregistrée : %s
+Unreadable state machine: %s=Machine à états illisible : %s
 Pick a folder first with 'Save as...'=Choisis d'abord un dossier via « Enregistrer sous... »
-Project name and location=Nom et emplacement du projet
-Project saved: %s=Projet enregistré : %s
-Save error: %s=Erreur d'enregistrement : %s
-Scene loaded: %d object(s)=Scène chargée : %d objet(s)
-Load error: %s=Erreur de chargement : %s
-Invalid project (scene.json not found): %s=Projet invalide (scene.json introuvable) : %s
 Copy failed: %s (%s)=Copie échouée : %s (%s)
 Mesh cache skipped: %s=Cache mesh ignoré : %s
+Project saved: %s=Projet enregistré : %s
+Save error: %s=Erreur d'enregistrement : %s
 Map not found: %s=Carte introuvable : %s
-Unknown primitive: %s=Primitive inconnue : %s
-Mesh skipped: %s (%s)=Mesh ignoré : %s (%s)
+Game input unreadable, defaults used=Contrôles du jeu illisibles, valeurs par défaut utilisées
 Animation skipped: %s=Animation ignorée : %s
 Environment not found=Environnement introuvable
+Scene loaded: %d object(s)=Scène chargée : %d objet(s)
+Load error: %s=Erreur de chargement : %s
+Choose a 3D model=Choisir un modèle 3D
+File=Fichier
+Save=Enregistrer
+Project name and location=Nom et emplacement du projet
+Save as...=Enregistrer sous...
+Choose the project location=Choisir l'emplacement du projet
+Open a project...=Ouvrir un projet...
+Choose the project folder=Choisir le dossier du projet
+Export scene (glTF)=Exporter la scène (glTF)
+Quit=Quitter
 Export successful!=Export réussi !
 Error: %s=Erreur : %s
 Model imported: %s=Modèle importé : %s
 Import error: %s=Erreur d'import : %s
 Heightmap imported: %s=Heightmap importée : %s
 Heightmap error: %s=Erreur heightmap : %s
+Project name=Nom du projet
+Location: %s=Emplacement : %s
+Folder name=Nom du dossier
 Environment loaded: %s=Environnement chargé : %s
 Environment error: %s=Erreur environnement : %s
 Texture error: %s=Erreur texture : %s
 Clips added: %d=Clips ajoutés : %d
 Animation: %s=Animation : %s
-No project open.=Aucun projet ouvert.
-
-# --- Annuler / retablir ---
-Nothing to undo.=Rien à annuler.
-Undone (%d left)=Annulé (%d restant(s))
-Nothing to redo.=Rien à rétablir.
-Redone.=Rétabli.
-
-# --- Terrain ---
-Add to the current terrain=Ajouter au relief actuel
-LMB: flatten (height of the first clicked point)=Clic gauche : aplanir (hauteur du premier point cliqué)
-
-# --- Scripts ---
-Open or create a project first.=Ouvre ou crée un projet d'abord.
-Script assigned: %s=Script assigné : %s
 The script must be inside the project: %s=Le script doit être dans le projet : %s
-(not started yet)=(pas encore lancé)
-yes=oui
-no=non
-%d script(s) loaded=%d script(s) chargé(s)
-not found=introuvable
-unknown Lua error=erreur Lua inconnue
-invalid object index: %d=index d'objet invalide : %d
-unknown key: %s=touche inconnue : %s
-setBool: no Bool parameter '%s'=setBool : pas de paramètre Bool « %s »
-setFloat: no Float parameter '%s'=setFloat : pas de paramètre Float « %s »
-setTrigger: no Trigger parameter '%s'=setTrigger : pas de paramètre Trigger « %s »
-
-# --- Modeles de scripts Lua generes ---
+The sound must be inside the project: %s=Le son doit être dans le projet : %s
 Scene script.=Script de la scène.
 start() runs on Play, update(dt) runs every frame.=start() est appelé au Play, update(dt) à chaque frame.
 Script started:=Script démarré :
 object(s)=objet(s)
+No project open.=Aucun projet ouvert.
+Cannot read the sound: %s=Impossible de lire le son : %s
+Start=Démarrer
+Scripts and saving require a project.=Les scripts et l'enregistrement nécessitent un projet.
+New project...=Nouveau projet...
+Clip removed: %s=Clip supprimé : %s
+Reload failed: %s=Échec du rechargement : %s
+Unknown primitive: %s=Primitive inconnue : %s
+Mesh skipped: %s (%s)=Mesh ignoré : %s (%s)
+
+# ---- Hiérarchie ----
+Terrain (ground)=Terrain (sol)
+Sun (light)=Soleil (lumière)
+Deselect=Désélectionner
+Objects (%zu):=Objets (%zu) :
+
+# ---- Inspecteur ----
+Prefab: %s=Prefab : %s
+Create prefab=Créer un prefab
+Update prefab=Mettre à jour le prefab
+Replaces the prefab with this object. Objects already placed do not change.=Remplace le prefab par cet objet. Les objets déjà placés ne changent pas.
+This prefab exists: it will be replaced.=Ce prefab existe : il sera remplacé.
+The project is saved first.=Le projet est d'abord enregistré.
+Create=Créer
+Global=Global
+Local=Local
+Orientation=Orientation
+Global: the gizmo follows the world axes. Local: it turns with the object. Scale is always local.=Global : le gizmo suit les axes du monde. Local : il tourne avec l'objet. L'échelle est toujours locale.
+Manipulation:=Manipulation :
+Transform of object %d=Transformation de l'objet %d
+Position=Position
+Rotation=Rotation
+Projected texture (blockout)=Texture projetée (blockout)
+Unchecked: the texture follows the model's UVs. Primitives have no texture of their own and show the missing-texture checker.=Décoché : la texture suit les UV du modèle. Les primitives n'ont pas de texture propre : elles montrent le damier « texture manquante ».
+Tile size=Taille des cases
+Icon=Icône
+Choose an icon...=Choisir une icône...
+Default icon=Icône par défaut
+Y-up model (straighten)=Modèle Y-up (redresser)
+For models exported lying down (Mixamo, glTF...). Applies to every object using this model.=Pour les modèles exportés couchés (Mixamo, glTF…). S'applique à tous les objets qui utilisent ce modèle.
+None=Aucune
+Static=Statique
+Dynamic=Dynamique
+Character=Personnage
+None: no collision. Static: solid, never moves. Dynamic: falls and collides. Character: walks and stays upright.=Aucune : pas de collision. Statique : solide, ne bouge jamais. Dynamique : tombe et entre en collision. Personnage : marche et reste debout.
+Box=Boîte
+Shape=Forme
+Mass (kg)=Masse (kg)
+Ignored: child objects have no physics yet.=Ignoré : les objets enfants n'ont pas encore de physique.
+Script=Script
+Create a script for this object=Créer un script pour cet objet
+Open or create a project first.=Ouvre ou crée un projet d'abord.
 Script attached to an object. 'self' is the index of this object.=Script attaché à un objet. 'self' est l'index de cet objet.
 start(): once on play. update(dt): every frame.=start() : une fois au Play. update(dt) : à chaque image.
 Engine API: log, count,=API Engine : log, count,
 degrees, Z-up=degrés, Z-up
 name of the current state=nom de l'état courant
+Script assigned: %s=Script assigné : %s
+Link a script...=Lier un script...
+Sound source=Source sonore
+Choose a sound...=Choisir un son...
+Listen=Écouter
+Volume=Volume
+Sound pitch=Hauteur
+1 \= normal. Higher is higher-pitched and faster.=1 = normal. Plus haut = plus aigu et plus rapide.
+Distances=Distances
+Full volume up to min, then quieter with distance. Beyond max, it stops getting quieter.=Plein volume jusqu'à min, puis de plus en plus faible. Au-delà de max, il ne baisse plus.
+Doppler=Doppler
+Pitch change when the sound or the listener moves fast. 1 \= realistic, 0 \= none (music), 2 \= exaggerated.=Changement de hauteur quand le son ou l'oreille bouge vite. 1 = réaliste, 0 = aucun (musique), 2 = exagéré.
+Play on start=Jouer au démarrage
+Unchecked: the sound waits for a script (Engine.playObjectSound).=Décoché : le son attend qu'un script le lance (Engine.playObjectSound).
+Interface sound=Son d'interface
+Ignores the game's pause and slow motion.=Ignore la pause et le ralenti du jeu.
+Delete this object=Supprimer cet objet
+No object selected=Aucun objet sélectionné
+Translation=Translation
 
-# --- Noms de touches ---
+# ---- Matériaux ----
+New=Nouveau
+Select or create a material.=Sélectionne ou crée un matériau.
+Delete material=Supprimer le matériau
+Delete "%s"?=Supprimer « %s » ?
+Used by %d object(s) and %d terrain layer(s): they will get the default material.=Utilisé par %d objet(s) et %d couche(s) de terrain : ils reprendront le matériau par défaut.
+Ctrl+Z brings it back.=Ctrl+Z le fait revenir.
+Confirm=Confirmer
+Applied to=Appliqué à
+No object in the scene.=Aucun objet dans la scène.
+Apply to all=Appliquer à tout
+Assign this material to all %d objects?=Assigner ce matériau aux %d objets ?
+Remove from all=Retirer de partout
+Factors=Facteurs
+Base color=Couleur de base
+Opacity=Opacité
+Metallic=Métallique
+Roughness=Rugosité
+AO strength=Intensité de l'occlusion
+Normal strength=Intensité de la normale
+Emissive=Émissif
+Emissive intensity=Intensité émissive
+Height scale=Échelle de hauteur
+UV tiling=Répétition UV
+Texture maps=Cartes de textures
+Load...=Charger...
+Choose a texture=Choisir une texture
+Clear=Effacer
+
+# ---- Éclairage ----
+Directional light=Lumière directionnelle
+Direction=Direction
+Color=Couleur
+Intensity=Intensité
+Ambient=Ambiante
+Shadow strength=Intensité des ombres
+Environment intensity=Intensité de l'environnement
+Environment=Environnement
+(default sky)=(ciel par défaut)
+Load an environment...=Charger un environnement...
+Choose an environment image (equirectangular)=Choisir une image d'environnement (équirectangulaire)
+Show sky=Afficher le ciel
+
+# ---- Terrain ----
+Terrain=Terrain
+Shadow mesh stride=Pas du maillage d'ombre
+Shadow triangles: %d=Triangles d'ombre : %d
+Brush=Pinceau
+Enable sculpt=Activer le sculpt
+Mode:=Mode :
+Raise/Lower=Monter/Descendre
+Smooth=Lisser
+Flatten=Aplanir
+Radius (units)=Rayon (unités)
+Strength=Force
+LMB: raise  |  RMB: lower=Clic gauche : monter  |  Clic droit : descendre
+LMB: smooth=Clic gauche : lisser
+LMB: flatten (height of the first clicked point)=Clic gauche : aplanir (hauteur du premier point cliqué)
+Wheel: adjust radius=Molette : ajuster le rayon
+Show ground=Afficher le sol
+Size (world units)=Taille (unités monde)
+Width (X)=Largeur (X)
+Depth (Y)=Profondeur (Y)
+Resolution (vertices per axis)=Résolution (sommets par axe)
+Vertices X=Sommets X
+Vertices Y=Sommets Y
+Texture=Texture
+Tiling (units)=Répétition (unités)
+Checker=Damier
+Regenerate terrain=Régénérer le terrain
+%d x %d vertices, %d triangles=%d x %d sommets, %d triangles
+Procedural generation (noise)=Génération procédurale (bruit)
+Amplitude=Amplitude
+Persistence=Persistance
+Lacunarity=Lacunarité
+Random seed=Graine aléatoire
+Randomize all=Tout randomiser
+Add to the current terrain=Ajouter au relief actuel
+Generate terrain (noise)=Générer le terrain (bruit)
+Imported heightmap=Heightmap importée
+Min altitude=Altitude min
+Max altitude=Altitude max
+Import a heightmap...=Importer une heightmap...
+Choose a heightmap (greyscale image)=Choisir une heightmap (image en niveaux de gris)
+The heightfield is replaced. Ctrl+Z to undo.=Le relief est remplacé. Ctrl+Z pour annuler.
+Auto texturing (altitude / slope)=Texturage auto (altitude / pente)
+Enable (auto)=Activer (auto)
+Layer 1 up to=Couche 1 jusqu'à
+Layer 2 up to=Couche 2 jusqu'à
+Layer 3 up to=Couche 3 jusqu'à
+Slope threshold=Seuil de pente
+Ground materials (4 layers)=Matériaux du sol (4 couches)
+(default)=(par défaut)
+Blend width=Largeur de fondu
+
+# ---- Caméra ----
+Exposure=Exposition
+Position: %.2f  %.2f  %.2f=Position : %.2f  %.2f  %.2f
+Yaw / Pitch: %.1f  %.1f=Lacet / Tangage : %.1f  %.1f
+Field of view: %.1f=Champ de vision : %.1f
+Orbit distance: %.2f=Distance d'orbite : %.2f
+Game camera=Caméra de jeu
+Third person=Troisième personne
+First person=Première personne
+Top-down=Vue de dessus
+Mode=Mode
+Target=Cible
+Distance=Distance
+Eye height=Hauteur des yeux
+Height=Hauteur
+Fixed angle=Angle fixe
+Pitch=Inclinaison
+Mouse sensitivity=Sensibilité de la souris
+Stick speed=Vitesse du stick
+Invert vertical axis=Inverser l'axe vertical
+Listen from the target=Écouter depuis la cible
+Sounds are heard from the target's head instead of the camera. Left and right still follow the screen.=Les sons s'entendent depuis la tête de la cible au lieu de la caméra. La gauche et la droite suivent toujours l'écran.
+No target: the editor camera stays in Play.=Pas de cible : la caméra de l'éditeur reste en Play.
+
+# ---- Audio ----
+Game time=Temps du jeu
+Effects follow game time=Les effets suivent le temps du jeu
+Paused with the game, slower and lower in slow motion. Interface sounds (ui \= true) are never affected.=Suspendus avec le jeu, plus lents et plus graves au ralenti. Les sons d'interface (ui = true) ne sont jamais concernés.
+Music follows game time=La musique suit le temps du jeu
+Unchecked: the music keeps playing in the pause menu and keeps its speed in slow motion.=Décoché : la musique continue dans le menu pause et garde sa vitesse au ralenti.
+
+# ---- Animation et timeline ----
+Select an object.=Sélectionne un objet.
+This object has no skeleton.=Cet objet n'a pas de squelette.
+bones=os
+Load animation (FBX)...=Charger une animation (FBX)...
+No clip. Load an animation file.=Aucun clip. Charge un fichier d'animation.
+clips=clips
+Bind pose=Pose de repos
+channels=canaux
+Playing=Lecture
+In place=Sur place
+The body no longer moves away: the movement comes from the physics, not the animation.=Le corps ne s'éloigne plus : le déplacement vient de la physique, pas de l'animation.
+Speed=Vitesse
+Time=Temps
+Blend time=Temps de fondu
+Delete clip=Supprimer le clip
+Delete clip?=Supprimer le clip ?
+Delete the clip '%s'?=Supprimer le clip « %s » ?
+Objects playing it return to the bind pose. Saving makes it permanent.=Les objets qui le jouent reviennent à la pose de référence. L'enregistrement rend la suppression définitive.
+Timeline=Ligne de temps
+No animated object.=Aucun objet animé.
+Selecte a clip in the Animation panel.=Sélectionne un clip dans le panneau Animation.
+Notify name=Nom du notify
+Right-click the track to add=Clic droit sur la piste pour ajouter
+Notify time=Temps du notify
+frame=image
+Delete notify=Supprimer le notify
+
+# ---- Machine à états ----
+is true=est vrai
+is false=est faux
+(no machine)=(aucune machine)
+No machine. Create one with New.=Aucune machine. Crée-en une avec Nouveau.
+Delete this machine (Ctrl+Z to undo)=Supprimer cette machine (Ctrl+Z pour annuler)
+Shared by %d objects=Partagée par %d objets
+Parameters=Paramètres
+Type=Type
+Value=Valeur
+Add parameter=Ajouter un paramètre
+States=États
+Entry=Entrée
+Clip=Clip
+Entry state=État d'entrée
+Clip not found on this character=Clip introuvable sur ce personnage
+Add state=Ajouter un état
+Transitions=Transitions
+Add at least one state first.=Ajoute d'abord au moins un état.
+Checked from top to bottom: the first valid one wins.=Testées de haut en bas : la première valide l'emporte.
+Any state=N'importe quel état
+From=Depuis
+To=Vers
+Fade=Fondu
+Wait for clip end=Attendre la fin du clip
+Conditions (all must be true)=Conditions (toutes doivent être vraies)
+No condition: fires immediately.=Aucune condition : se déclenche immédiatement.
+missing parameter=paramètre manquant
+Add condition=Ajouter une condition
+Add transition=Ajouter une transition
+Format newer than the engine: %s=Format plus récent que le moteur : %s
+Transition skipped, unknown state '%s' [%s]=Transition ignorée, état inconnu '%s' [%s]
+Condition blocked, unknown parameter '%s' [%s]=Condition bloquée, paramètre inconnu '%s' [%s]
+
+# ---- Prefabs ----
+No prefab. Select an object, then Create prefab in the Inspector.=Aucun prefab. Sélectionne un objet, puis Créer un prefab dans l'Inspecteur.
+Double-click: place it at the center of the view. Right-click: delete.=Double-clic : le placer au centre de la vue. Clic droit : supprimer.
+Delete prefab=Supprimer le prefab
+Delete prefab?=Supprimer le prefab ?
+Delete the prefab '%s'?=Supprimer le prefab « %s » ?
+Objects already placed stay in the scene. Ctrl+Z cannot undo this.=Les objets déjà placés restent dans la scène. Ctrl+Z ne peut pas l'annuler.
+Save the project before creating a prefab.=Enregistre le projet avant de créer un prefab.
+Prefab not saved: %s=Prefab non enregistré : %s
+Prefab created: %s=Prefab créé : %s
+Prefab not deleted: %s=Prefab non supprimé : %s
+Prefab deleted: %s=Prefab supprimé : %s
+Prefab unreadable: %s=Prefab illisible : %s
+
+# ---- Contrôles du jeu ----
+Left stick left=Stick gauche à gauche
+Left stick right=Stick gauche à droite
+Left stick up=Stick gauche en haut
+Left stick down=Stick gauche en bas
+Right stick left=Stick droit à gauche
+Right stick right=Stick droit à droite
+Right stick up=Stick droit en haut
+Right stick down=Stick droit en bas
+Left trigger=Gâchette gauche
+Right trigger=Gâchette droite
+Scripts use the action name: Engine.isActionDown("name")=Les scripts utilisent le nom de l'action : Engine.isActionDown("nom")
+Alt key=Touche 2
++ Key=+ Touche
+Stick / trigger=Stick / gâchette
++ Gamepad=+ Manette
+Hold this too (combination)=À maintenir en plus (combinaison)
+Add action=Ajouter une action
+Sequences=Séquences
+Actions one after another: Engine.wasSequenceDone("name")=Des actions l'une après l'autre : Engine.wasSequenceDone("nom")
+Max delay between steps=Délai max entre les étapes
+Right-click to remove=Clic droit pour retirer
+Add an action to hold at the same time=Ajouter une action à tenir en même temps
+Add step=Ajouter une étape
+Add sequence=Ajouter une séquence
+Cannot write: %s=Impossible d'écrire : %s
+Incomplete write: %s=Écriture incomplète : %s
+Cannot open: %s=Impossible d'ouvrir : %s
+Invalid file: %s=Fichier invalide : %s
+
+# ---- Console de script ----
+Camera: %s=Caméra : %s
+Status: %s=Statut : %s
+(not started yet)=(pas encore lancé)
+Active script: %s=Script actif : %s
+yes=oui
+no=non
+(no message)=(aucun message)
+
+# ---- Aide Lua ----
+Search...=Rechercher...
+Copy=Copier
+Objects=Objets
+Number of objects in the scene. A destroyed object keeps its slot.=Nombre d'objets dans la scène. Un objet détruit garde sa place.
+Position of object i, in meters.=Position de l'objet i, en mètres.
+Moves object i.=Déplace l'objet i.
+Rotation of object i, in degrees (Euler angles).=Rotation de l'objet i, en degrés (angles d'Euler).
+Turns object i, in degrees.=Tourne l'objet i, en degrés.
+i or nil=i ou nil
+Spawns a prefab and returns the index of the new object.=Fait apparaître un prefab et renvoie l'index du nouvel objet.
+Removes object i until Stop. Its slot stays: other indices do not move.=Retire l'objet i jusqu'au Stop. Sa place reste : les index des autres objets ne bougent pas.
+bool=booléen
+False if object i was destroyed or does not exist.=Faux si l'objet i a été détruit ou n'existe pas.
+Input=Entrées
+The action is held (keyboard or gamepad).=L'action est maintenue (clavier ou manette).
+The action was pressed this frame: once per press.=L'action a été appuyée à cette image : une fois par appui.
+The action was released this frame.=L'action a été relâchée à cette image.
+0 to 1=0 à 1
+Value from 0 to 1, gradual on a stick or a trigger.=Valeur de 0 à 1, progressive au stick ou à la gâchette.
+-1 to 1=-1 à 1
+The second action minus the first: from -1 to 1.=La seconde action moins la première : de -1 à 1.
+True on the frame the last step of the sequence is done.=Vrai à l'image où la dernière étape de la séquence est faite.
+Sets a Bool parameter of the animation state machine.=Règle un paramètre Bool de la machine à états d'animation.
+Sets a Float parameter of the animation state machine.=Règle un paramètre Float de la machine à états d'animation.
+Fires a Trigger parameter (reset after use).=Déclenche un paramètre Trigger (remis à faux après usage).
+name or nil=nom ou nil
+Name of the current animation state.=Nom de l'état d'animation courant.
+Desired horizontal speed of a character, in m/s, world axes.=Vitesse horizontale voulue d'un personnage, en m/s, dans les axes du monde.
+Jumps if the character is on the ground.=Saute si le personnage est au sol.
+The character stands on walkable ground.=Le personnage est posé sur un sol praticable.
+Velocity in m/s (0, 0, 0 without physics).=Vitesse en m/s (0, 0, 0 sans physique).
+Sets the velocity of a dynamic body, in m/s.=Impose la vitesse d'un corps dynamique, en m/s.
+Force in newtons, to apply again every frame (thruster, wind).=Force en newtons, à redonner à chaque image (propulseur, vent).
+Instant push in N.s (speed gained \= impulse / mass).=Poussée instantanée en N.s (vitesse gagnée = impulsion / masse).
+hit, distance, x, y, z, nx, ny, nz, object=touché, distance, x, y, z, nx, ny, nz, objet
+Casts a ray. Nothing hit: false. Object -1 is the terrain.=Lance un rayon. Rien de touché : false. L'objet -1 est le terrain.
+degrees=degrés
+Horizontal direction of the camera (0 \= +X, 90 \= +Y): to move a character relative to the view.=Direction horizontale de la caméra (0 = +X, 90 = +Y) : pour déplacer un personnage par rapport à la vue.
+"editor", "third_person", "first_person" or "top_down".="editor", "third_person", "first_person" ou "top_down".
+The object the camera follows.=L'objet que la caméra suit.
+Distance between the camera and its target.=Distance entre la caméra et sa cible.
+Turns the camera, for example behind the character.=Tourne la caméra, par exemple derrière le personnage.
+Mouse in degrees per pixel, stick in degrees per second. Back to the Camera panel values at Stop.=Souris en degrés par pixel, stick en degrés par seconde. Revient aux valeurs du panneau Caméra au Stop.
+mouse, stick=souris, stick
+Current sensitivities, for an options menu.=Sensibilités actuelles, pour un menu d'options.
+Pushing up looks down.=Pousser vers le haut fait regarder en bas.
+Text, 32 px and opaque white by default. align: "left", "center" or "right" of x.=Texte, 32 px et blanc opaque par défaut. align : "left", "center" ou "right" par rapport à x.
+Filled rectangle (health bar, background), rounded corners as an option.=Rectangle plein (barre de vie, fond), coins arrondis en option.
+Image of the project, tinted by the color.=Image du projet, teintée par la couleur.
+clicked, hovered=cliqué, survolé
+Button usable with the mouse, the keyboard and the gamepad.=Bouton utilisable à la souris, au clavier et à la manette.
+Game=Jeu
+scale=échelle
+1 normal, 0.3 slow motion, 0 pause. Physics, animations and dt follow. Back to 1 at Stop.=1 normal, 0.3 ralenti, 0 pause. La physique, les animations et dt suivent. Revient à 1 au Stop.
+Current speed of time.=Vitesse actuelle du temps.
+Frees the mouse to click buttons (true), or captures it again (false).=Libère la souris pour cliquer sur des boutons (true), ou la recapture (false).
+Ends the game. In the editor: like Stop, at the end of the frame.=Termine le jeu. Dans l'éditeur : comme Stop, à la fin de l'image.
+Sound=Son
+Plays an effect without position. Options: { volume, pitch, ui }.=Joue un effet sans position. Options : { volume, pitch, ui }.
+Effect placed in the world, played once. Options: { volume, pitch, minDistance, maxDistance, doppler, ui }.=Effet posé dans le monde, joué une fois. Options : { volume, pitch, minDistance, maxDistance, doppler, ui }.
+id or nil=numéro ou nil
+Sound that follows object i. Same options, plus loop.=Son qui suit l'objet i. Mêmes options, plus loop.
+Stops a sound started by playSoundOn.=Arrête un son lancé par playSoundOn.
+Starts, from the beginning, the sound source of object i (set in the Inspector).=Lance, depuis le début, la source sonore de l'objet i (réglée dans l'Inspecteur).
+Stops the sound source of object i, with a short fade.=Arrête la source sonore de l'objet i, avec un fondu court.
+Looping music. The previous one fades out while this one fades in (1 s by default).=Musique en boucle. La précédente s'efface pendant que celle-ci monte (1 s par défaut).
+Fades the music out, in seconds (0: cut).=Fait disparaître la musique en fondu, en secondes (0 : coupure nette).
+"master", "music" or "effects", from 0 to 1. They multiply. Back to 1 at Stop.="master", "music" ou "effects", de 0 à 1. Ils se multiplient. Reviennent à 1 au Stop.
+Current volume of a group.=Volume actuel d'un groupe.
+Hear from the head of the followed character, not from the camera.=Entendre depuis la tête du personnage suivi, et non depuis la caméra.
+Debug=Débogage
+Writes a line in the script console.=Écrit une ligne dans la console de script.
+Raw keyboard key, by its letter (AZERTY or QWERTY). For debugging: actions are better.=Touche du clavier, par sa lettre (AZERTY ou QWERTY). Pour le débogage : les actions sont préférables.
+
+# ---- Compteur FPS et profileur ----
+%.1f FPS=%.1f IPS
+%.2f ms/frame=%.2f ms/image
+Objects: %d   drawn: %d   culled: %d=Objets : %d   dessinés : %d   écartés : %d
+Frustum culling=Élimination hors champ
+Input and camera=Entrées et caméra
+Waiting for the GPU=Attente du GPU
+Interface=Interface
+Command recording=Enregistrement des commandes
+Submit and present=Envoi et affichage
+
+# ---- Paramètres : rubriques ----
+Close (Esc)=Fermer (Échap)
+General=Général
+Navigation=Navigation
+Controls=Contrôles
+Display=Affichage
+Graphics=Graphismes
+Editing=Édition
+Appearance=Apparence
+
+# ---- Paramètres : Général ----
+Language=Langue
+Maximize on Play=Agrandir en Play
+In Play, hides the editor panels, the grid and the collisions: only the game and its HUD remain.=En Play, cache les panneaux de l'éditeur, la grille et les collisions : il ne reste que le jeu et son HUD.
+
+# ---- Paramètres : Navigation ----
+Orbit around selection=Orbiter autour de la sélection
+Trackpad mode=Mode pavé tactile
+Two fingers: orbit. Shift + two fingers: pan. Ctrl + two fingers: zoom.=Deux doigts : orbite. Maj + deux doigts : déplacement. Ctrl + deux doigts : zoom.
+Mouse=Souris
+Left click=Clic gauche
+Middle click=Clic molette
+Right click=Clic droit
+Gesture=Geste
+Button=Bouton
+Shift=Maj
+Orbit=Tourner
+Orbit (second)=Tourner (2e geste)
+Pan=Déplacer
+Zoom=Zoomer
+Fly (hold)=Voler (tenir)
+Emulate 3-button mouse=Émuler la souris 3 boutons
+Alt + left click acts as the middle click: for a mouse without a clickable wheel, or a trackpad.=Alt + clic gauche fait le clic molette : pour une souris sans clic molette, ou un pavé tactile.
+Speeds=Vitesses
+Orbit speed=Vitesse d'orbite
+Pan speed=Vitesse de déplacement
+Zoom per notch=Zoom par cran
+Drag zoom speed=Vitesse du zoom en glissant
+Trackpad orbit=Orbite au pavé tactile
+Trackpad pan=Déplacement au pavé tactile
+Reset navigation=Réinitialiser la navigation
+Editor camera=Caméra de l'éditeur
+Near plane=Plan proche
+Far plane=Plan lointain
+Fly speed=Vitesse de vol
+
+# ---- Préréglages ----
+Preset=Préréglage
+Keyboard shortcuts and mouse gestures of another program. Gamepad and speeds are kept.=Les raccourcis clavier et les gestes de souris d'un autre logiciel. La manette et les vitesses sont gardées.
+Engine=Moteur
+Custom=Personnalisé
+
+# ---- Paramètres : Contrôles ----
+Press...=Appuie...
+Click again to cancel=Reclique pour annuler
+No key for this action=Aucune touche pour cette action
+Gamepad: %s=Manette : %s
+No gamepad detected=Aucune manette détectée
+Action=Action
+Key=Touche
+Shortcuts=Raccourcis
+Reset to defaults=Réinitialiser par défaut
+
+# ---- Paramètres : Affichage ----
+Reference grid=Grille de référence
+Show grid=Afficher la grille
+Extent (tiles)=Étendue (cases)
+Step (units)=Pas (unités)
+On-screen helpers=Aides à l'écran
+World axes=Axes du monde
+Sun gizmo=Gizmo du soleil
+FPS counter=Compteur d'IPS
+Profiler=Profileur
+Show collisions=Afficher les collisions
+Wireframe of the physics shapes: green for dynamic, blue for static=Formes physiques en fil de fer : vert pour dynamique, bleu pour statique
+
+# ---- Paramètres : Graphismes ----
+Takes effect after a restart.=Prendra effet au redémarrage.
+Restart now=Redémarrer maintenant
+Graphics card=Carte graphique
+In use: %s=En cours : %s
+Automatic=Automatique
+GPU=GPU
+Frame rate=Images par seconde
+Waits for the screen: as many frames per second as it can show, nothing wasted, no tearing.=Attend l'écran : autant d'images par seconde qu'il peut en afficher, rien de gaspillé, pas de déchirure.
+FPS cap=Plafond d'images
+Unlimited=Illimité
+The engine waits between two frames when it is ahead. Useful on battery. 0 \= no cap.=Le moteur attend entre deux images quand il est en avance. Utile sur batterie. 0 = pas de plafond.
+Textures=Textures
+Off=Désactivé
+Anisotropic filtering=Filtrage anisotrope
+Keeps textures sharp when seen at a grazing angle (floors, walls). Higher \= sharper, negligible cost on a recent card.=Garde les textures nettes vues de biais (sols, murs). Plus haut = plus net, coût négligeable sur une carte récente.
+Not supported by this graphics card.=Non pris en charge par cette carte graphique.
+Shadows=Ombres
+Auto shadow radius=Rayon d'ombre automatique
+Shadow radius=Rayon des ombres
+
+# ---- Paramètres : Édition ----
+Snap / Alignment (Shift)=Magnétisme / Alignement (Maj)
+Hold Shift while manipulating.=Maintiens Maj pendant la manipulation.
+Ctrl+click a slider to type a value.=Ctrl+clic sur un curseur pour saisir une valeur.
+Translation (tiles)=Translation (cases)
+Rotation (degrees)=Rotation (degrés)
+Scale (step)=Échelle (pas)
+
+# ---- Paramètres : Apparence ----
+Dark=Sombre
+Light=Clair
+Classic=Classique
+Theme=Thème
+Editor colors=Couleurs de l'éditeur
+Colors of the gizmos, collisions and sound ranges. Colorblind-friendly: stays distinct with the most common forms of color blindness.=Couleurs des gizmos, des collisions et de la portée des sons. Adaptées aux daltoniens : restent distinctes avec les formes de daltonisme les plus courantes.
+Lock the interface=Verrouiller l'interface
+Panels can no longer be undocked, split or resized.=Les panneaux ne peuvent plus être détachés, divisés ni redimensionnés.
+Advanced colors=Couleurs avancées
+Colorblind-friendly=Adaptées aux daltoniens
+Standard=Standard
+
+# ---- Touches et manette ----
+Move forward=Avancer
+Move backward=Reculer
+Move left=Aller à gauche
+Move right=Aller à droite
+Move up=Monter
+Move down=Descendre
+Sprint=Aller plus vite
+Toggle cursor=Libérer / capturer la souris
+Focus selection=Centrer sur la sélection
+Snap modifier=Magnétisme (tenir)
+Translation tool=Outil translation
+Rotation tool=Outil rotation
+Scale tool=Outil échelle
+Toggle Global / Local=Basculer Global / Local
+Duplicate selection=Dupliquer la sélection
+Delete selection=Supprimer la sélection
 Space=Espace
 Escape=Échap
 Enter=Entrée
@@ -106,8 +661,6 @@ Left Alt=Alt G
 Right Alt=Alt D
 Numpad %s=Pavé %s
 Key %d=Touche %d
-
-# --- Boutons de manette ---
 A / Cross=A / Croix
 B / Circle=B / Rond
 X / Square=X / Carré
@@ -116,562 +669,41 @@ D-Pad Right=D-Pad Droite
 D-Pad Down=D-Pad Bas
 D-Pad Left=D-Pad Gauche
 
-# =========================================================================
-# Interface complète
-# =========================================================================
-
-# --- Menus ---
-File=Fichier
-Edit=Édition
-Undo=Annuler
-Redo=Rétablir
-Windows=Fenêtres
-Theme=Thème
-Dark=Sombre
-Light=Clair
-Classic=Classique
-Language=Langue
-Lock the interface=Verrouiller l'interface
-Play=Jouer
-Stop=Arrêter
-  [PLAY MODE]=  [MODE JEU]
-Scene=Scène
-Material editor=Éditeur de matériaux
-Animation editor=Éditeur d'animation
-Import a model (.obj, .fbx...)...=Importer un modèle (.obj, .fbx...)...
-Import a heightmap...=Importer une heightmap...
-Export scene (glTF)=Exporter la scène (glTF)
-Open a project...=Ouvrir un projet...
+# ---- Quitter et redémarrer ----
 Quit?=Quitter ?
 Close the engine?=Fermer le moteur ?
-Quit without saving=Quitter sans enregistrer
 No project open: nothing will be saved.=Aucun projet ouvert : rien ne sera enregistré.
 Project: %s=Projet : %s
-Open a scene?=Ouvrir une scène ?
-Opening a scene will replace the current one.=Ouvrir une scène remplacera celle en cours.
-Unsaved changes will be lost.=Les modifications non enregistrées seront perdues.
-Save then open=Enregistrer puis ouvrir
-Open without saving=Ouvrir sans enregistrer
-Cancel=Annuler
-Confirm=Confirmer
-
-# --- Panneaux ---
-Assets=Ressources
-Materials=Matériaux
-Controls=Contrôles
-Sun gizmo=Gizmo du soleil
-FPS counter=Compteur d'IPS
-World axes=Axes du monde
-Animation=Animation
-Start=Démarrer
-New=Nouveau
-Create=Créer
-New project...=Nouveau projet...
-Project name=Nom du projet
-Folder name=Nom du dossier
-Location: %s=Emplacement : %s
-Choose the project location=Choisir l'emplacement du projet
-Choose the project folder=Choisir le dossier du projet
-Choose a 3D model=Choisir un modèle 3D
-Choose a texture=Choisir une texture
-Choose a heightmap (greyscale image)=Choisir une heightmap (image en niveaux de gris)
-Choose an environment image (equirectangular)=Choisir une image d'environnement (équirectangulaire)
-Scripts and saving require a project.=Les scripts et l'enregistrement nécessitent un projet.
-
-# --- Hiérarchie / inspecteur ---
-Add object=Ajouter un objet
-Remove=Supprimer
-Name=Nom
-Model=Modèle
-Texture=Texture
-Position=Position
-Rotation=Rotation
-Rotation (degrees)=Rotation (degrés)
-Scale=Échelle
-Transform of object %d=Transformation de l'objet %d
-No object selected=Aucun objet sélectionné
-No object in the scene.=Aucun objet dans la scène.
-Select an object.=Sélectionne un objet.
-No model loaded — check the log.=Aucun modèle chargé - consulte le journal.
-Objects (%zu):=Objets (%zu) :
-Script=Script
-(none)=(aucun)
-Create a script for this object=Créer un script pour cet objet
-Link a script...=Lier un script...
-Manipulation:=Manipulation :
-Translation=Translation
-Snap / Alignment (Shift)=Magnétisme / Alignement (Maj)
-Translation (tiles)=Translation (cases)
-Scale (step)=Échelle (pas)
-Hold Shift while manipulating.=Maintiens Maj pendant la manipulation.
-Orbit around selection=Orbiter autour de la sélection
-
-# --- Matériaux ---
-Load...=Charger...
-Select or create a material.=Sélectionne ou crée un matériau.
-Base color=Couleur de base
-Emissive=Émissif
-Emissive intensity=Intensité émissive
-Opacity=Opacité
-Normal strength=Intensité de la normale
-AO strength=Intensité de l'occlusion
-UV tiling=Répétition UV
-Texture maps=Cartes de textures
-Advanced colors=Couleurs avancées
-Factors=Facteurs
-Applied to=Appliqué à
-Apply to all=Appliquer à tout
-Remove from all=Retirer de partout
-Assign this material to all %d objects?=Assigner ce matériau aux %d objets ?
-Checker=Damier
-(default)=(par défaut)
-Projected texture (blockout)=Texture projetée (blockout)
-Tiling (units)=Répétition (unités)
-
-# --- Lumière / environnement ---
-Sun (light)=Soleil (lumière)
-Directional light=Lumière directionnelle
-Direction=Direction
-Color=Couleur
-Intensity=Intensité
-Ambient=Ambiante
-Shadow strength=Intensité des ombres
-Environment=Environnement
-Environment intensity=Intensité de l'environnement
-(default sky)=(ciel par défaut)
-Load an environment...=Charger un environnement...
-Show sky=Afficher le ciel
-
-# --- Caméra ---
-Position: %.2f  %.2f  %.2f=Position : %.2f  %.2f  %.2f
-Yaw / Pitch: %.1f  %.1f=Lacet / Tangage : %.1f  %.1f
-Field of view: %.1f=Champ de vision : %.1f
-Orbit distance: %.2f=Distance d'orbite : %.2f
-Near plane=Plan proche
-Far plane=Plan lointain
-Auto shadow radius=Rayon d'ombre automatique
-Shadow radius=Rayon des ombres
-Fly speed=Vitesse de vol
-Speed=Vitesse
-Frustum culling=Élimination hors champ
-Enable (auto)=Activer (auto)
-Culled: %d / %d=Éliminés : %d / %d
-
-# --- Terrain ---
-Terrain (ground)=Terrain (sol)
-Shadow mesh stride=Pas du maillage d'ombre
-Shadow triangles: %d=Triangles d'ombre : %d
-Mode:=Mode :
-Raise/Lower=Monter/Descendre
-Smooth=Lisser
-Flatten=Aplanir
-LMB: raise  |  RMB: lower=Clic gauche : monter  |  Clic droit : descendre
-LMB: smooth=Clic gauche : lisser
-Wheel: adjust radius=Molette : ajuster le rayon
-Reference grid=Grille de référence
-Extent (tiles)=Étendue (cases)
-Step (units)=Pas (unités)
-Size (world units)=Taille (unités monde)
-Width (X)=Largeur (X)
-Depth (Y)=Profondeur (Y)
-Resolution (vertices per axis)=Résolution (sommets par axe)
-Vertices X=Sommets X
-Vertices Y=Sommets Y
-%d x %d vertices, %d triangles=%d x %d sommets, %d triangles
-Regenerate terrain=Régénérer le terrain
-Tile size=Taille des cases
-Procedural generation (noise)=Génération procédurale (bruit)
-Amplitude=Amplitude
-Persistence=Persistance
-Lacunarity=Lacunarité
-Random seed=Graine aléatoire
-Randomize all=Tout randomiser
-Generate terrain (noise)=Générer le terrain (bruit)
-Imported heightmap=Heightmap importée
-Height scale=Échelle de hauteur
-Min altitude=Altitude min
-Max altitude=Altitude max
-The heightfield is replaced. Ctrl+Z to undo.=Le relief est remplacé. Ctrl+Z pour annuler.
-Ground materials (4 layers)=Matériaux du sol (4 couches)
-Auto texturing (altitude / slope)=Texturage auto (altitude / pente)
-Layer 1 up to=Couche 1 jusqu'à
-Layer 2 up to=Couche 2 jusqu'à
-Layer 3 up to=Couche 3 jusqu'à
-Slope threshold=Seuil de pente
-Blend width=Largeur de fondu
-
-# --- Contrôles ---
-Action=Action
-Key=Touche
-Gamepad=Manette
-Gamepad: %s=Manette : %s
-No gamepad detected=Aucune manette détectée
-Reset to defaults=Réinitialiser par défaut
-Deselect=Désélectionner
-
-# --- Console de script ---
-Camera: %s=Caméra : %s
-Status: %s=Statut : %s
-Active script: %s=Script actif : %s
-(no message)=(aucun message)
-Clear=Effacer
-
-# --- Compteur d'images par seconde ---
-%.1f FPS=%.1f IPS
-%.2f ms/frame=%.2f ms/image
-
-# --- Animation ---
-Search...=Rechercher...
-No animated object.=Aucun objet animé.
-This object has no skeleton.=Cet objet n'a pas de squelette.
-No clip. Load an animation file.=Aucun clip. Charge un fichier d'animation.
-Load animation (FBX)...=Charger une animation (FBX)...
-Selecte a clip in the Animation panel.=Sélectionne un clip dans le panneau Animation.
-Bind pose=Pose de repos
-Loop=Boucler
-Blend time=Temps de fondu
-Timeline=Ligne de temps
-Time=Temps
-frame=image
-clips=clips
-bones=os
-channels=canaux
-Notify name=Nom du notify
-Notify time=Temps du notify
-Delete notify=Supprimer le notify
-Right-click the track to add=Clic droit sur la piste pour ajouter
-Playing=Lecture
-
-# --- Divers ---
-Ctrl+click a slider to type a value.=Ctrl+clic sur un curseur pour saisir une valeur.
-
-# --- Machine a etats ---
-Cannot write: %s=Impossible d'écrire : %s
-Incomplete write: %s=Écriture incomplète : %s
-Cannot open: %s=Impossible d'ouvrir : %s
-Invalid file: %s=Fichier invalide : %s
-Format newer than the engine: %s=Format plus récent que le moteur : %s
-Transition skipped, unknown state '%s' [%s]=Transition ignorée, état inconnu '%s' [%s]
-Condition blocked, unknown parameter '%s' [%s]=Condition bloquée, paramètre inconnu '%s' [%s]
-State machine not saved: %s=Machine à états non enregistrée : %s
-Unreadable state machine: %s=Machine à états illisible : %s
-
-# --- Editeur de machine a etats ---
-State machine=Machine à états
-(no machine)=(aucune machine)
-No machine. Create one with New.=Aucune machine. Crée-en une avec Nouveau.
-Shared by %d objects=Partagée par %d objets
-Parameters=Paramètres
-Type=Type
-Default=Défaut
-Value=Valeur
-Add parameter=Ajouter un paramètre
-States=États
-Entry=Entrée
-Entry state=État d'entrée
-Clip=Clip
-Clip not found on this character=Clip introuvable sur ce personnage
-Add state=Ajouter un état
-Transitions=Transitions
-Add at least one state first.=Ajoute d'abord au moins un état.
-Checked from top to bottom: the first valid one wins.=Testées de haut en bas : la première valide l'emporte.
-Any state=N'importe quel état
-From=Depuis
-To=Vers
-Fade=Fondu
-Wait for clip end=Attendre la fin du clip
-Conditions (all must be true)=Conditions (toutes doivent être vraies)
-No condition: fires immediately.=Aucune condition : se déclenche immédiatement.
-missing parameter=paramètre manquant
-is true=est vrai
-is false=est faux
-Add condition=Ajouter une condition
-Add transition=Ajouter une transition
-Delete this machine (Ctrl+Z to undo)=Supprimer cette machine (Ctrl+Z pour annuler)
-
-unknown action: %s=action inconnue : %s
-Game input unreadable, defaults used=Contrôles du jeu illisibles, valeurs par défaut utilisées
-
-# --- Controles du jeu ---
-Game controls=Contrôles du jeu
-Scripts use the action name: Engine.isActionDown("name")=Les scripts utilisent le nom de l'action : Engine.isActionDown("nom")
-Alt key=Touche 2
-Stick / trigger=Stick / gâchette
-Press...=Appuie...
-Click again to cancel=Reclique pour annuler
-Add action=Ajouter une action
-Left stick left=Stick gauche à gauche
-Left stick right=Stick gauche à droite
-Left stick up=Stick gauche en haut
-Left stick down=Stick gauche en bas
-Right stick left=Stick droit à gauche
-Right stick right=Stick droit à droite
-Right stick up=Stick droit en haut
-Right stick down=Stick droit en bas
-Left trigger=Gâchette gauche
-Right trigger=Gâchette droite
-
-+ Key=+ Touche
-+ Gamepad=+ Manette
-Hold this too (combination)=À maintenir en plus (combinaison)
-
-# --- Sequences ---
-Sequences=Séquences
-Actions one after another: Engine.wasSequenceDone("name")=Des actions l'une après l'autre : Engine.wasSequenceDone("nom")
-Max delay between steps=Délai max entre les étapes
-Right-click to remove=Clic droit pour retirer
-Add an action to hold at the same time=Ajouter une action à tenir en même temps
-Add step=Ajouter une étape
-Add sequence=Ajouter une séquence
-unknown sequence: %s=séquence inconnue : %s
-
-# --- Physique ---
-Physics=Physique
-None=Aucune
-Static=Statique
-Dynamic=Dynamique
-Mass (kg)=Masse (kg)
-None: no collision. Static: solid, never moves. Dynamic: falls and collides. Character: walks and stays upright.=Aucune : pas de collision. Statique : solide, ne bouge jamais. Dynamique : tombe et entre en collision. Personnage : marche et reste debout.
-Ignored: child objects have no physics yet.=Ignoré : les objets enfants n'ont pas encore de physique.
-
-Show collisions=Afficher les collisions
-Wireframe of the physics shapes: green for dynamic, blue for static=Formes physiques en fil de fer : vert pour dynamique, bleu pour statique
-
-Character=Personnage
-'%s' is not a Character (Physics, in the Inspector)='%s' n'est pas un Personnage (Physique, dans l'Inspecteur)
-
-Delete clip=Supprimer le clip
-Delete clip?=Supprimer le clip ?
-Delete the clip '%s'?=Supprimer le clip « %s » ?
-Objects playing it return to the bind pose. Saving makes it permanent.=Les objets qui le jouent reviennent à la pose de référence. L'enregistrement rend la suppression définitive.
-Clip removed: %s=Clip supprimé : %s
-
-In place=Sur place
-The body no longer moves away: the movement comes from the physics, not the animation.=Le corps ne s'éloigne plus : le déplacement vient de la physique, pas de l'animation.
-
-Y-up model (straighten)=Modèle Y-up (redresser)
-For models exported lying down (Mixamo, glTF...). Applies to every object using this model.=Pour les modèles exportés couchés (Mixamo, glTF…). S'applique à tous les objets qui utilisent ce modèle.
-Reload failed: %s=Échec du rechargement : %s
-
-'%s' is not a Dynamic body (Physics, in the Inspector)='%s' n'est pas un corps Dynamique (Physique, dans l'Inspecteur)
-
-Trackpad mode=Mode pavé tactile
-Two fingers: orbit. Shift + two fingers: pan. Ctrl + two fingers: zoom.=Deux doigts : orbite. Maj + deux doigts : déplacement. Ctrl + deux doigts : zoom.
-
-# --- Camera de jeu ---
-Game camera=Caméra de jeu
-Editor camera=Caméra de l'éditeur
-Third person=Troisième personne
-Mode=Mode
-Target=Cible
-Distance=Distance
-Height=Hauteur
-Pitch=Inclinaison
-No target: the editor camera stays in Play.=Pas de cible : la caméra de l'éditeur reste en Play.
-
-First person=Première personne
-Top-down=Vue de dessus
-Eye height=Hauteur des yeux
-Fixed angle=Angle fixe
-
-unknown camera mode: %s=mode de caméra inconnu : %s
-
-# --- Prefabs ---
-Prefabs=Prefabs
-Prefab: %s=Prefab : %s
-Create prefab=Créer un prefab
-This prefab exists: it will be replaced.=Ce prefab existe : il sera remplacé.
-The project is saved first.=Le projet est d'abord enregistré.
-No prefab. Select an object, then Create prefab in the Inspector.=Aucun prefab. Sélectionne un objet, puis Créer un prefab dans l'Inspecteur.
-Double-click: place it at the center of the view.=Double-clic : le placer au centre de la vue.
-Save the project before creating a prefab.=Enregistre le projet avant de créer un prefab.
-Prefab not saved: %s=Prefab non enregistré : %s
-Prefab created: %s=Prefab créé : %s
-Prefab unreadable: %s=Prefab illisible : %s
-
-spawn: prefab '%s' unavailable=spawn : prefab '%s' indisponible
-
-Box=Boîte
-Sphere=Sphère
-Shape=Forme
-
-Double-click: place it at the center of the view. Right-click: delete.=Double-clic : le placer au centre de la vue. Clic droit : supprimer.
-Delete prefab=Supprimer le prefab
-Delete prefab?=Supprimer le prefab ?
-Delete the prefab '%s'?=Supprimer le prefab « %s » ?
-Objects already placed stay in the scene. Ctrl+Z cannot undo this.=Les objets déjà placés restent dans la scène. Ctrl+Z ne peut pas l'annuler.
-Prefab not deleted: %s=Prefab non supprimé : %s
-Prefab deleted: %s=Prefab supprimé : %s
-Update prefab=Mettre à jour le prefab
-Replaces the prefab with this object. Objects already placed do not change.=Remplace le prefab par cet objet. Les objets déjà placés ne changent pas.
-
-Maximize on Play=Agrandir en Play
-In Play, hides the editor panels, the grid and the collisions: only the game and its HUD remain.=En Play, cache les panneaux de l'éditeur, la grille et les collisions : il ne reste que le jeu et son HUD.
-Show editor=Afficher l'éditeur
-
-Profiler=Profileur
-Input and camera=Entrées et caméra
-Waiting for the GPU=Attente du GPU
-Interface=Interface
-Command recording=Enregistrement des commandes
-Submit and present=Envoi et affichage
-Objects: %d   drawn: %d   culled: %d=Objets : %d   dessinés : %d   écartés : %d
-
-playSound: cannot read '%s'=playSound : impossible de lire « %s »
-
-playSoundAt: cannot read '%s'=playSoundAt : impossible de lire « %s »
-
-playSoundOn: cannot read '%s'=playSoundOn : impossible de lire « %s »
-
-playMusic: cannot read '%s'=playMusic : impossible de lire « %s »
-
-Navigation=Navigation
-Orbit speed=Vitesse d'orbite
-Pan speed=Vitesse de déplacement
-Zoom per notch=Zoom par cran
-Drag zoom speed=Vitesse du zoom en glissant
-Trackpad orbit=Orbite au pavé tactile
-Trackpad pan=Déplacement au pavé tactile
-Reset navigation=Réinitialiser la navigation
-Mouse sensitivity=Sensibilité de la souris
-Stick speed=Vitesse du stick
-Invert vertical axis=Inverser l'axe vertical
-
-Graphics card=Carte graphique
-In use: %s=En cours : %s
-Automatic=Automatique
-GPU=GPU
-Takes effect after a restart.=Prendra effet au redémarrage.
-Restart now=Redémarrer maintenant
+Save and quit=Enregistrer et quitter
+Quit without saving=Quitter sans enregistrer
 Restart?=Redémarrer ?
 The engine closes and reopens with the chosen GPU.=Le moteur se ferme et se rouvre avec le GPU choisi.
 Save and restart=Enregistrer et redémarrer
 Restart without saving=Redémarrer sans enregistrer
 
-# Page Paramètres
-Close (Esc)=Fermer (Échap)
-General=Général
-Graphics=Graphismes
-Editing=Édition
-Appearance=Apparence
-Speeds=Vitesses
-Display=Affichage
-Shadows=Ombres
-On-screen helpers=Aides à l'écran
-Panels can no longer be undocked, split or resized.=Les panneaux ne peuvent plus être détachés, divisés ni redimensionnés.
+# ---- Annuler et rétablir ----
+Nothing to undo.=Rien à annuler.
+Undone (%d left)=Annulé (%d restant(s))
+Nothing to redo.=Rien à rétablir.
+Redone.=Rétabli.
 
-Frame rate=Images par seconde
-FPS cap=Plafond d'images
-Unlimited=Illimité
-Waits for the screen: as many frames per second as it can show, nothing wasted, no tearing.=Attend l'écran : autant d'images par seconde qu'il peut en afficher, rien de gaspillé, pas de déchirure.
-The engine waits between two frames when it is ahead. Useful on battery. 0 = no cap.=Le moteur attend entre deux images quand il est en avance. Utile sur batterie. 0 = pas de plafond.
-
-Unchecked: the texture follows the model's UVs. Primitives have no texture of their own and show the missing-texture checker.=Décoché : la texture suit les UV du modèle. Les primitives n'ont pas de texture propre : elles montrent le damier « texture manquante ».
-
-Global=Global
-Local=Local
-Orientation=Orientation
-Global: the gizmo follows the world axes. Local: it turns with the object. Scale is always local.=Global : le gizmo suit les axes du monde. Local : il tourne avec l'objet. L'échelle est toujours locale.
-
-Textures=Textures
-Anisotropic filtering=Filtrage anisotrope
-Off=Désactivé
-Keeps textures sharp when seen at a grazing angle (floors, walls). Higher = sharper, negligible cost on a recent card.=Garde les textures nettes vues de biais (sols, murs). Plus haut = plus net, coût négligeable sur une carte récente.
-Not supported by this graphics card.=Non pris en charge par cette carte graphique.
-
-Delete material=Supprimer le matériau
-Delete "%s"?=Supprimer « %s » ?
-Used by %d object(s) and %d terrain layer(s): they will get the default material.=Utilisé par %d objet(s) et %d couche(s) de terrain : ils reprendront le matériau par défaut.
-Ctrl+Z brings it back.=Ctrl+Z le fait revenir.
-
-Listen from the target=Écouter depuis la cible
-Sounds are heard from the target's head instead of the camera. Left and right still follow the screen.=Les sons s'entendent depuis la tête de la cible au lieu de la caméra. La gauche et la droite suivent toujours l'écran.
-
-Sound source=Source sonore
-Choose a sound...=Choisir un son...
-The sound must be inside the project: %s=Le son doit être dans le projet : %s
-Volume=Volume
-Sound pitch=Hauteur
-1 = normal. Higher is higher-pitched and faster.=1 = normal. Plus haut = plus aigu et plus rapide.
-Distances=Distances
-Full volume up to min, then quieter with distance. Beyond max, it stops getting quieter.=Plein volume jusqu'à min, puis de plus en plus faible. Au-delà de max, il ne baisse plus.
-Play on start=Jouer au démarrage
-Unchecked: the sound waits for a script (Engine.playObjectSound).=Décoché : le son attend qu'un script le lance (Engine.playObjectSound).
-
-Listen=Écouter
-Cannot read the sound: %s=Impossible de lire le son : %s
+# ---- Scripts : messages d'erreur ----
+unknown Lua error=erreur Lua inconnue
 Sound source of '%s': cannot read '%s'=Source sonore de « %s » : impossible de lire « %s »
-
-Editor colors=Couleurs de l'éditeur
-Standard=Standard
-Colorblind-friendly=Adaptées aux daltoniens
-Colors of the gizmos, collisions and sound ranges. Colorblind-friendly: stays distinct with the most common forms of color blindness.=Couleurs des gizmos, des collisions et de la portée des sons. Adaptées aux daltoniens : restent distinctes avec les formes de daltonisme les plus courantes.
-
-Doppler=Doppler
-Pitch change when the sound or the listener moves fast. 1 = realistic, 0 = none (music), 2 = exaggerated.=Changement de hauteur quand le son ou l'oreille bouge vite. 1 = réaliste, 0 = aucun (musique), 2 = exagéré.
-
-Audio=Audio
-Game time=Temps du jeu
-Effects follow game time=Les effets suivent le temps du jeu
-Paused with the game, slower and lower in slow motion. Interface sounds (ui = true) are never affected.=Suspendus avec le jeu, plus lents et plus graves au ralenti. Les sons d'interface (ui = true) ne sont jamais concernés.
-Music follows game time=La musique suit le temps du jeu
-Unchecked: the music keeps playing in the pause menu and keeps its speed in slow motion.=Décoché : la musique continue dans le menu pause et garde sa vitesse au ralenti.
-Interface sound=Son d'interface
-Ignores the game's pause and slow motion.=Ignore la pause et le ralenti du jeu.
-
-Translation tool=Outil translation
-Rotation tool=Outil rotation
-Scale tool=Outil échelle
-Toggle Global / Local=Basculer Global / Local
-Duplicate selection=Dupliquer la sélection
-Delete selection=Supprimer la sélection
-Shortcuts=Raccourcis
-Shift=Maj
-No key for this action=Aucune touche pour cette action
-
-Mouse=Souris
-Gesture=Geste
-Button=Bouton
-Left click=Clic gauche
-Middle click=Clic molette
-Right click=Clic droit
-Orbit=Tourner
-Orbit (second)=Tourner (2e geste)
-Pan=Déplacer
-Zoom=Zoomer
-Emulate 3-button mouse=Émuler la souris 3 boutons
-Alt + left click acts as the middle click: for a mouse without a clickable wheel, or a trackpad.=Alt + clic gauche fait le clic molette : pour une souris sans clic molette, ou un pavé tactile.
-
-Preset=Préréglage
-Engine=Moteur
-Custom=Personnalisé
-Keyboard shortcuts and mouse gestures of another program. Gamepad and speeds are kept.=Les raccourcis clavier et les gestes de souris d'un autre logiciel. La manette et les vitesses sont gardées.
-Fly (hold)=Voler (tenir)
-Move forward=Avancer
-Move backward=Reculer
-Move left=Aller à gauche
-Move right=Aller à droite
-Move up=Monter
-Move down=Descendre
-Sprint=Aller plus vite
-Snap modifier=Magnétisme (tenir)
-Toggle cursor=Libérer / capturer la souris
-Focus selection=Centrer sur la sélection
-Keeps textures sharp when seen at a grazing angle (floors, walls). Higher = sharper, negligible cost on a recent card.=Garde les textures nettes vues de biais (sols, murs). Plus haut = plus net, coût négligeable sur une carte récente.
-The engine waits between two frames when it is ahead. Useful on battery. 0 = no cap.=Le moteur attend entre deux images quand il est en avance. Utile sur batterie. 0 = pas de limite.
-1 = normal. Higher is higher-pitched and faster.=1 = normal. Plus haut = plus aigu et plus rapide.
-Pitch change when the sound or the listener moves fast. 1 = realistic, 0 = none (music), 2 = exaggerated.=Le son change de hauteur quand la source ou l'auditeur bouge vite. 1 = réaliste, 0 = aucun (musique), 2 = exagéré.
-Paused with the game, slower and lower in slow motion. Interface sounds (ui = true) are never affected.=En pause avec le jeu, plus lent et plus grave au ralenti. Les sons d'interface (ui = true) ne sont jamais touchés.
-Add=Ajouter
-Empty object=Objet vide
-Empty=Vide
-Imported models=Modèles importés
-Cylinder=Cylindre
-Cone=Cône
-Pyramid=Pyramide
-Slope=Pente
-Plane=Plan
-Sound source...=Source sonore...
-Icon=Icône
-Choose an icon...=Choisir une icône...
-Default icon=Icône par défaut
+invalid object index: %d=index d'objet invalide : %d
+unknown key: %s=touche inconnue : %s
+setBool: no Bool parameter '%s'=setBool : pas de paramètre Bool « %s »
+setFloat: no Float parameter '%s'=setFloat : pas de paramètre Float « %s »
+setTrigger: no Trigger parameter '%s'=setTrigger : pas de paramètre Trigger « %s »
+unknown action: %s=action inconnue : %s
+unknown sequence: %s=séquence inconnue : %s
+'%s' is not a Character (Physics, in the Inspector)='%s' n'est pas un Personnage (Physique, dans l'Inspecteur)
+'%s' is not a Dynamic body (Physics, in the Inspector)='%s' n'est pas un corps Dynamique (Physique, dans l'Inspecteur)
+unknown camera mode: %s=mode de caméra inconnu : %s
+spawn: prefab '%s' unavailable=spawn : prefab '%s' indisponible
+playSound: cannot read '%s'=playSound : impossible de lire « %s »
+playSoundAt: cannot read '%s'=playSoundAt : impossible de lire « %s »
+playSoundOn: cannot read '%s'=playSoundOn : impossible de lire « %s »
+playMusic: cannot read '%s'=playMusic : impossible de lire « %s »
+not found=introuvable
+%d script(s) loaded=%d script(s) chargé(s)

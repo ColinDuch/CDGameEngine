@@ -21,9 +21,18 @@ void Lang::load(const std::string& file) {
     std::string line;
     while (std::getline(f, line)) {
         if (line.empty() || line[0] == '#') continue;
+        // le texte anglais peut contenir des « = » il faut donc écrire « \= »
+        // la sépration est donc le premier = qui n'est pas précéder dun \.
         size_t eq = line.find('=');
+        while (eq != std::string::npos && eq > 0 && line[eq - 1] == '\\') {
+            eq = line.find('=', eq + 1);
+        }
         if (eq == std::string::npos) continue;
         std::string k = line.substr(0, eq);
+        // dans la clé « \= » redevient « = » 
+        for (size_t p = k.find("\\="); p != std::string::npos; p = k.find("\\=", p + 1)) {
+            k.erase(p, 1);      // on retire le « \ » le = prends sa place
+        }
         std::string v = line.substr(eq + 1);
         if (!v.empty() && v.back() == '\r') v.pop_back();   // fichiers Windows
         table[k] = v;

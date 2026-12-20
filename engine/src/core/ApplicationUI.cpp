@@ -31,6 +31,13 @@
 #include <imgui_impl_vulkan.h>
 
 namespace {
+    // le texte en minuscule, pour une recherche qui igore les majuscules
+    // les lettres accentuées restent telles quelles
+    std::string lowercase(std::string text) {
+        for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        return text;
+    }
+
     // la liste des préréglages, sur les pages Controles et Naviagtion
     // « Personnalisé » s'affiche quand rien ne correspond, mais ne se choisit pas.
     // Renvoie true si un préréglage vient d'être appliqué 
@@ -69,6 +76,7 @@ void Application::drawMenuBar() {
 
         // AJouter : grisé hors du mode Scène et pendant le pLya
         if (ImGui::BeginMenu(Lang::tr("Add"), editorMode == EditorMode::Scene && !isPlaying)) {
+            if (ImGui::MenuItem(Lang::tr("Empty object"))) addEmptyObject();
             if (ImGui::MenuItem(Lang::tr("Sound source..."))) openSoundDialog(true);
             ImGui::Separator();
 
@@ -112,17 +120,18 @@ void Application::drawMenuBar() {
 
         // les panneaux de l'éditeur ; tous les réglages sont dans Paramètres
         if (ImGui::BeginMenu(Lang::tr("Windows"))) {
-            ImGui::MenuItem(Lang::tr("Hierarchy"), nullptr, &showHierarchyPanel);
-            ImGui::MenuItem(Lang::tr("Inspector"), nullptr, &showInspectorPanel);
-            ImGui::MenuItem(Lang::tr("Lighting"), nullptr, &showLightPanel);
-            ImGui::MenuItem(Lang::tr("Camera"), nullptr, &showCameraPanel);
-            ImGui::MenuItem(Lang::tr("Audio"), nullptr, &showAudioPanel);
+            ImGui::MenuItem(Lang::tr("Hierarchy"),      nullptr, &showHierarchyPanel);
+            ImGui::MenuItem(Lang::tr("Inspector"),      nullptr, &showInspectorPanel);
+            ImGui::MenuItem(Lang::tr("Lighting"),       nullptr, &showLightPanel);
+            ImGui::MenuItem(Lang::tr("Camera"),         nullptr, &showCameraPanel);
+            ImGui::MenuItem(Lang::tr("Audio"),          nullptr, &showAudioPanel);
             ImGui::MenuItem(Lang::tr("Script console"), nullptr, &showScriptConsole);
-            ImGui::MenuItem(Lang::tr("Animation"), nullptr, &showAnimationPanel);
-            ImGui::MenuItem(Lang::tr("Materials"), nullptr, &showMaterialPanel);
-            ImGui::MenuItem(Lang::tr("Game controls"), nullptr, &showGameInputPanel);
-            ImGui::MenuItem(Lang::tr("Prefabs"), nullptr, &showPrefabsPanel);
-            ImGui::MenuItem(Lang::tr("State machine"), nullptr, &showStateMachinePanel);
+            ImGui::MenuItem(Lang::tr("Lua help"),       nullptr, &showLuaHelpPanel);
+            ImGui::MenuItem(Lang::tr("Animation"),      nullptr, &showAnimationPanel);
+            ImGui::MenuItem(Lang::tr("Materials"),      nullptr, &showMaterialPanel);
+            ImGui::MenuItem(Lang::tr("Game controls"),  nullptr, &showGameInputPanel);
+            ImGui::MenuItem(Lang::tr("Prefabs"),        nullptr, &showPrefabsPanel);
+            ImGui::MenuItem(Lang::tr("State machine"),  nullptr, &showStateMachinePanel);
             ImGui::EndMenu();
         }
 
@@ -1167,6 +1176,7 @@ void Application::buildUI() {
         drawCameraPanel();
         drawAudioPanel();
         drawScriptConsole();
+        drawLuaHelpPanel();
         updateBrush();
         drawSunGizmo();
         drawEmptyIcons();
@@ -1431,6 +1441,59 @@ void Application::drawScriptConsole() {
     ImGui::Separator();
     if (ImGui::Button(Lang::tr("Clear")) && scripts) scripts->clearLog();
 
+    ImGui::End();
+}
+
+// l'aide de l'api lua, lue dans la même liste que celle qui enregistre les fonctions 
+void Application::drawLuaHelpPanel() {
+    if (!showLuaHelpPanel) return;
+
+    ImGui::Begin(trWin("Lua help", "luahelp").c_str(), &showLuaHelpPanel, panelFlags);
+
+    // recherche: un bout de nom, ou un mot de la description dans la langue affiché 
+    ImGui::SetNextItemWidth(-FLT_MIN);      // tout la largeur du panneau
+    ImGui::InputTextWithHint("##search", Lang::tr("Search..."), &luaHelpSearch);
+    const std::string search = lowercase(luaHelpSearch);
+
+    std::string_view category;      // la catégorie en cours, vide au départ
+    bool categoryOpen = false;      // sa section déplié ? ou non
+
+    for (const LuaApiEntry& entry : ScriptEngine::apiList()) {
+        const char* description = Lang::tr(entry.description);
+
+        // pendant la recherche on ne prends que ce qui correspond 
+        if (!search.empty()
+            && lowercase(entry.name).find(search) == std::string::npos
+            && lowercase(description).find(search) == std::string::npos) continue;
+        
+        // première fonction d'une nouvelle catégorie  :son titre est repliable 
+        // pendant une recherche, les sections s'ouvrent seules pour montrer les résultat
+        if (category != entry.category) {
+            category = entry.category;
+            if (!search.empty()) ImGui::SetNextItemOpen(true);
+            categoryOpen = ImGui::CollapsingHeader(Lang::tr(entry.category));
+        }
+        if (!categoryOpen) continue;
+
+        ImGui::PushID(entry.name);      // chaque bouton copier doit être distinct
+
+        // la signature, dasn la couleur d'accent du thème, puis celle renvoyé 
+        const std::string signature = std::string("Engine.") + entry.name + "(" + entry.params + ")";
+        ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_CheckMark), "%s", signature.c_str());
+        if (entry.returns[0] != '\0') {
+            ImGui::SameLine();
+            ImGui::TextDisabled("-> %s", Lang::tr(entry.returns));
+        }
+        ImGui::TextWrapped("%s", description);
+
+        // l'exemple, avec un bouton qui le copie 
+        if (ImGui::SmallButton(Lang::tr("Copy"))) ImGui::SetClipboardText(entry.example);
+        ImGui::SameLine();
+        ImGui::TextUnformatted(entry.example);
+        ImGui::Spacing();
+
+        ImGui::PopID();
+    }
     ImGui::End();
 }
 

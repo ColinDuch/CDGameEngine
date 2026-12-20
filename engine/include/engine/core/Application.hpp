@@ -135,6 +135,7 @@ private:
     void drawTerrainPanel();
     void regenerateGrid();
     void drawScriptConsole();
+    void drawLuaHelpPanel();        // l'api lua, ses fonctions, description et exemples
     void drawStartupPanel();
     void drawAxisGizmo();
 
@@ -342,6 +343,8 @@ private:
     FrameProfiler profiler;
     int drawnCount = 0;         // objets envoyés au dessin à cette image
     bool showScriptConsole = true;
+    bool showLuaHelpPanel = false;
+    std::string luaHelpSearch;      // le texte de recherche du panneau d'aide lua
 
     glm::vec3 lightDirection{-0.5f, -1.0f, -0.3f};
     glm::vec3 lightColor{1.0f, 1.0f, 1.0f};
