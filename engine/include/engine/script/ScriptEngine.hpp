@@ -40,6 +40,9 @@ public:
     // toute l'api lua, une ligne par fonctione : sert pour enregistrer 
     // dans la doc (paneau d'aide et docs/API_LUA.md) écrit automatiquement car la flemme 
     static const std::vector<LuaApiEntry>& apiList();
+    // écrit toute l'API en .md dans la langue de l'interface
+    // false si le fichier n'a pas pu être écrit
+    static bool writeApiMarkdown(const std::string& path);
 
     void setWindow(GLFWwindow* w) { windowHandle = w; }
     void setGameInput(const GameInput* g) { gameInput = g; }

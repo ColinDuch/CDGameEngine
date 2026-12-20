@@ -38,6 +38,9 @@ namespace {
         return text;
     }
 
+    // l'aide lua exportée, relative au dossier du moteur (comme assets/)
+    constexpr const char* LUA_API_DOC_FILE = "docs/API_LUA.md";
+
     // la liste des préréglages, sur les pages Controles et Naviagtion
     // « Personnalisé » s'affiche quand rien ne correspond, mais ne se choisit pas.
     // Renvoie true si un préréglage vient d'être appliqué 
@@ -1454,6 +1457,17 @@ void Application::drawLuaHelpPanel() {
     ImGui::SetNextItemWidth(-FLT_MIN);      // tout la largeur du panneau
     ImGui::InputTextWithHint("##search", Lang::tr("Search..."), &luaHelpSearch);
     const std::string search = lowercase(luaHelpSearch);
+
+    // Toute l'aide dans un fichier, à lire hors moteur (github, éditeur de texte, peut-être d'autres trucs mais la je ne sais pas)
+    if (ImGui::Button(Lang::tr("Export to docs/API_LUA.md"))) {
+        luaHelpMessage = ScriptEngine::writeApiMarkdown(LUA_API_DOC_FILE)
+                        ? Lang::fmt("Written: %s", LUA_API_DOC_FILE)
+                        : Lang::fmt("Cannot write %s", LUA_API_DOC_FILE);
+    }
+    if (!luaHelpMessage.empty()) {
+        ImGui::SameLine();
+        ImGui::TextDisabled("%s", luaHelpMessage.c_str());
+    }
 
     std::string_view category;      // la catégorie en cours, vide au départ
     bool categoryOpen = false;      // sa section déplié ? ou non

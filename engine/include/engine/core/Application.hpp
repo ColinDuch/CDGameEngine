@@ -345,6 +345,7 @@ private:
     bool showScriptConsole = true;
     bool showLuaHelpPanel = false;
     std::string luaHelpSearch;      // le texte de recherche du panneau d'aide lua
+    std::string luaHelpMessage;     // le résultat du dernier export Markdown
 
     glm::vec3 lightDirection{-0.5f, -1.0f, -0.3f};
     glm::vec3 lightColor{1.0f, 1.0f, 1.0f};

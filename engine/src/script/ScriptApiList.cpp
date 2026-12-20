@@ -1,5 +1,11 @@
 #include <engine/script/ScriptEngine.hpp>
 
+#include <engine/core/Localization.hpp>
+
+#include <filesystem>
+#include <fstream>
+#include <string_view>
+
 /*
 L'Api lua, une ligne par fonction, rangé en category
 registerApi enregistre chaque fonction de cette liste : une fonction sans sa ligne 
@@ -197,4 +203,31 @@ const std::vector<LuaApiEntry>& ScriptEngine::apiList() {
           R"(if Engine.isKeyDown("P") then Engine.log("P") end)" },
     };
     return list;
+}
+
+bool ScriptEngine::writeApiMarkdown(const std::string& path) {
+    namespace fs = std::filesystem;
+    std::error_code ec;   // le dossier existe déjà : pas une erreur 
+    fs::create_directories(fs::path(path).parent_path(), ec);
+
+    std::ofstream out(path);
+    if (!out) return false;
+
+    out << "# " << Lang::tr("Lua API: the Engine table") << "\n\n";
+    out << "_" << Lang::tr("Genrated by CDGameEngine from the API list (Lua help panel): do not edit by hand.") << "_\n";
+
+    std::string_view category;    // la catégorie en cours
+    for (const LuaApiEntry& entry : apiList()) {
+        // nouvelle catégorie : un titre de niveau 2
+        if (category != entry.category) {
+          category = entry.category;
+          out << "\n## " << Lang::tr(entry.category) << "\n";
+        }
+        // la fonction : un tritre de nv 3 puis sa signature puis la description et enfin l'exemple 
+        out << "\n### `Engine." << entry.name << "(" << entry.params << ")`";
+        if (entry.returns[0] != '\0') out << " -> `" << Lang::tr(entry.returns) << "`";
+        out << "\n\n" << Lang::tr(entry.description) << "\n\n";
+        out << "```lua\n" << entry.example << "\n```\n";
+    }
+    return out.good();    // false si une écriture a échoué (disque plein, ou pour une autre raison)
 }

@@ -105,7 +105,8 @@ Moteur de jeu vidéo 3D en **C++ / Vulkan** avec éditeur intégré, développé
 
 - Mode **Play / Stop** avec restauration de l'état d'édition
 - **Scripting Lua** : un script de scène et un script par objet, chacun dans son propre état Lua
-- API `Engine` : transformations, actions de jeu, physique, caméra, création et destruction d'objets, machine à états d'animation (voir [Scripting](#scripting))
+- API `Engine` : transformations, actions de jeu, physique, caméra, création et destruction d'objets, machine à états d'animation, HUD et son (voir [Scripting](#scripting) et la liste complète dans [docs/API_LUA.md](docs/API_LUA.md))
+- **Aide Lua** dans l'éditeur : toutes les fonctions par catégorie, avec une recherche et des exemples à copier
 - **Prefabs** : un objet enregistré comme modèle réutilisable, à placer dans l'éditeur ou à faire apparaître en jeu avec `Engine.spawn` (voir [Prefabs](#prefabs))
 - Les objets créés ou détruits pendant le Play reviennent à leur état d'édition au Stop
 - Erreurs explicites dans la Console : paramètre ou action inconnus signalés avec le numéro de ligne
@@ -595,90 +596,11 @@ end
 
 ### API `Engine`
 
-| Fonction | Rôle |
-|---|---|
-| `Engine.count()` | Nombre d'objets dans la scène |
-| `Engine.getPosition(i)` / `Engine.setPosition(i, x, y, z)` | Position de l'objet `i` |
-| `Engine.getRotation(i)` / `Engine.setRotation(i, x, y, z)` | Rotation en degrés (angles d'Euler) |
-| `Engine.isActionDown("jump")` | Action maintenue (clavier ou manette) |
-| `Engine.wasActionPressed("jump")` | Action appuyée **à cette image** (une seule fois par appui) |
-| `Engine.wasActionReleased("jump")` | Action relâchée à cette image |
-| `Engine.getActionValue("sprint")` | Valeur de 0 à 1, progressive au stick ou à la gâchette |
-| `Engine.getAxis("move_left", "move_right")` | Valeur de -1 à 1 : la seconde action moins la première |
-| `Engine.isKeyDown("W")` | Touche du clavier, désignée par sa lettre (la même en AZERTY et en QWERTY) ; à réserver au débogage, les actions sont préférables |
-| `Engine.log("texte")` | Écrit dans la Console de script |
-| `Engine.setBool(i, "nom", valeur)` | Paramètre booléen de la machine à états |
-| `Engine.setFloat(i, "nom", valeur)` | Paramètre flottant de la machine à états |
-| `Engine.setTrigger(i, "nom")` | Déclenche un trigger de la machine à états |
-| `Engine.getAnimState(i)` | Nom de l'état d'animation courant (`nil` si aucun) |
-| `Engine.wasSequenceDone("nom")` | Vrai à l'image où la séquence est réussie |
+La liste complète des 55 fonctions, avec leurs paramètres, ce qu'elles renvoient, une description et un exemple, est dans **[docs/API_LUA.md](docs/API_LUA.md)**. Elle est aussi consultable dans l'éditeur, avec une recherche : **Fenêtres → Aide Lua**, d'où l'on copie chaque exemple d'un clic.
 
-**Physique**
+Les fonctions sont rangées en catégories : **Objets** (position, rotation, apparition et destruction), **Entrées** (actions de jeu, axes, séquences), **Animation** (paramètres de la machine à états), **Physique** (personnage, forces, lancer de rayon), **Caméra**, **HUD**, **Jeu** (pause, ralenti, souris, fin du jeu), **Son** et **Débogage**.
 
-| Fonction | Rôle |
-|---|---|
-| `Engine.move(i, vx, vy)` | Vitesse horizontale voulue d'un personnage, en m/s (axes du monde) ; la gravité reste gérée par la physique |
-| `Engine.jump(i, vitesse)` | Saut d'un personnage, s'il est au sol |
-| `Engine.isGrounded(i)` | Le personnage est posé sur un sol praticable |
-| `Engine.getVelocity(i)` | Vitesse `vx, vy, vz` en m/s (zéro sans physique) |
-| `Engine.addForce(i, fx, fy, fz)` | Force en newtons, à redonner à chaque image (propulseur, vent) |
-| `Engine.addImpulse(i, ix, iy, iz)` | Coup instantané : la vitesse gagnée vaut l'impulsion divisée par la masse |
-| `Engine.setVelocity(i, vx, vy, vz)` | Impose la vitesse d'un corps dynamique |
-| `Engine.raycast(ox, oy, oz, dx, dy, dz, max)` | `false` si rien n'est touché, sinon `true, distance, x, y, z, nx, ny, nz, objet` (`-1` pour le terrain) ; 100 m si `max` est omis |
-
-**Caméra**
-
-| Fonction | Rôle |
-|---|---|
-| `Engine.getCameraYaw()` | Orientation horizontale de la caméra en degrés (0 = vers +X, 90 = vers +Y) |
-| `Engine.setCameraYaw(degrés)` | Oriente la caméra, par exemple derrière le personnage |
-| `Engine.setCameraMode("third_person")` | `"editor"`, `"third_person"`, `"first_person"` ou `"top_down"` |
-| `Engine.setCameraTarget(i)` | Objet suivi par la caméra |
-| `Engine.setCameraDistance(mètres)` | Distance de la caméra à sa cible |
-| `Engine.setCameraSensitivity(souris, stick)` | Sensibilité souris en degrés par pixel et, facultatif, vitesse du stick en degrés par seconde |
-| `Engine.getCameraSensitivity()` | Rend `souris, stick` |
-| `Engine.setCameraInvertY(true)` | Inverse l'axe vertical de la souris et du stick |
-
-**Objets**
-
-| Fonction | Rôle |
-|---|---|
-| `Engine.spawn("nom", x, y, z)` | Fait apparaître un prefab ; rend l'index du nouvel objet, `nil` si le prefab n'existe pas |
-| `Engine.destroy(i)` | Fait disparaître l'objet : affichage, physique et script ; il revient au Stop |
-| `Engine.exists(i)` | `false` si l'objet a été détruit ou si l'index n'existe pas |
-
-Un objet détruit garde sa place dans la liste : les index des autres objets ne changent jamais pendant le Play.
-
-**HUD** (écran virtuel 1920 × 1080, couleurs de 0 à 1, paramètres entre crochets facultatifs)
-
-| Fonction | Rôle |
-|---|---|
-| `Engine.hudText(x, y, "texte", [taille], [r, g, b, a], [alignement])` | Texte de 32 px par défaut ; alignement `"left"`, `"center"` ou `"right"` par rapport à `x` |
-| `Engine.hudRect(x, y, largeur, hauteur, [r, g, b, a], [arrondi])` | Rectangle plein, coins arrondis en option |
-| `Engine.hudImage(x, y, largeur, hauteur, "chemin", [r, g, b, a])` | Image du projet, teintée en option |
-| `Engine.hudButton(x, y, largeur, hauteur, "texte", [taille])` | Bouton ; rend `cliqué, survolé` |
-
-**Jeu**
-
-| Fonction | Rôle |
-|---|---|
-| `Engine.setTimeScale(échelle)` / `Engine.getTimeScale()` | Vitesse du temps : 1 normale, 0.5 ralenti, 0 pause ; remise à 1 au Stop |
-| `Engine.setCursorVisible(true)` | Affiche la souris (pour un menu) ou la recapture (`false`) |
-| `Engine.quit()` | Termine le jeu ; dans l'éditeur, équivaut à Stop, à la fin de l'image |
-
-**Son**
-
-| Fonction | Rôle |
-|---|---|
-| `Engine.playSound("chemin", [options])` | Joue un effet sans position ; options `{ volume, pitch, ui }` |
-| `Engine.playSoundAt("chemin", x, y, z, [options])` | Effet posé dans le monde, joué une fois ; options `{ volume, pitch, minDistance, maxDistance, doppler, ui }` |
-| `Engine.playSoundOn(i, "chemin", [options])` | Son qui suit l'objet `i` (mêmes options, plus `loop`) ; rend un numéro pour `stopSound`, ou `nil` |
-| `Engine.stopSound(numéro)` | Arrête un son lancé par `playSoundOn` |
-| `Engine.playObjectSound(i)` / `Engine.stopObjectSound(i)` | Lance (du début) ou arrête la source sonore de l'objet `i`, réglée dans l'Inspecteur |
-| `Engine.setListenFromTarget(true)` | On entend depuis la cible de la caméra de jeu, et non depuis la caméra |
-| `Engine.playMusic("chemin", [volume], [fondu])` | Lance une musique en boucle, avec un fondu en secondes (1 par défaut) |
-| `Engine.stopMusic([fondu])` | Arrête la musique en fondu (1 s par défaut) |
-| `Engine.setVolume("music", 0.5)` / `Engine.getVolume("music")` | Volume `"master"`, `"music"` ou `"effects"`, de 0 à 1 |
+Ce fichier est généré par le moteur depuis la même liste que celle qui enregistre les fonctions dans Lua (bouton **Exporter vers docs/API_LUA.md** du panneau Aide Lua) : il ne se modifie pas à la main, et il ne peut pas oublier une fonction.
 
 Les scripts sont rechargés à chaque **Play** : il suffit de faire Stop puis Play pour tester une modification. Les erreurs s'affichent dans la Console de script ; un script en erreur est désactivé jusqu'au prochain Play.
 
