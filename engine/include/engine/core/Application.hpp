@@ -99,6 +99,14 @@ private:
     void drawMenuBar();
     void drawHierarchyPanel();
     void drawInspectorPanel();
+    // les sections de l'inspecteur pour le/les objets sélectionnés
+    void drawInspectorHeader(const std::shared_ptr<SceneObject>& selected);     // nom, prefab
+    void drawInspectorTransform(const std::shared_ptr<SceneObject>& selected);  // outils de transformations
+    void drawInspectorTexture(const std::shared_ptr<SceneObject>&selected);     // Texture projetée
+    void drawInspectorIcon(const std::shared_ptr<SceneObject>&selected);        // icones d'un obj vide
+    void drawInspectorPhysics(const std::shared_ptr<SceneObject>&selected); 
+    void drawInspectorScript(const std::shared_ptr<SceneObject>&selected); 
+    void drawInspectorSound(const std::shared_ptr<SceneObject>&selected); 
 
     // ---- Page Paramètres (plein écran, sous la barre des menus) ----
     // Une rubrique = une fonction de dessin. Count doit rester en dernier : c'est le nombr de rubriques.
