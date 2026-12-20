@@ -4,6 +4,7 @@ add_library(engine STATIC
     src/core/Localization.cpp
     src/core/InputMap.cpp
     src/core/ApplicationUI.cpp
+    src/core/ApplicationSettings.cpp
     src/core/ApplicationEditor.cpp
     src/core/ApplicationScene.cpp
     src/core/ApplicationStateMachine.cpp

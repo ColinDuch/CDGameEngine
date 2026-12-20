@@ -1,6 +1,6 @@
 # API Lua : la table Engine
 
-_Genrated by CDGameEngine from the API list (Lua help panel): do not edit by hand._
+_Généré par CDGameEngine depuis la liste de l'API (panneau Aide Lua) : ne pas modifier à la main._
 
 ## Objets
 
