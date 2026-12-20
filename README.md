@@ -14,7 +14,8 @@ Moteur de jeu vidéo 3D en **C++ / Vulkan** avec éditeur intégré, développé
 - **Frustum culling** par objet, désactivable, avec compteur d'objets cachés dans le Profileur
 - Chargement de modèles via Assimp (`.obj`, `.fbx`, `.gltf`, `.glb`, `.dae`, `.stl`), multi-matériaux par sous-mesh
 - Modes de rendu de diagnostic : damier gris/blanc (texture manquante), magenta (UV absentes), couleur unie du matériau
-- **Texture projetée** (triplanaire, dans le repère de l'objet) pour le blockout : le damier tourne avec l'objet, et étirer un cube n'étire pas ses cases de 0,5 m
+- **Texture projetée** (triplanaire, dans le repère de l'objet) pour le blockout : le damier tourne avec l'objet, et étirer un cube n'étire pas ses cases de 0,5 m ; décochée, le modèle reprend ses propres UV (avec le damier « texture manquante » s'il n'a pas de texture)
+- **Textures** : mipmaps pour toutes, couleurs en sRGB et cartes de données (normale, rugosité…) en linéaire, **filtrage anisotrope** réglable (16x par défaut) pour des sols nets vus de biais
 
 ### Animation squelettique
 
@@ -78,21 +79,25 @@ Moteur de jeu vidéo 3D en **C++ / Vulkan** avec éditeur intégré, développé
 
 ### Éditeur
 
-- Interface ImGui dockable : Hiérarchie, Inspecteur, Assets, Éclairage, Terrain, Matériaux, Caméra, Contrôles du jeu, Animation, Timeline, Machine à états, Prefabs, Console de script
+- Interface ImGui dockable : Hiérarchie, Inspecteur, Éclairage, Terrain, Matériaux, Caméra, Audio, Contrôles du jeu, Animation, Timeline, Machine à états, Prefabs, Console de script
 - Trois modes : **Scène**, **Éditeur de matériaux** et **Éditeur d'animation**
-- **Bibliothèque de primitives de blockout** disponible au démarrage : cube, sphère, cylindre, cône, pyramide, rampe, plan, plus un personnage de test
+- **Bibliothèque de primitives de blockout** disponible au démarrage : cube, sphère, cylindre, cône, pyramide, rampe, plan
+- **Menu Ajouter** : objet vide, source sonore, primitives, modèles déjà importés et import d'un modèle ; tout ajout arrive au centre de la vue, sélectionné, et s'annule avec `Ctrl+Z`
+- **Objets vides** (comme l'Empty de Blender) : un repère sans forme, pour un son, un point d'apparition, une cible de caméra ou un parent ; affichés dans la vue par une **icône** cliquable, choisie dans l'Inspecteur (pack Kenney ou ses propres PNG)
 - **Hiérarchie en arbre** avec parentage par glisser-déposer ; la position monde est conservée au reparentage (comportement Blender)
 - **Sélection multiple** (Ctrl+clic, Maj+clic) et **duplication** de la sélection avec ses descendants
-- Caméra style Blender : orbite, panoramique, zoom, centrage sur la sélection, plus un mode vol libre
+- Caméra style Blender : orbite, panoramique, zoom, centrage sur la sélection, plus un vol libre (`Tab`, ou en tenant un bouton de souris)
 - **Page Paramètres** en plein écran, rangée en rubriques, avec **tous les réglages enregistrés** dans `preferences.txt`, y compris les panneaux ouverts (voir [Paramètres](#paramètres))
-- **Vitesses de navigation réglables** (orbite, panoramique, zoom, pavé tactile) ; **mode pavé tactile** et Alt + clic pour les ordinateurs portables sans souris à trois boutons
+- **Gestes de souris réglables** : tourner, déplacer, zoomer et voler, chacun sur le bouton et les `Ctrl` / `Maj` / `Alt` de son choix, avec leurs vitesses ; **mode pavé tactile** et émulation d'une souris à trois boutons (`Alt` + clic gauche) pour les portables
+- **Raccourcis de l'éditeur réassignables**, avec des **préréglages** qui reprennent d'un coup les habitudes de **Blender**, **Maya**, **Unity**, **Unreal Engine** ou **Godot** ; les raccourcis retenus par leur lettre suivent la disposition du clavier (AZERTY compris)
 - **Choix de la carte graphique**, avec un bouton pour redémarrer le moteur et l'appliquer (utile sur un portable à deux GPU)
 - **Agrandir en Play** : les panneaux de l'éditeur, la grille et les collisions se cachent, il ne reste que le jeu et son HUD
 - Plans de coupe (near/far), vitesse de vol et rayon d'ombre réglables
-- Gizmos de manipulation (translation / rotation / échelle) avec alignement ; rotation interne en quaternions
+- Gizmos de manipulation (translation / rotation / échelle) avec alignement et repère **Global / Local** ; rotation interne en quaternions
 - Gizmo du soleil orientable, widget d'axes du monde, grille de repère paramétrable
-- Trois thèmes de couleurs et verrouillage de la disposition des panneaux
-- **Annuler / Rétablir** global (objets et leurs réglages d'animation, terrain, relief, matériaux, éclairage, machines à états, contrôles du jeu)
+- Trois thèmes de couleurs, **couleurs de l'éditeur adaptées aux daltoniens** (axes, collisions, sons, sélection) et verrouillage de la disposition des panneaux
+- Compteur FPS, profileur et axes du monde placés **dans la vue 3D**, jamais sous un panneau
+- **Annuler / Rétablir** global (ajouts et suppressions d'objets, leurs réglages d'animation, terrain, relief, matériaux, éclairage, machines à états, contrôles du jeu)
 - Objets nommables, avec un **identifiant unique et stable** (affiché dans l'Inspecteur, conservé à l'enregistrement et à l'annulation)
 - Interface **multilingue** (français / anglais), extensible par un fichier texte et une ligne de code
 
@@ -119,8 +124,11 @@ Moteur de jeu vidéo 3D en **C++ / Vulkan** avec éditeur intégré, développé
 
 - Bibliothèque **miniaudio** : WAV, MP3, FLAC et OGG
 - **Effets sonores** joués d'un appel, avec volume et hauteur (vitesse de lecture) ; plusieurs peuvent se superposer
+- **Son 3D** : un son posé dans le monde ou accroché à un objet baisse avec la distance (distances réglables par son) et change de hauteur en mouvement (**effet Doppler**) ; on entend depuis la caméra ou depuis la tête du personnage suivi
+- **Sources sonores** réglées dans l'Inspecteur (en boucle, lancées au Play ou par un script), avec écoute dans l'éditeur et sphères de portée dans la vue ; **Ajouter → Source sonore** en pose une seule, sous forme d'objet vide
 - **Musique** lue en continu depuis le disque (pas de gros fichier en mémoire), avec **fondu enchaîné** d'un morceau à l'autre
 - Trois **volumes** qui se multiplient : général, musique et effets, réglables depuis Lua et remis à 1 au Stop
+- Les sons suivent la **pause et le ralenti** du jeu (réglable dans le panneau Audio), sauf les sons d'interface
 
 ### Import / export
 
@@ -250,6 +258,7 @@ MonNiveau/
 │   ├── textures/
 │   ├── materiaux/
 │   ├── anims/        # fichiers d'animation et machines à états (.animsm)
+│   ├── sons/         # effets et musiques
 │   └── prefabs/      # modèles d'objets réutilisables (.prefab)
 ├── code/
 │   └── main.lua      # script de scène (start / update)
@@ -260,28 +269,31 @@ MonNiveau/
 
 ## Contrôles
 
-Les touches de l'éditeur ci-dessous sont **réassignables** dans **Paramètres → Contrôles**, au clavier comme à la manette. Celles du jeu se règlent à part, dans **Contrôles du jeu** (voir [Contrôles du jeu](#contrôles-du-jeu)).
+Les touches de l'éditeur ci-dessous sont celles du préréglage **Moteur**. Elles sont **réassignables** dans **Paramètres → Contrôles**, au clavier comme à la manette, et les gestes de souris dans **Paramètres → Navigation**. Un **préréglage** change tout d'un coup (voir [Préréglages](#préréglages)). Celles du jeu se règlent à part, dans **Contrôles du jeu** (voir [Contrôles du jeu](#contrôles-du-jeu)).
 
 ### Navigation
 
 | Action | Commande |
 |---|---|
-| Orbiter | Clic droit (ou clic molette) + souris |
-| Panoramique | Maj + clic droit + souris |
-| Zoom | Molette |
+| Tourner autour | Clic molette (ou clic droit) + souris |
+| Déplacer (panoramique) | `Maj` + clic molette + souris |
+| Zoomer | Molette, ou `Ctrl` + clic molette glissé |
 | Centrer sur la sélection | `F` ou `.` du pavé numérique |
-| Basculer en caméra libre | `Tab` |
-| Se déplacer (caméra libre) | `Z` `Q` `S` `D`, `Espace` / `Maj` |
-| Accélérer | `Ctrl` |
-| Sans souris à trois boutons | `Alt` + clic gauche glissé remplace le clic molette (`Alt` + `Ctrl` glissé : zoom) |
+| Voler (caméra libre) | `Tab` pour entrer et sortir |
+| Se déplacer en vol | `Z` `Q` `S` `D` (par leur place : `W` `A` `S` `D` en QWERTY), `Espace` / `Maj` pour monter / descendre |
+| Aller plus vite en vol | `Ctrl` |
+| Sans souris à trois boutons | `Alt` + clic gauche remplace le clic molette (`Alt` + `Ctrl` + clic gauche glissé : zoom) |
 
-Les vitesses d'orbite, de panoramique et de zoom se règlent dans **Paramètres → Navigation**. Le **mode pavé tactile** y fait orbiter la vue au défilement à deux doigts (`Maj` : panoramique, `Ctrl` ou pincement : zoom).
+Chaque geste (tourner, déplacer, zoomer, **voler en tenant un bouton**) se règle dans **Paramètres → Navigation** : un bouton de souris, avec exactement les `Ctrl` / `Maj` / `Alt` cochés. Le vol au geste fonctionne comme dans Unity ou Unreal : tant que le bouton est tenu dans la vue, on vole avec `Z` `Q` `S` `D` ; au relâchement, la souris revient où elle était. Le **mode pavé tactile** fait orbiter la vue au défilement à deux doigts (`Maj` : panoramique, `Ctrl` ou pincement : zoom).
 
 ### Édition
 
 | Action | Commande |
 |---|---|
-| Translation / Rotation / Échelle | `W` / `E` / `R` |
+| Ajouter un objet | Menu **Ajouter** |
+| Sélectionner dans la vue | Clic sur l'objet, ou sur l'icône d'un objet vide ; `Ctrl` + clic pour ajouter à la sélection |
+| Translation / Rotation / Échelle | `W` / `E` / `R` (par leur place : `Z` / `E` / `R` en AZERTY) |
+| Basculer Global / Local | `X` |
 | Aligner pendant la manipulation | Maintenir `Maj` |
 | Ajouter à la sélection | `Ctrl` + clic dans la Hiérarchie |
 | Sélectionner une plage | `Maj` + clic dans la Hiérarchie |
@@ -293,6 +305,23 @@ Les vitesses d'orbite, de panoramique et de zoom se règlent dans **Paramètres 
 | Annuler / Rétablir | `Ctrl+Z` / `Ctrl+Y` |
 | Saisir une valeur dans un curseur | `Ctrl` + clic |
 | Quitter | Menu **Fichier**, ou la croix de la fenêtre |
+
+Les raccourcis se reconnaissent par leur **lettre** : `Ctrl+Z` est la touche marquée Z, sur un clavier AZERTY comme QWERTY. Seuls les outils `W` / `E` / `R` et le déplacement en vol suivent la **place** des touches, pour rester sous la main. Pendant un vol, les raccourcis d'édition sont coupés.
+
+### Préréglages
+
+La liste **Préréglage**, dans **Paramètres → Contrôles** et **Paramètres → Navigation**, reprend les habitudes d'un autre logiciel : touches du clavier et gestes de souris. La manette et les vitesses ne changent pas. Modifier ensuite une touche affiche **Personnalisé**.
+
+| Préréglage | Outils | Dupliquer | Supprimer | Souris |
+|---|---|---|---|---|
+| Moteur | `W` / `E` / `R` | `Ctrl+D` | `Suppr` | Clic molette pour tourner, `Maj` / `Ctrl` + clic molette pour déplacer / zoomer |
+| Blender | `G` / `R` / `S` | `Maj+D` | `X` ou `Suppr` | Comme le Moteur |
+| Maya | `W` / `E` / `R` | `Ctrl+D` | `Suppr` | `Alt` + clic gauche / molette / droit pour tourner / déplacer / zoomer |
+| Unity | `W` / `E` / `R` | `Ctrl+D` | `Suppr` | `Alt` + clic gauche / droit pour tourner / zoomer, clic molette pour déplacer, vol au clic droit |
+| Unreal Engine | `W` / `E` / `R` | `Ctrl+W` | `Suppr` | Comme Unity |
+| Godot | `W` / `E` / `R` | `Ctrl+D` | `Suppr` | Comme le Moteur, plus le vol au clic droit |
+
+Avec Unity, Unreal Engine et Godot, `E` monte et `A` descend pendant le vol (leurs `E` / `Q`, par la place). Sous Linux, le bureau peut réserver `Alt` + glisser au déplacement des fenêtres : à désactiver dans ses réglages pour utiliser Maya, Unity ou Unreal Engine.
 
 ### Timeline d'animation
 
@@ -314,12 +343,12 @@ Le bouton **Paramètres**, à droite de la barre de menus, ouvre une page qui re
 | Rubrique | Contenu |
 |---|---|
 | Général | Langue, Agrandir en Play |
-| Navigation | Orbite autour de la sélection, mode pavé tactile, vitesses de la caméra, plans de coupe, vitesse de vol |
-| Contrôles | Touches et boutons de manette de l'éditeur |
+| Navigation | Orbite autour de la sélection, mode pavé tactile, préréglage, gestes de souris (tourner, déplacer, zoomer, voler), souris à trois boutons émulée, vitesses de la caméra, plans de coupe, vitesse de vol |
+| Contrôles | Préréglage, touches et boutons de manette de l'éditeur |
 | Affichage | Grille de repère, axes du monde, gizmo du soleil, compteur FPS, profileur, collisions |
-| Graphismes | Carte graphique (avec redémarrage), rayon de la zone d'ombre |
+| Graphismes | Carte graphique (avec redémarrage), VSync et plafond d'images, filtrage anisotrope, rayon de la zone d'ombre |
 | Édition | Pas d'alignement en translation, rotation et échelle |
-| Apparence | Thème, verrouillage des panneaux, couleurs avancées |
+| Apparence | Thème, couleurs de l'éditeur (standard ou adaptées aux daltoniens), verrouillage des panneaux, couleurs avancées |
 
 Tout est enregistré dans `preferences.txt`, dans le dossier d'où le moteur est lancé, quand on referme la page et quand on quitte. Le fichier garde aussi la liste des panneaux ouverts (menu **Fenêtres**). C'est un fichier texte lisible, une ligne `clé=valeur` par réglage ; une valeur absente ou illisible reprend sa valeur par défaut. Les réglages qui appartiennent à la scène (exposition, lumière, caméra de jeu) restent enregistrés avec le projet, dans `scene.json`.
 
@@ -494,17 +523,39 @@ end
 
 function update(dt)
     if Engine.wasActionPressed("jump") then
-        Engine.playSound("assets/sons/saut.wav", 1, 0.9 + math.random() * 0.2)   -- hauteur un peu variée
+        -- hauteur un peu variée à chaque saut
+        Engine.playSound("assets/sons/saut.wav", { pitch = 0.9 + math.random() * 0.2 })
     end
 end
 ```
 
-- Un **effet** (`playSound`) est chargé en entier puis joué ; plusieurs peuvent se superposer. Pour la `hauteur`, 1 est la vitesse normale, 2 une octave au-dessus et plus rapide.
+- Un **effet** (`playSound`) est chargé en entier puis joué ; plusieurs peuvent se superposer. Ses réglages passent par une table d'options, toutes facultatives : `volume`, `pitch` (la hauteur : 1 est la vitesse normale, 2 une octave au-dessus et plus rapide) et `ui`.
 - La **musique** (`playMusic`) est lue au fil de l'eau depuis le disque. Lancer un autre morceau fait un fondu enchaîné : l'ancien s'efface pendant que le nouveau monte.
 - Les **volumes** `master`, `music` et `effects` se multiplient : `master` agit sur tout. Ils sont remis à 1 au Stop.
 - Un fichier introuvable est signalé une seule fois dans la Console, sans arrêter le script.
 
-Le son est pour l'instant « dans la tête » : il ne dépend pas de la position des objets. Le son 3D est prévu.
+### Son 3D
+
+Un son peut avoir une **position** : il est alors plus fort près de l'oreille et plus faible au loin.
+
+- `Engine.playSoundAt("chemin", x, y, z, [options])` pose un effet dans le monde, joué une fois (une explosion, un impact).
+- `Engine.playSoundOn(i, "chemin", [options])` accroche un son à l'objet `i`, qu'il suit dans ses déplacements ; avec `loop = true`, il tourne jusqu'à `Engine.stopSound(numéro)`.
+- `minDistance` (1 m par défaut) : jusqu'à cette distance, le son est à plein volume. `maxDistance` (50 m) : au-delà, il ne baisse plus.
+- `doppler` : le son monte quand la source ou l'oreille s'approchent vite, et descend quand elles s'éloignent. 1 est réaliste, 0 le désactive (pour une musique), 2 l'exagère.
+
+L'**oreille** est la caméra. Cocher **Écouter depuis la cible** dans le panneau Caméra (ou `Engine.setListenFromTarget(true)`) la place sur la tête du personnage suivi, ce qui convient mieux à une caméra à la troisième personne.
+
+### Sources sonores
+
+Sans écrire de script, l'Inspecteur donne une **source sonore** à un objet : **Choisir un son…**, puis le volume, la hauteur, les distances, le Doppler et trois cases : **Boucler**, **Jouer au démarrage** (sinon, un script la lance avec `Engine.playObjectSound(i)`) et **Son d'interface**. Par défaut, une source est une ambiance : en boucle et lancée au Play (un feu, une rivière, une machine).
+
+- **Écouter** joue la source dans l'éditeur, avec ses réglages du moment.
+- Deux **sphères** montrent sa portée dans la vue : la distance minimale et la distance maximale.
+- **Ajouter → Source sonore…** pose une source seule : un objet vide, affiché avec une icône de haut-parleur, nommé comme le fichier choisi.
+
+### Pause et ralenti
+
+Avec `Engine.setTimeScale`, les **effets** sont mis en pause avec le jeu, puis reprennent là où ils en étaient ; au ralenti, ils jouent plus lentement et plus grave. Le panneau **Audio** règle ce comportement pour la scène : **Les effets suivent le temps du jeu** (coché par défaut) et **La musique suit le temps du jeu** (décoché : la musique continue dans le menu pause). Un son lancé avec `ui = true`, ou une source cochée **Son d'interface**, n'est jamais touché : c'est pour les sons des menus.
 
 ## Scripting
 
@@ -554,7 +605,7 @@ end
 | `Engine.wasActionReleased("jump")` | Action relâchée à cette image |
 | `Engine.getActionValue("sprint")` | Valeur de 0 à 1, progressive au stick ou à la gâchette |
 | `Engine.getAxis("move_left", "move_right")` | Valeur de -1 à 1 : la seconde action moins la première |
-| `Engine.isKeyDown("W")` | Touche brute du clavier ; à réserver au débogage, les actions sont préférables |
+| `Engine.isKeyDown("W")` | Touche du clavier, désignée par sa lettre (la même en AZERTY et en QWERTY) ; à réserver au débogage, les actions sont préférables |
 | `Engine.log("texte")` | Écrit dans la Console de script |
 | `Engine.setBool(i, "nom", valeur)` | Paramètre booléen de la machine à états |
 | `Engine.setFloat(i, "nom", valeur)` | Paramètre flottant de la machine à états |
@@ -619,7 +670,12 @@ Un objet détruit garde sa place dans la liste : les index des autres objets ne 
 
 | Fonction | Rôle |
 |---|---|
-| `Engine.playSound("chemin", [volume], [hauteur])` | Joue un effet ; volume et hauteur à 1 par défaut |
+| `Engine.playSound("chemin", [options])` | Joue un effet sans position ; options `{ volume, pitch, ui }` |
+| `Engine.playSoundAt("chemin", x, y, z, [options])` | Effet posé dans le monde, joué une fois ; options `{ volume, pitch, minDistance, maxDistance, doppler, ui }` |
+| `Engine.playSoundOn(i, "chemin", [options])` | Son qui suit l'objet `i` (mêmes options, plus `loop`) ; rend un numéro pour `stopSound`, ou `nil` |
+| `Engine.stopSound(numéro)` | Arrête un son lancé par `playSoundOn` |
+| `Engine.playObjectSound(i)` / `Engine.stopObjectSound(i)` | Lance (du début) ou arrête la source sonore de l'objet `i`, réglée dans l'Inspecteur |
+| `Engine.setListenFromTarget(true)` | On entend depuis la cible de la caméra de jeu, et non depuis la caméra |
 | `Engine.playMusic("chemin", [volume], [fondu])` | Lance une musique en boucle, avec un fondu en secondes (1 par défaut) |
 | `Engine.stopMusic([fondu])` | Arrête la musique en fondu (1 s par défaut) |
 | `Engine.setVolume("music", 0.5)` / `Engine.getVolume("music")` | Volume `"master"`, `"music"` ou `"effects"`, de 0 à 1 |
@@ -645,7 +701,7 @@ CDGameEngine/
 ├── game/             # exécutable
 ├── shaders/          # sources GLSL + .spv générés
 ├── lang/             # fichiers de traduction
-├── assets/
+├── assets/           # primitives, textures de base et icônes de l'éditeur (pack Kenney)
 ├── run.sh
 ├── clang-warning.sh
 └── CMakeLists.txt
@@ -653,7 +709,7 @@ CDGameEngine/
 
 ## Feuille de route
 
-1. **Son 3D** : des sons placés dans la scène, plus ou moins forts selon la distance
+1. **Lua** : aide et liste de l'API dans l'éditeur, éditeur de scripts intégré avec autocomplétion, scripts modèles
 2. **Niveaux et sauvegarde** : changer de scène en jeu, enregistrer la partie
 3. **Export du jeu** : un exécutable autonome, sans l'éditeur, avec les versions **Windows** et **macOS**
 4. **Prefabs liés** : instances mises à jour avec leur prefab, prefabs avec enfants
@@ -661,7 +717,7 @@ CDGameEngine/
 6. **Lumières** ponctuelles et projecteurs, **végétation** et **peinture de texture** au pinceau sur le terrain, **effets** et particules
 7. **Cinématiques**, puis une **fenêtre de démarrage** dédiée et, à plus long terme, les jeux 2D
 
-Physique, plus tard : zones de déclenchement et événements de collision dans Lua, formes issues du mesh, matériaux physiques (rebond, friction), physique des objets enfants. Aussi : le déplacement issu de l'animation (root motion), les cascaded shadow maps pour les grands terrains, et une barre de chargement pour les gros projets.
+Physique, plus tard : zones de déclenchement et événements de collision dans Lua, formes issues du mesh, matériaux physiques (rebond, friction), physique des objets enfants. Son, plus tard : les murs qui étouffent le son et la réverbération des pièces. Aussi : le déplacement issu de l'animation (root motion), les cascaded shadow maps pour les grands terrains, et une barre de chargement pour les gros projets.
 
 ## Licence
 
@@ -673,6 +729,6 @@ Les icônes de l'éditeur (`assets/icons/kenney_game-icons/`) viennent du pack �
 - `build/`, `build-release/`, `build-clang/`, les `.spv`, `logs/`, `imgui.ini` et `preferences.txt` sont régénérables ou personnels : ils ne sont pas versionnés (voir `.gitignore`).
 - GLFW, GLM, Jolt Physics et miniaudio étant récupérés par CMake, une connexion Internet est nécessaire à la première configuration.
 - Les assets fournis avec un moteur doivent être librement redistribuables. Le contenu créé par Epic (mannequin d'Unreal, MetaHumans, Megascans) est licencié pour un usage avec Unreal Engine uniquement et n'a donc pas sa place ici.
-- Le personnage de test provient de Mixamo et appartient à Adobe. Il sert uniquement à tester les fonctionnalités et doit être remplacé avant toute distribution.
+- Le personnage de test venait de Mixamo et appartient à Adobe : il a été retiré du dépôt, et une capsule le remplacera dans les primitives. On peut toujours importer un personnage Mixamo dans un projet, pour un usage personnel.
 
 Ce README est rédigé avec l'aide d'une IA.
