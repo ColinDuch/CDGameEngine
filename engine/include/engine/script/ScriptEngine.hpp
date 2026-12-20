@@ -15,6 +15,17 @@ class PhysicsWorld;
 class AudioSystem;
 class Camera;
 struct GameCamera;
+// une fonctione de l'api lua, qui enregistre et la docuemnte
+// les textes sont en anglais mais la trad doit fonctionné
+struct LuaApiEntry {
+    const char* name;               // les nom dans lua engine.leNom
+    int (*function)(lua_State*);    // la fonction c++ appelée
+    const char* category;           // "objets", input, "physics",...
+    const char* params;             // lme contenu des paramètres
+    const char* returns;            // ce qui est renvoyé "" si rien
+    const char* description;        // quelques phrases pour expliqué 
+    const char* example;            // une ligne d'exemple, à sopier si besoin 
+};
 
 // Un état Lua par script : le script de scène (code/main.lua) et un script
 // par objet (SceneObject::scriptPath). Chaque script reçoit un global `self`
@@ -26,6 +37,9 @@ public:
 
     ScriptEngine(const ScriptEngine&) = delete;
     ScriptEngine& operator=(const ScriptEngine&) = delete;
+    // toute l'api lua, une ligne par fonctione : sert pour enregistrer 
+    // dans la doc (paneau d'aide et docs/API_LUA.md) écrit automatiquement car la flemme 
+    static const std::vector<LuaApiEntry>& apiList();
 
     void setWindow(GLFWwindow* w) { windowHandle = w; }
     void setGameInput(const GameInput* g) { gameInput = g; }

@@ -16,6 +16,7 @@ add_library(engine STATIC
     src/ui/ImGuiLayer.cpp
 
     src/script/ScriptEngine.cpp
+    src/script/ScriptApiList.cpp
 
     src/physics/PhysicsWorld.cpp
 
