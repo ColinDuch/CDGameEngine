@@ -546,6 +546,10 @@ private:
     void closeAllScripts();                     // changement de projet, enregistre puis ferme
     void createScript(const std::string& name); // code/<nom>.lua avec un modèle, pour l'instant (ajout de la possibilité de créer un fichier dans un sous dossier plus tard)
     std::string newScriptName;                  // le nom du nouveau script
+    int scriptTabToClose = -1;                    // onglet modifié dont on demande l'enregistrement (-1 si aucun)
+    bool askCloseScript = false;                // la fenêtre enregitrer les modification s'ouvre si oui
+    std::string modifiedScriptNames() const;     
+    void saveProject();                         // enregistre la scène et les scripts
 
     std::shared_ptr<Mesh> previewSphere;
     uint32_t previewIndexCount = 0;

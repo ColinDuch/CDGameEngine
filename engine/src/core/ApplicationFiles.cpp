@@ -378,3 +378,9 @@ void Application::drawStartupPanel() {
         ImGui::EndPopup();
     }
 }
+
+// fichier enregistrer tout le travail, la scène et les scripts 
+void Application::saveProject() {
+    saveScene();
+    saveAllScripts();
+}

@@ -129,13 +129,15 @@ void Application::drawScriptEditorPanel(ImGuiID dockspaceId) {
     if (scriptTabs.empty()) {
         ImGui::TextDisabled("%s", Lang::tr("Click a script in the list to open it."));
     } else if (ImGui::BeginTabBar("##scripttabs", ImGuiTabBarFlags_Reorderable)) {
+        int closeNow = -1;      // onglet à fermer après la boucle 
         for (int i = 0; i < static_cast<int>(scriptTabs.size()); ++i) {
             ScriptTab& tab = *scriptTabs[i];
             // le nom affiché change (*), l'identifiant après ### reste le même : l'onglet ne saute pas
             const std::string label = std::filesystem::path(tab.path).filename().string()
                                     + (tab.isModified() ? " *" : "") + "###" + tab.path;
             const ImGuiTabItemFlags flags = (i == selectScriptTab) ? ImGuiTabItemFlags_SetSelected : 0;
-            if (ImGui::BeginTabItem(label.c_str(), nullptr, flags)) {
+            bool open = true;       // passe à false quand on clique sur la croix
+            if (ImGui::BeginTabItem(label.c_str(), &open, flags)) {
                 // Ctrl+S : enregistre le fichier affiché, si le clavier est dans cette fenêtre
                 if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows)
                     && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_S)) {
@@ -150,12 +152,57 @@ void Application::drawScriptEditorPanel(ImGuiID dockspaceId) {
                 tab.editor.Render("##text");    // prend toute la place qui reste
                 ImGui::EndTabItem();
             }
+            if (!open) {
+                if (tab.isModified()) {     // modifié : on demande d'abord
+                    scriptTabToClose = i;
+                    askCloseScript = true;
+                } else {
+                    closeNow = i;
+                }
+            }
         }
         selectScriptTab = -1;   // demande traitée
         ImGui::EndTabBar();
+        if (closeNow >= 0) scriptTabs.erase(scriptTabs.begin() + closeNow);
+    }
+
+    // fermer un onglet modifié : « Enregistrer les modifications ? »
+    const std::string title = std::string(Lang::tr("Save changes?")) + "###closescript";
+    if (askCloseScript) {
+        ImGui::OpenPopup(title.c_str());
+        askCloseScript = false;
+    }
+    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+    if (ImGui::BeginPopupModal(title.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        const bool valid = scriptTabToClose >= 0 && scriptTabToClose < static_cast<int>(scriptTabs.size());
+        if (valid) {
+            const std::string name = std::filesystem::path(scriptTabs[scriptTabToClose]->path).filename().string();
+            ImGui::TextUnformatted(Lang::fmt("Save the changes to %s?", name.c_str()).c_str());
+        }
+        ImGui::Separator();
+        if (ImGui::Button(Lang::tr("Save"))) {
+            // l'enregistrement a échoué : on garde l'onglet, pour ne rien perdre
+            if (valid && saveScript(*scriptTabs[scriptTabToClose])) {
+                scriptTabs.erase(scriptTabs.begin() + scriptTabToClose);
+            }
+            scriptTabToClose = -1;
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(Lang::tr("Don't save"))) {
+            if (valid) scriptTabs.erase(scriptTabs.begin() + scriptTabToClose);
+            scriptTabToClose = -1;
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(Lang::tr("Cancel"))) {
+            scriptTabToClose = -1;
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
     }
     ImGui::End();
-} 
+}
 
 // écrit l'onglet dans son fichier ; l'astérisque disparait 
 bool Application::saveScript(ScriptTab& tab) {
@@ -221,4 +268,15 @@ void Application::closeAllScripts() {
     scriptTabs.clear();
     selectScriptTab = -1;
     scriptTree = ScriptFolder{};
+}
+
+// les noms des scripts modifié et pas encore enregsitré séparé par une virgule
+std::string Application::modifiedScriptNames() const {
+    std::string names;
+    for (const auto& tab : scriptTabs) {
+        if (!tab->isModified()) continue;
+        if (!names.empty()) names += ", ";
+        names += std::filesystem::path(tab->path).filename().string();
+    }
+    return names;
 }

@@ -10,7 +10,8 @@
 void Application::updateCamera(float deltaTime) {
     // Échap : tout désélectionner. Placé ICI et pas dans updateEditorCamera,
     // sinon les gardes (souris sur un panneau, mode jeu, caméra libre) le bloqueraient.
-    if (input.wasPressed(ACTION_DESELECT) && !ImGui::GetIO().WantTextInput && ! settingsOpen && !capturingKey()) {
+    if (input.wasPressed(ACTION_DESELECT) && !ImGui::GetIO().WantTextInput && ! settingsOpen && !capturingKey()
+        && editorMode != EditorMode::Script) {
         selectedObjectIndex = -1;
         terrainSelected = false;
         sunSelected = false;

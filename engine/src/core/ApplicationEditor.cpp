@@ -524,6 +524,9 @@ void Application::setEditorMode(EditorMode m) {
         orbitDistance = savedOrbitDistance;
     }
 
+    // la liste des scripts à jour lors des entré dans l'éditeur de script
+    if (m == EditorMode::Script) refreshScriptFiles();
+    // on quitte les scripts on enregistre sur le disque 
     if (editorMode == EditorMode::Script) saveAllScripts();
 
     editorMode = m;

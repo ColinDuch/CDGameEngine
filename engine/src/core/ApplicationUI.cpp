@@ -930,11 +930,14 @@ void Application::drawQuitPopup() {
         } else {
             ImGui::TextDisabled(Lang::tr("Project: %s"), currentProjectDir.c_str());
         }
+        // pour les scripts on dit aussi « Enregistrer et redémarrer » 
+        const std::string unsaved = modifiedScriptNames();
+        if (!unsaved.empty()) ImGui::TextColored(asVec4(palette().textWarning), Lang::tr("Unsaved scripts: %s"), unsaved.c_str());
         ImGui::Separator();
 
         if (!currentProjectDir.empty()) {
             if (ImGui::Button(Lang::tr("Save and quit"), ImVec2(180, 0))) {
-                saveScene();
+                saveProject();
                 quitting = true;
                 ImGui::CloseCurrentPopup();
             }
@@ -1015,9 +1018,12 @@ void Application::drawRestartPopup() {
     if (!ImGui::BeginPopupModal(title.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return;
 
     ImGui::Text("%s", Lang::tr("The engine closes and reopens with the chosen GPU."));
+    // pour les scripts on dit aussi « Enregistrer et redémarrer » 
+    const std::string unsaved = modifiedScriptNames();
+    if (!unsaved.empty()) ImGui::TextColored(asVec4(palette().textWarning), Lang::tr("Unsaved scripts: %s"), unsaved.c_str());
     ImGui::Separator();
     auto restart =[&](bool save) {
-        if (save) saveScene();
+        if (save) saveProject();
         restartRequested = true;
         quitting = true;            // la boucle de run() s'arrête à la fin de cette image
         ImGui::CloseCurrentPopup();
