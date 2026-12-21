@@ -1,28 +1,20 @@
 #include <engine/core/Application.hpp>
-#include <engine/core/Config.hpp>
 #include <engine/core/Localization.hpp>
-#include <engine/core/UiHelpers.hpp>
 #include <engine/core/MathUtils.hpp>
 
 #include <engine/scene/AnimStateMachineSerializer.hpp>
 
-#include <engine/renderer/UniformBufferObject.hpp>
-#include <engine/renderer/GriGeometry.hpp>
-#include <engine/renderer/Frustum.hpp>
+#include <glm/glm.hpp>
+#include <glm/gtc/quaternion.hpp>
 
-#include <glm/gtc/type_ptr.hpp>
-#include <glm/gtc/matrix_transform.hpp>
-#include <stdexcept>
-#include <chrono>
-#include <ImGuiFileDialog.h>
-#include <ImGuizmo.h>
-#include <imgui.h>
-#include <filesystem>
-#include <fstream>
-#include <iostream>
-#include <cstdio>
 #include <algorithm>
+#include <cmath>
+#include <filesystem>
 #include <functional>
+#include <iterator>
+#include <memory>
+#include <string>
+#include <vector>
 
 void Application::updateWorldMatrices() {
     const int n = static_cast<int>(sceneObjects.size());
