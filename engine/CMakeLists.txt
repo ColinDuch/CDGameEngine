@@ -10,6 +10,7 @@ add_library(engine STATIC
     src/core/ApplicationHud.cpp
     src/core/ApplicationTerrainUI.cpp
     src/core/ApplicationEditor.cpp
+    src/core/ApplicationCamera.cpp
     src/core/ApplicationScene.cpp
     src/core/ApplicationStateMachine.cpp
     src/core/GameInput.cpp
