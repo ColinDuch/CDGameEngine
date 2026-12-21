@@ -4,7 +4,7 @@
 #include <engine/core/UiHelpers.hpp>
 
 #include <engine/renderer/UniformBufferObject.hpp>
-#include <engine/renderer/GriGeometry.hpp>
+#include <engine/renderer/GridGeometry.hpp>
 #include <engine/renderer/TextureCache.hpp>
 #include <engine/renderer/Frustum.hpp>
 
