@@ -1,29 +1,24 @@
 #include <engine/core/Application.hpp>
-#include <engine/core/Config.hpp>
 #include <engine/core/Localization.hpp>
-#include <engine/core/UiHelpers.hpp>
 #include <engine/core/LoadTimer.hpp>
 
-#include <engine/renderer/UniformBufferObject.hpp>
-#include <engine/renderer/GridGeometry.hpp>
-#include <engine/renderer/Frustum.hpp>
+#include <engine/renderer/BoneBuffer.hpp>
+#include <engine/renderer/MeshCache.hpp>
+#include <engine/renderer/Model.hpp>
 
 #include <engine/scene/AnimStateMachineSerializer.hpp>
+#include <engine/scene/SceneSerializer.hpp>
 
-#include <glm/gtc/type_ptr.hpp>
-#include <glm/gtc/matrix_transform.hpp>
-#include <stdexcept>
-#include <chrono>
-#include <ImGuiFileDialog.h>
-#include <ImGuizmo.h>
-#include <imgui.h>
-#include <filesystem>
-#include <fstream>
-#include <iostream>
-#include <cstdio>
+#include <glm/glm.hpp>
+
 #include <algorithm>
-#include <functional>
-#include <string_view>
+#include <cmath>
+#include <exception>
+#include <filesystem>
+#include <iostream>
+#include <memory>
+#include <string>
+#include <vector>
 
 int Application::createMaterial(const std::string& name) {
     auto varMaterial = std::make_shared<MaterialAsset>(

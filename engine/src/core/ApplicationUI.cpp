@@ -16,7 +16,6 @@
 #include <imgui_internal.h> // ImguiDockNode : le rectangle de la vue 3D
 #include <algorithm>
 #include <cmath>
-#include <algorithm>
 #include <misc/cpp/imgui_stdlib.h>
 #include <cctype>
 
