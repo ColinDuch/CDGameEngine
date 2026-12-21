@@ -14,6 +14,7 @@ add_library(engine STATIC
     src/core/ApplicationViewport.cpp
     src/core/ApplicationOverlays.cpp
     src/core/ApplicationScene.cpp
+    src/core/ApplicationPlay.cpp
     src/core/ApplicationStateMachine.cpp
     src/core/GameInput.cpp
     src/core/ApplicationGameInput.cpp
