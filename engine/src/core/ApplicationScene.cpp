@@ -1422,6 +1422,7 @@ void Application::setModelYUp(int meshIdx, bool on) {
 }
 
 std::string Application::projectPath(const std::string& rel) const {
+    if (rel.empty()) return rel;    // pas de fichier : surtout pas le dossier du projet lui même 
     namespace fs = std::filesystem;
     const fs::path candidate = fs::path(currentProjectDir) / rel;
     std::error_code ec;
