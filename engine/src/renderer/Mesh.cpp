@@ -125,7 +125,7 @@ Mesh::Mesh(const VulkanContext& ctx,
         if (yUpToZUp) {
             for (auto& v : data.vertices) {
                 v.position = glm::vec3(v.position.x, -v.position.z, v.position.y);
-                v.normal = glm::vec3(v.normal.x, -v.normal.z, v.position.y);
+                v.normal = glm::vec3(v.normal.x, -v.normal.z, v.normal.y);
                 v.tangent = glm::vec3(v.tangent.x, -v.tangent.z, v.tangent.y);
             }
         }
