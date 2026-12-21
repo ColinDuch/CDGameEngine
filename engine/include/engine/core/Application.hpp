@@ -57,6 +57,8 @@
 #include <string>
 #include <unordered_map>
 
+struct ScriptTab;       // un fichier ouvert dans l'éditeurde scripts, décrit dans ScriptTab.hpp
+
 class Application {
 public:
     Application();
@@ -523,10 +525,19 @@ private:
 
     float exposure = 1.0f;
 
-    enum class EditorMode { Scene, Material, Animation };
+    enum class EditorMode { Scene, Material, Animation, Script };
     EditorMode editorMode = EditorMode::Scene;
     void setEditorMode(EditorMode m);
     void frameOrbit(const glm::vec3& center, float distance, float yaw, float pitch);
+
+    // ---- Editeur de scripts (mode script) ----
+    std::vector<std::string> scriptFiles;               // les .lua du dossier code/, relatif au projet
+    std::vector<std::unique_ptr<ScriptTab>> scriptTabs;  // les fichier opuvert, un par onglet
+    int selectScriptTab = -1;                           // onglet à mettre devant à la prochaine image -1 = rien
+    void refreshScriptFiles();
+    void openScript(const std::string& rel);
+    void drawScriptFilesPanel();
+    void drawScriptEditorPanel(ImGuiID dockspaceId);
 
     std::shared_ptr<Mesh> previewSphere;
     uint32_t previewIndexCount = 0;

@@ -85,6 +85,8 @@ void Application::drawMenuBar() {
             setEditorMode(EditorMode::Material);
         if (ImGui::MenuItem(Lang::tr("Animation editor"), nullptr, editorMode == EditorMode::Animation))
             setEditorMode(EditorMode::Animation); 
+        if (ImGui::MenuItem(Lang::tr("Script editor"), nullptr, editorMode == EditorMode::Script))
+            setEditorMode(EditorMode::Script);
 
         // les panneaux de l'éditeur ; tous les réglages sont dans Paramètres
         if (ImGui::BeginMenu(Lang::tr("Windows"))) {
@@ -414,7 +416,7 @@ void Application::drawMaterialPanel() {
 // les raccourcis de l'éditeur, réglables dans paramètres -> controles
 void Application::handleEditorShortcuts() {
     // en train d'écrire ou de choisir  une touche : les lettres ne sont pas des racoourcis 
-    if (ImGui::GetIO().WantTextInput || capturingKey() || settingsOpen) return;
+    if (ImGui::GetIO().WantTextInput || capturingKey() || settingsOpen || editorMode == EditorMode::Script) return;
 
     if (input.wasPressed(ACTION_TOGGLE_CURSOR)) window->toggleCursorLock();
     if (isPlaying) return;
@@ -493,6 +495,12 @@ void Application::buildUI() {
         drawTimelinePanel();
         drawCameraPanel();
         drawStateMachinePanel();
+    
+    } else if (editorMode == EditorMode::Script) {
+        drawScriptFilesPanel();
+        drawScriptEditorPanel(dockspaceId);
+        drawScriptConsole();
+        drawLuaHelpPanel();
 
     } else {
         drawMaterialPanel();

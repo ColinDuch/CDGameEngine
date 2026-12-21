@@ -18,6 +18,7 @@ add_library(engine STATIC
     src/core/ApplicationPrefs.cpp
     src/core/ApplicationFiles.cpp
     src/core/ApplicationPrefabs.cpp
+    src/core/ApplicationScriptEditor.cpp
     src/core/ApplicationStateMachine.cpp
     src/core/GameInput.cpp
     src/core/ApplicationGameInput.cpp

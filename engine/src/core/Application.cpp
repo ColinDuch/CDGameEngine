@@ -2,6 +2,7 @@
 #include <engine/core/Config.hpp>
 #include <engine/core/Localization.hpp>
 #include <engine/core/UiHelpers.hpp>
+#include <engine/core/ScriptTab.hpp>
 
 #include <engine/renderer/UniformBufferObject.hpp>
 #include <engine/renderer/GridGeometry.hpp>

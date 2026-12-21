@@ -42,6 +42,7 @@ Play=Jouer
 Scene=Scène
 Material editor=Éditeur de matériaux
 Animation editor=Éditeur d'animation
+Script editor=Éditeur de scripts
 Windows=Fenêtres
 Hierarchy=Hiérarchie
 Inspector=Inspecteur
@@ -422,6 +423,12 @@ Active script: %s=Script actif : %s
 yes=oui
 no=non
 (no message)=(aucun message)
+
+# ---- Éditeur de scripts ----
+Scripts=Scripts
+Refresh=Actualiser
+No script in code/.=Aucun script dans code/.
+Click a script in the list to open it.=Clique sur un script de la liste pour l'ouvrir.
 
 # ---- Aide Lua ----
 Search...=Rechercher...

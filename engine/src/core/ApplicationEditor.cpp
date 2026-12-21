@@ -487,7 +487,7 @@ void Application::setEditorMode(EditorMode m) {
     if (m == editorMode) return;
 
     // on quitte la scène et on change l'orientation de la caméra
-    if (m == EditorMode::Scene) {
+    if (editorMode == EditorMode::Scene) {
         savedCamPos = camera->getPosition();
         savedCamYaw = camera->getYaw();
         savedCamPitch = camera->getPitch();
@@ -519,10 +519,12 @@ void Application::setEditorMode(EditorMode m) {
             dist = std::max(1.0f, radius * 2.2f);
         }
         frameOrbit(center , dist, 150.0f, -10.0f);
-    } else {
+    } else if (m == EditorMode::Scene) {
         camera->setState(savedCamPos, savedCamYaw, savedCamPitch);
         orbitDistance = savedOrbitDistance;
     }
+
+    if (m == EditorMode::Script) refreshScriptFiles();
 
     editorMode = m;
 }

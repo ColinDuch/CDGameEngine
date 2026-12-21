@@ -81,6 +81,7 @@ FetchContent_MakeAvailable(miniaudio)   # pas de CMakeLists chez lui : on prend 
 set(IMGUI_DIR ${CMAKE_SOURCE_DIR}/engine/third_party/imgui)
 set(IMGUIZMO_DIR ${CMAKE_SOURCE_DIR}/engine/third_party/ImGuizmo/src)
 set(IMGUIFILEDIALOG_DIR ${CMAKE_SOURCE_DIR}/engine/third_party/ImGuiFileDialog)
+set(IMGUICOLORTEXTEDIT_DIR ${CMAKE_SOURCE_DIR}/engine/third_party/ImGuiColorTextEdit)
 
 add_library(imgui STATIC
     ${IMGUI_DIR}/imgui.cpp
@@ -93,6 +94,7 @@ add_library(imgui STATIC
     ${IMGUI_DIR}/backends/imgui_impl_vulkan.cpp
     ${IMGUIZMO_DIR}/ImGuizmo.cpp
     ${IMGUIFILEDIALOG_DIR}/ImGuiFileDialog.cpp
+    ${IMGUICOLORTEXTEDIT_DIR}/TextEditor.cpp
 )
 
 target_include_directories(imgui PUBLIC
@@ -100,6 +102,7 @@ target_include_directories(imgui PUBLIC
     ${IMGUI_DIR}/backends
     ${IMGUIZMO_DIR}
     ${IMGUIFILEDIALOG_DIR}
+    ${IMGUICOLORTEXTEDIT_DIR}
 )
 
 target_link_libraries(imgui PUBLIC glfw Vulkan::Vulkan)
