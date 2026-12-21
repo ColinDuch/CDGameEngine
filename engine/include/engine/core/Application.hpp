@@ -7,6 +7,7 @@
 #include <engine/core/GameCamera.hpp>
 #include <engine/core/FrameProfiler.hpp>
 #include <engine/core/EditorNavigation.hpp>
+#include <engine/core/ScriptFolder.hpp>
 
 #include <engine/audio/AudioSystem.hpp>
 
@@ -531,16 +532,18 @@ private:
     void frameOrbit(const glm::vec3& center, float distance, float yaw, float pitch);
 
     // ---- Editeur de scripts (mode script) ----
-    std::vector<std::string> scriptFiles;               // les .lua du dossier code/, relatif au projet
-    std::vector<std::unique_ptr<ScriptTab>> scriptTabs;  // les fichier opuvert, un par onglet
+    ScriptFolder scriptTree;                            // l'arborescence de code/
+    std::vector<std::unique_ptr<ScriptTab>> scriptTabs; // les fichier opuvert, un par onglet
     int selectScriptTab = -1;                           // onglet à mettre devant à la prochaine image -1 = rien
     void refreshScriptFiles();
     void openScript(const std::string& rel);
     void drawScriptFilesPanel();
     void drawScriptEditorPanel(ImGuiID dockspaceId);
+    void drawScriptFolder(const ScriptFolder& folder);  // un dossier de la liste, et ses sous dossiers
 
     bool saveScript(ScriptTab& tab);            // écrit le fichier : false si impossible
     void saveAllScripts();                      // tous les onglet modifiés 
+    void closeAllScripts();                     // changement de projet, enregistre puis ferme
     void createScript(const std::string& name); // code/<nom>.lua avec un modèle, pour l'instant (ajout de la possibilité de créer un fichier dans un sous dossier plus tard)
     std::string newScriptName;                  // le nom du nouveau script
 

@@ -181,8 +181,10 @@ void Application::drawFileDialogs() {
 
     if (ImGuiFileDialog::Instance()->Display("OpenProjectDlg")) {
         if (ImGuiFileDialog::Instance()->IsOk()) {
+            closeAllScripts();      // les onglets ouverts qui appartiennent au précédent projet
             currentProjectDir = ImGuiFileDialog::Instance()->GetCurrentPath();
             loadScene();
+            refreshScriptFiles();   // la liste du nouveau projet
         }
         projectFlowBusy = false;
         ImGuiFileDialog::Instance()->Close();
@@ -200,8 +202,10 @@ void Application::drawFileDialogs() {
         if (ImGui::Button(Lang::tr("Create"))) {
             std::string name = projectNameBuf;
             if (!name.empty()) {
+                closeAllScripts();      // les onglets ouverts du projet précédent
                 currentProjectDir = (std::filesystem::path(pendingProjectParent) / name).string();
                 saveScene();
+                refreshScriptFiles();   // la liste du nouveau projet
                 projectFlowBusy = false;
                 ImGui::CloseCurrentPopup();
             }

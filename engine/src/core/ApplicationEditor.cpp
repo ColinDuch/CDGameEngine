@@ -524,7 +524,7 @@ void Application::setEditorMode(EditorMode m) {
         orbitDistance = savedOrbitDistance;
     }
 
-    if (m == EditorMode::Script) refreshScriptFiles();
+    if (editorMode == EditorMode::Script) saveAllScripts();
 
     editorMode = m;
 }

@@ -14,22 +14,38 @@
 #include <sstream>
 #include <string>
 #include <cctype>
+#include <utility>
 
-// les .lua du dossier code/ du projet, les sous-dossiers sont compris et triés par chemin
-void Application::refreshScriptFiles() {
-    namespace fs = std::filesystem;
-    scriptFiles.clear();
-    if (currentProjectDir.empty()) return;
-
-    const fs::path root = currentProjectDir;
-    std::error_code ec;     // dossier absnet : la liste reste vide
-    for (const auto& entry : fs::recursive_directory_iterator(root / "code", ec)) {
-        if (entry.is_regular_file(ec) && entry.path().extension() == ".lua") {
-            // relatif au projet, avec des '/' :: comme scriptPath dans scene.json
-            scriptFiles.push_back(fs::relative(entry.path(), root, ec).generic_string());
+namespace {
+    // remplit folder avec le contenu du dossier dir : ses .lua, puis chaque sous-dossier
+    // Pour un sous-dossier elle s'appelle elle-même c'est une fonction récursive
+    void scanScriptFolder(const std::filesystem::path& root, const std::filesystem::path& dir, ScriptFolder& folder) {
+        namespace fs = std::filesystem;
+        std::error_code ec;
+        for (const auto& entry : fs::directory_iterator(dir, ec)) {
+            if (entry.is_directory(ec)) {
+                ScriptFolder sub;
+                sub.name = entry.path().filename().string();
+                scanScriptFolder(root, entry.path(), sub);
+                folder.folders.push_back(std::move(sub));
+            } else if (entry.path().extension() == ".lua") {
+                // relatif au projet, avec des '/' : comme scriptPath scene.json
+                folder.files.push_back(fs::relative(entry.path(), root, ec).generic_string());
+            }
         }
+        // le disque rend les fichiers dans n'importe quel ordre : on trie dossier et fichiers par nom
+        std::sort(folder.folders.begin(), folder.folders.end(),
+                  [](const ScriptFolder& a, const ScriptFolder& b) { return a.name < b.name; });
+        std::sort(folder.files.begin(), folder.files.end());
     }
-    std::sort(scriptFiles.begin(), scriptFiles.end());
+}
+
+// relit l'arborescence du dossier code/ du projet
+void Application::refreshScriptFiles() {
+    scriptTree = ScriptFolder{};    // on repart de zéro
+    if (currentProjectDir.empty()) return;
+    const std::filesystem::path root = currentProjectDir;
+    scanScriptFolder(root, root / "code", scriptTree);
 }
 
 // ouvre un script dans un oglet ; si il est déjà ouvert on met son onglet devant 
@@ -71,27 +87,47 @@ void Application::drawScriptFilesPanel() {
     if (ImGui::Button(Lang::tr("Refresh"))) refreshScriptFiles();
     ImGui::Separator();
 
-    if (scriptFiles.empty()) ImGui::TextDisabled("%s", Lang::tr("No script in code/."));
-    for (const auto& rel : scriptFiles) {
-        // * si ce fichier est ouvert et pas encore enregistré 
+    if (scriptTree.folders.empty() && scriptTree.files.empty()) {
+        ImGui::TextDisabled("%s", Lang::tr("No script in code/."));
+    } else {
+        ImGui::SetNextItemOpen(true, ImGuiCond_Once);       // code/ ouvert au premier affichage 
+        if (ImGui::TreeNode("code")) {
+            drawScriptFolder(scriptTree);
+            ImGui::TreePop();
+        }
+    }
+    ImGui::End();
+}
+
+// un dossier de la liste : ses ous-dossiers (repliables), puis ses fichiers
+// Elle s'appelle elle même pour chaque sous-dossier ouvert
+void Application::drawScriptFolder(const ScriptFolder& folder) {
+    for (const auto& sub : folder.folders) {
+        if (ImGui::TreeNode(sub.name.c_str())) {
+            drawScriptFolder(sub);
+            ImGui::TreePop();
+        }
+    }
+    for (const auto& rel : folder.files) {
+        // * si ce fichier est ouvert et pas encore enregistré
         bool modified = false;
         for (const auto& tab : scriptTabs) {
             if (tab->path == rel && tab->isModified()) modified = true;
         }
-        const std::string label = rel + (modified ? " *": "") + "###" + rel;
+        const std::string name = std::filesystem::path(rel).filename().string();
+        const std::string label = name + (modified ? " *" : "") + "###" + rel;
         if (ImGui::Selectable(label.c_str())) openScript(rel);
     }
-    ImGui::End();
 }
 
 // au centre les fichiers ouverts avec un onglet chacun
 void Application::drawScriptEditorPanel(ImGuiID dockspaceId) {
     // la première fois, la fenêtre se range dan sla zone centrale : ensuite imgui.int retient sa place 
     ImGui::SetNextWindowDockID(dockspaceId, ImGuiCond_FirstUseEver);
-    ImGui::Begin(trWin("Script editor", "scipteditor").c_str(), nullptr, panelFlags);
+    ImGui::Begin(trWin("Script editor", "scripteditor").c_str(), nullptr, panelFlags);
 
     if (scriptTabs.empty()) {
-        ImGui::TextDisabled("%s", Lang::tr("Click a script int the list to open it."));
+        ImGui::TextDisabled("%s", Lang::tr("Click a script in the list to open it."));
     } else if (ImGui::BeginTabBar("##scripttabs", ImGuiTabBarFlags_Reorderable)) {
         for (int i = 0; i < static_cast<int>(scriptTabs.size()); ++i) {
             ScriptTab& tab = *scriptTabs[i];
@@ -176,4 +212,13 @@ void Application::createScript(const std::string& name) {
     newScriptName.clear();
     refreshScriptFiles();
     openScript(rel);
+}
+
+// changement de projet : on écrit tout dans le projet précédent, puis on ferme les onglets
+// (sinon un onglet enregistré plus tard s'écrirait dans le nouveau projet)
+void Application::closeAllScripts() {
+    saveAllScripts();
+    scriptTabs.clear();
+    selectScriptTab = -1;
+    scriptTree = ScriptFolder{};
 }
