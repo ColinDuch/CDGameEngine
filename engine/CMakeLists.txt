@@ -94,6 +94,10 @@ target_link_libraries(engine PRIVATE ${CMAKE_DL_LIBS})
 
 target_compile_features(engine PUBLIC cxx_std_20)
 
+# en-tête précompilés : biblio analysé une seule fois 
+#seulement pour le moteur donc privé
+target_precompile_headers(engine PRIVATE src/pch.hpp)
+
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(engine PRIVATE
         -Wunused-variable          # une variable declaree et jamais lue
