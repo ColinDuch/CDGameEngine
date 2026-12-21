@@ -7,6 +7,7 @@ add_library(engine STATIC
     src/core/ApplicationSettings.cpp
     src/core/ApplicationInspector.cpp
     src/core/ApplicationAnimationUi.cpp
+    src/core/ApplicationHud.cpp
     src/core/ApplicationEditor.cpp
     src/core/ApplicationScene.cpp
     src/core/ApplicationStateMachine.cpp
