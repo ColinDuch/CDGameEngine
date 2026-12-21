@@ -266,6 +266,11 @@ void Application::drawInspectorScript(const std::shared_ptr<SceneObject>& select
     ImGui::Text("%s", Lang::tr("Script"));
     if (selected->scriptPath.empty()) ImGui::TextDisabled("%s", Lang::tr("(none)"));
     else                              ImGui::TextWrapped("%s", selected->scriptPath.c_str());
+    // ouvre ce script dans l'éditeur de scripts
+    if (!selected->scriptPath.empty() && ImGui::Button(Lang::tr("Edit script"))) {
+        setEditorMode(EditorMode::Script);
+        openScript(selected->scriptPath);
+    }
 
     if (ImGui::Button(Lang::tr("Create a script for this object"))) {
         if (currentProjectDir.empty()) {

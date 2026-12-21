@@ -8,4 +8,8 @@
 struct ScriptTab {
     std::string path;       // relatif au projet, ex code/main.lua
     TextEditor editor;      // le texte, sa couleur et son propre ctrl+z et ctrl+y
+    size_t savedUndoIndex = 0;
+
+    // si on a écrit depuis le dernier enregistrement on affiche * devant le fichier 
+    bool isModified() const { return editor.GetUndoIndex() != savedUndoIndex; }
 };

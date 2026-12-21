@@ -429,6 +429,14 @@ Scripts=Scripts
 Refresh=Actualiser
 No script in code/.=Aucun script dans code/.
 Click a script in the list to open it.=Clique sur un script de la liste pour l'ouvrir.
+Save all=Tout enregistrer
+Script name=Nom du script
+New script=Nouveau script
+Type a name for the script.=Tape un nom pour le script.
+This script already exists: %s=Ce script existe déjà : %s
+Cannot save: %s=Impossible d'enregistrer : %s
+All Engine functions are in the Lua help panel.=Toutes les fonctions Engine sont dans le panneau Aide Lua.
+Edit script=Modifier le script
 
 # ---- Aide Lua ----
 Search...=Rechercher...

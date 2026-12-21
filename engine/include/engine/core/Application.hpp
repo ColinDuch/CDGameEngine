@@ -539,6 +539,11 @@ private:
     void drawScriptFilesPanel();
     void drawScriptEditorPanel(ImGuiID dockspaceId);
 
+    bool saveScript(ScriptTab& tab);            // écrit le fichier : false si impossible
+    void saveAllScripts();                      // tous les onglet modifiés 
+    void createScript(const std::string& name); // code/<nom>.lua avec un modèle, pour l'instant (ajout de la possibilité de créer un fichier dans un sous dossier plus tard)
+    std::string newScriptName;                  // le nom du nouveau script
+
     std::shared_ptr<Mesh> previewSphere;
     uint32_t previewIndexCount = 0;
     glm::vec3 savedCamPos{0.0f};

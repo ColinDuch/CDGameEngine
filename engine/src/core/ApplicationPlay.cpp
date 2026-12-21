@@ -35,6 +35,7 @@ void Application::addPhysicsBody(const SceneObject& o) {
 void Application::startPlay() {
     settingsOpen = false;   // le bouton Play reste accessible depuis la page Paramètres
     stopPreviewSound();     // l'écoute de l'inspecteur laisse la place au jeu
+    saveAllScripts();       // sauvegarde les scripts non enregistré 
     // Instantané de l'état d'édition, pour pouvoir tout restaurer au Stop.
     playObjectCount = sceneObjects.size();  // ce qui sera créé pendant le Play viendra après 
     playNextObjectId = nextObjectId;
