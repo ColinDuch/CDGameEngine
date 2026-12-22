@@ -937,6 +937,31 @@ int ScriptEngine::api_getVolume(lua_State* L) {
 Chargement : un état Lua par script
 ---------------------------------------------------------------------------
 */
+
+bool ScriptEngine::checkSyntax(const std::string& text, const std::string& path, int& line, std::string& message) {
+    line = 0;
+    message.clear();
+
+    lua_State* L = luaL_newstate();
+    // Lua lit le texte mais ne lance rien. Le @ dit que c'est un nom de fichier
+    const bool ok = luaL_loadbuffer(L, text.data(), text.size(), ("@" + path).c_str()) == LUA_OK;
+    if (!ok) message = luaError(L);
+    lua_close(L);
+    if (ok) return true;
+
+    // "code/exemple.lua:12: le message" : on cherche le nombre entre deux :
+    for (size_t p = message.find(':'); p != std::string::npos; p = message.find(':', p + 1)) {
+        size_t end = p + 1;
+        while (end < message.size() && std::isdigit(static_cast<unsigned char>(message[end]))) ++end;
+        if (end > p + 1 && message.compare(end, 2, ": ") == 0) {
+            line = std::stoi(message.substr(p + 1, end - p - 1));
+            message.erase(0, end + 2);      // on ne garde que le message 
+            break;
+        }
+    }
+    return false;
+}
+
 bool ScriptEngine::openScript(const std::string& path, int objectIndex, std::string& err) {
     lua_State* L = luaL_newstate();
     luaL_openlibs(L);

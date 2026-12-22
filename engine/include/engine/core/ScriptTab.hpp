@@ -12,6 +12,9 @@ struct ScriptTab {
     bool textChanged = false;   // le texte a changer on vérifie
     bool modified = false;      // le texte est différent de la sauvegarde précédente 
     double lastEdit = 0.0;      // l'heure du dernier enregistrement, en s
+    bool needsCheck = true;     // la synatxe est à vérifier
+    int errorLine = 0;          // la ligne de l'erreur, 0 = pas de ligne
+    std::string errorMessage;   // vide = pas d'erreurs 
 
     // si on a écrit depuis le dernier enregistrement on affiche * devant le fichier
     bool isModified() const { return modified; }

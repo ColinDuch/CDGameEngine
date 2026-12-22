@@ -3,6 +3,10 @@
 #include <engine/core/ScriptTab.hpp>
 #include <engine/core/UiHelpers.hpp>
 
+#include <engine/script/ScriptEngine.hpp>
+
+#include <engine/ui/EditorPalette.hpp>
+
 #include <TextEditor.h>
 #include <imgui.h>
 #include <misc/cpp/imgui_stdlib.h>
@@ -15,10 +19,12 @@
 #include <string>
 #include <cctype>
 #include <utility>
+#include <cstdlib>
 
 namespace {
     // temps sans taper avant l'enregistrement auto en s
     constexpr double AUTO_SAVE_DELAY = 1.0;
+    constexpr double SYNTAX_CHECK_DELAY = 0.5;
     // remplit folder avec le contenu du dossier dir : ses .lua, puis chaque sous-dossier
     // Pour un sous-dossier elle s'appelle elle-même c'est une fonction récursive
     void scanScriptFolder(const std::filesystem::path& root, const std::filesystem::path& dir, ScriptFolder& folder) {
@@ -154,7 +160,13 @@ void Application::drawScriptEditorPanel(ImGuiID dockspaceId) {
                 ImGui::SameLine();
                 ImGui::TextDisabled("%s", tab.path.c_str());   // où est le fichier
 
-                tab.editor.Render("##text");    // prend toute la place qui reste
+                // prend toute la place qui reste, moisn une ligne en bas pour l'erreur
+                tab.editor.Render("##text", ImVec2(0.0f, -ImGui::GetTextLineHeightWithSpacing()));
+                if (tab.errorMessage.empty()) {
+                    ImGui::TextDisabled("%s", Lang::tr("No syntax error"));
+                } else {
+                    ImGui::TextColored(asVec4(palette().textError), Lang::tr("Line %d: %s"), tab.errorLine, tab.errorMessage.c_str());
+                }
                 ImGui::EndTabItem();
             }
             if (!open) {
@@ -295,10 +307,32 @@ void Application::updateScripts() {
             tab->textChanged = false;
             tab->modified = tab->editor.GetText() != tab->savedText;
             tab->lastEdit = now;        // la seconde d'attente revient à 0
+            tab->needsCheck = true;
         }
+        // on attends une petite pause, sinon tout clignote en rouge pendant qu'on tape du code 
+        if (tab->needsCheck && now - tab->lastEdit >= SYNTAX_CHECK_DELAY) checkScript(*tab);
         if (autoSaveScripts && tab->isModified() && now - tab->lastEdit >= AUTO_SAVE_DELAY) {
             // raté pour toute raison on réesssaie dans 1s pas à chauqe image
             if (!saveScript(*tab)) tab->lastEdit = now;
         }
     }
+}
+
+// cherche une erreur de synatxe et met sas ligne en rouge 
+void Application::checkScript(ScriptTab& tab) {
+    tab.needsCheck = false;
+    tab.editor.ClearMarkers();      // on enlève les anciennes lignes rouges 
+    if (ScriptEngine::checkSyntax(tab.editor.GetText(), tab.path, tab.errorLine, tab.errorMessage)) return;
+
+    // Lua compte à partir de 1, l'éditeur à partir de 0. Un peu transparent pour lire le texte
+    const ImU32 red = ImGui::GetColorU32(palette().textError, 0.35f);
+    if (tab.errorLine > 0) tab.editor.AddMarker(tab.errorLine - 1, red, red, tab.errorMessage, tab.errorMessage);
+
+    // "(to close 'if' at line 2)" : Lua dit aussi ou ça commence, on le met en orange pour que ce soit lisible
+    const std::string startText = "at line ";
+    const size_t p = tab.errorMessage.find(startText);
+    if (p == std::string::npos) return;
+    const int start = std::atoi(tab.errorMessage.c_str() + p + startText.size());
+    const ImU32 orange = ImGui::GetColorU32(palette().textWarning, 0.25f);
+    if (start > 0 && start != tab.errorLine) tab.editor.AddMarker(start - 1, orange, orange, tab.errorMessage, tab.errorMessage);
 }

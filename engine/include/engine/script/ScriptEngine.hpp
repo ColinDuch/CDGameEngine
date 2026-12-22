@@ -43,6 +43,8 @@ public:
     // écrit toute l'API en .md dans la langue de l'interface
     // false si le fichier n'a pas pu être écrit
     static bool writeApiMarkdown(const std::string& path);
+    // lit un script sans l'éxécuter : false si il y a une erreur, avec la ligne de l'erreur et le message qui la décrit
+    static bool checkSyntax(const std::string& text, const std::string& path, int& line, std::string& message);
 
     void setWindow(GLFWwindow* w) { windowHandle = w; }
     void setGameInput(const GameInput* g) { gameInput = g; }
