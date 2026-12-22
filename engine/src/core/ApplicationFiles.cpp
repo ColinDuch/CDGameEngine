@@ -6,6 +6,8 @@
 
 #include <engine/scene/GltfExporter.hpp>
 
+#include <engine/ui/EditorPalette.hpp>
+
 #include <ImGuiFileDialog.h>
 #include <imgui.h>
 
@@ -199,22 +201,22 @@ void Application::drawFileDialogs() {
     if (askProjectName) {
         ImGui::OpenPopup(trWin("Project name", "projectname").c_str());
         askProjectName = false;
+        saveAsError.clear();
     }
 
     if (ImGui::BeginPopupModal(trWin("Project name", "projectname").c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
         ImGui::Text(Lang::tr("Location: %s"), pendingProjectParent.c_str());
         ImGui::InputText(Lang::tr("Folder name"), projectNameBuf, sizeof(projectNameBuf));
+        if (!saveAsError.empty()) ImGui::TextColored(asVec4(palette().textWarning), "%s", saveAsError.c_str());
         ImGui::Spacing();
         if (ImGui::Button(Lang::tr("Create"))) {
             std::string name = projectNameBuf;
             if (!name.empty()) {
-                closeAllScripts();      // les onglets ouverts du projet précédent
-                saveAllScripts();       // enregistrer sous : dans le précédent projet d'abord
-                currentProjectDir = (std::filesystem::path(pendingProjectParent) / name).string();
-                saveScene();
-                refreshScriptFiles();   // la liste du nouveau projet
-                projectFlowBusy = false;
-                ImGui::CloseCurrentPopup();
+                saveProjectAs((std::filesystem::path(pendingProjectParent) / name).string());
+                if (saveAsError.empty()) {      // refusé : la fenêtre reste ouverte pour changer le nom
+                    projectFlowBusy = false;
+                    ImGui::CloseCurrentPopup();
+                }
             }
         }
         ImGui::SameLine();
@@ -399,4 +401,43 @@ void Application::openProject(const std::string& dir) {
     currentProjectDir = dir;
     loadScene();
     refreshScriptFiles();   // la liste du nouveau projet
+}
+
+// Enregistrer sous : copie tout le projet dans un nouveau dossier, et continue dans la copie
+void Application::saveProjectAs(const std::string& dir) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    saveAsError.clear();
+
+    // un dossier déjà rempli : on écraserait ce qu'il y a dedans 
+    if (fs::exists(dir, ec) && !fs::is_empty(dir,ec)) {
+        saveAsError = Lang::tr("This folder is not empty: choose another name.");
+        return;
+    }
+
+    const std::string oldDir = currentProjectDir;   // vide = premier projet donc rien à copier
+    if (!oldDir.empty()) {
+        // dans le projet pas possible car il se copierait lui-même
+        if (!projectRelativePath(dir).empty()) {
+            saveAsError = Lang::tr("Choose a folder outside the current project.");
+            return;
+        }
+        fs::create_directories(dir, ec);
+        for (const auto& entry : fs::directory_iterator(oldDir, ec)) {
+            if (entry.path().filename() == ".git") continue;    // l'historique de Git reste dans l'ancien projet
+            fs::copy(entry.path(), fs::path(dir) / entry.path().filename(), fs::copy_options::recursive, ec);
+            if (ec) break;
+        }
+        if (ec) {       // copie raté on ne change pas de projet
+            saveAsError = Lang::fmt("Copy failed: %s (%s)", dir.c_str(), ec.message().c_str());
+            return;
+        }
+    }
+
+    // la scène et les scripts modifiés s'écrivent dans la copie, l'ancien projet ne change pas 
+    currentProjectDir = dir;
+    const bool saved = saveProject();
+    // on recharge pour le ne plus dépendre des fichier de l'ancien projet
+    if (saved && !oldDir.empty()) loadScene();
+    refreshScriptFiles();   // la liste des scripts nouveau projet 
 }

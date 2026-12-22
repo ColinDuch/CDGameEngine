@@ -553,6 +553,8 @@ private:
     bool saveProject();                         // enregistre la scène et les scripts
     void openProject(const std::string& dir);   // ferme le projet actuelle et charge celui sélectionné
     std::string pendingOpenDir;                 // le projet chosi, en attendant la réponse de l'utilisateur
+    void saveProjectAs(const std::string& dir); // copie le projet dans un nouveau dossier et continue dedans 
+    std::string saveAsError;                    // affiché dans la fenêtre du nom, vide si tout va bien  
     void updateScripts();                       // à chaque image l'* et l'enregistrement auto
 
     std::shared_ptr<Mesh> previewSphere;
