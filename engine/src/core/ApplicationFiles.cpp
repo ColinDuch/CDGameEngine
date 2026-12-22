@@ -39,7 +39,7 @@ void Application::openSoundDialog(bool newObject) {
     const std::filesystem::path sounds = std::filesystem::path(currentProjectDir) / "assets" / "sons";
     config.path = (std::filesystem::exists(sounds) ? sounds : std::filesystem::path(currentProjectDir)).string();
     ImGuiFileDialog::Instance()->OpenDialog("SoundSourceDlg", Lang::tr("Choose a sound..."), 
-                                            ".wav,.map3,.flac,.ogg", config);
+                                            ".wav,.mp3,.flac,.ogg", config);
 }
 
 void Application::drawFileMenu() {
@@ -50,7 +50,7 @@ void Application::drawFileMenu() {
                 ImGuiFileDialog::Instance()->OpenDialog("SaveProjectDlg",
                 Lang::tr("Project name and location"), ".*", config);
             } else {
-                saveScene();
+                saveProject();
             }
         }
         if (ImGui::MenuItem(Lang::tr("Save as..."))) {
@@ -82,7 +82,7 @@ void Application::drawFileMenu() {
 
         ImGui::Separator();
         if (ImGui::MenuItem(Lang::tr("Save and quit"), nullptr, false, !currentProjectDir.empty())) {
-            saveScene();
+            saveProject();
             quitting = true;
         }
         if (ImGui::MenuItem(Lang::tr("Quit"))) {

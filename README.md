@@ -79,8 +79,8 @@ Moteur de jeu vidéo 3D en **C++ / Vulkan** avec éditeur intégré, développé
 
 ### Éditeur
 
-- Interface ImGui dockable : Hiérarchie, Inspecteur, Éclairage, Terrain, Matériaux, Caméra, Audio, Contrôles du jeu, Animation, Timeline, Machine à états, Prefabs, Console de script
-- Trois modes : **Scène**, **Éditeur de matériaux** et **Éditeur d'animation**
+- Interface ImGui dockable : Hiérarchie, Inspecteur, Éclairage, Terrain, Matériaux, Caméra, Audio, Contrôles du jeu, Animation, Timeline, Machine à états, Prefabs, Console de script, Aide Lua
+- Quatre modes : **Scène**, **Éditeur de matériaux**, **Éditeur d'animation** et **Éditeur de scripts**
 - **Bibliothèque de primitives de blockout** disponible au démarrage : cube, sphère, cylindre, cône, pyramide, rampe, plan, et une **capsule** de personnage (2 m de haut, 0,5 m de rayon, pieds à l'origine)
 - **Menu Ajouter** : objet vide, source sonore, primitives, modèles déjà importés et import d'un modèle ; tout ajout arrive au centre de la vue, sélectionné, et s'annule avec `Ctrl+Z`
 - **Objets vides** (comme l'Empty de Blender) : un repère sans forme, pour un son, un point d'apparition, une cible de caméra ou un parent ; affichés dans la vue par une **icône** cliquable, choisie dans l'Inspecteur (pack Kenney ou ses propres PNG)
@@ -106,6 +106,7 @@ Moteur de jeu vidéo 3D en **C++ / Vulkan** avec éditeur intégré, développé
 - Mode **Play / Stop** avec restauration de l'état d'édition
 - **Scripting Lua** : un script de scène et un script par objet, chacun dans son propre état Lua
 - API `Engine` : transformations, actions de jeu, physique, caméra, création et destruction d'objets, machine à états d'animation, HUD et son (voir [Scripting](#scripting) et la liste complète dans [docs/API_LUA.md](docs/API_LUA.md))
+- **Éditeur de scripts** intégré : arborescence du dossier `code/`, onglets, coloration Lua, recherche et remplacement, création de scripts, enregistrement automatique en option (voir [Éditeur de scripts](#éditeur-de-scripts))
 - **Aide Lua** dans l'éditeur : toutes les fonctions par catégorie, avec une recherche et des exemples à copier
 - **Prefabs** : un objet enregistré comme modèle réutilisable, à placer dans l'éditeur ou à faire apparaître en jeu avec `Engine.spawn` (voir [Prefabs](#prefabs))
 - Les objets créés ou détruits pendant le Play reviennent à leur état d'édition au Stop
@@ -180,7 +181,7 @@ Optionnel : `clang`, pour le script d'analyse des avertissements (voir plus bas)
 ### Dépendances gérées automatiquement (rien à installer)
 
 - **GLFW**, **GLM**, **Jolt Physics** et **miniaudio** sont téléchargés et compilés par CMake (via `FetchContent`) — c'est pour ça que `git` est requis. La toute première configuration prend donc un peu plus de temps.
-- **ImGui** (branche docking), **ImGuizmo**, **ImGuiFileDialog** et **stb_image** sont embarqués dans `engine/third_party/`.
+- **ImGui** (branche docking), **ImGuizmo**, **ImGuiFileDialog**, **ImGuiColorTextEdit** (la version de Johan A. Goossens) et **stb_image** sont embarqués dans `engine/third_party/`.
 
 ## Compilation et lancement
 
@@ -220,6 +221,8 @@ cmake --build build
 ```
 
 > Après une réinstallation système, un renommage du dossier ou un clonage du dépôt, supprimer d'abord un éventuel ancien dossier de build : `rm -rf build`. CMake y mémorise des chemins absolus.
+
+Les grosses bibliothèques (Vulkan, GLM, ImGui, bibliothèque standard) passent par un **en-tête précompilé**, `engine/src/pch.hpp`. On n'y met jamais d'en-tête du moteur : le modifier recompilerait tout.
 
 ### Options de lancement
 
@@ -348,7 +351,7 @@ Le bouton **Paramètres**, à droite de la barre de menus, ouvre une page qui re
 | Contrôles | Préréglage, touches et boutons de manette de l'éditeur |
 | Affichage | Grille de repère, axes du monde, gizmo du soleil, compteur FPS, profileur, collisions |
 | Graphismes | Carte graphique (avec redémarrage), VSync et plafond d'images, filtrage anisotrope, rayon de la zone d'ombre |
-| Édition | Pas d'alignement en translation, rotation et échelle |
+| Édition | Pas d'alignement en translation, rotation et échelle, enregistrement automatique des scripts |
 | Apparence | Thème, couleurs de l'éditeur (standard ou adaptées aux daltoniens), verrouillage des panneaux, couleurs avancées |
 
 Tout est enregistré dans `preferences.txt`, dans le dossier d'où le moteur est lancé, quand on referme la page et quand on quitte. Le fichier garde aussi la liste des panneaux ouverts (menu **Fenêtres**). C'est un fichier texte lisible, une ligne `clé=valeur` par réglage ; une valeur absente ou illisible reprend sa valeur par défaut. Les réglages qui appartiennent à la scène (exposition, lumière, caméra de jeu) restent enregistrés avec le projet, dans `scene.json`.
@@ -560,7 +563,7 @@ Avec `Engine.setTimeScale`, les **effets** sont mis en pause avec le jeu, puis r
 
 ## Scripting
 
-Chaque objet peut recevoir un script depuis l'Inspecteur. Un script reçoit `self`, l'index de son objet (`-1` pour le script de scène), et peut définir trois fonctions, toutes facultatives :
+Chaque objet peut recevoir un script depuis l'Inspecteur, et **Modifier le script** l'ouvre dans l'[éditeur de scripts](#éditeur-de-scripts). Un script reçoit `self`, l'index de son objet (`-1` pour le script de scène), et peut définir trois fonctions, toutes facultatives :
 
 ```lua
 function start()
@@ -594,6 +597,27 @@ function onNotify(name, objectIndex)
 end
 ```
 
+### Éditeur de scripts
+
+Le mode **Éditeur de scripts** (barre de menus) réunit les scripts du projet, l'éditeur de texte, la Console de script et l'Aide Lua.
+
+- **À gauche**, l'arborescence du dossier `code/`, sous-dossiers compris. Un clic ouvre le script dans un onglet. **Nouveau script** crée `code/<nom>.lua` avec `start` et `update` déjà écrits ; **Actualiser** relit le dossier après un ajout fait en dehors du moteur.
+- **Au centre**, un onglet par fichier. Un `*` après le nom signale un script pas encore écrit sur le disque.
+
+| Action | Commande |
+|---|---|
+| Enregistrer le script affiché | `Ctrl+S` |
+| Annuler / Rétablir dans le texte | `Ctrl+Z` / `Ctrl+Y` |
+| Rechercher et remplacer | `Ctrl+F` |
+| Commenter ou décommenter les lignes | `Ctrl+/` (`Ctrl+!` en AZERTY) |
+| Sélectionner aussi l'occurrence suivante du mot | `Ctrl+D` |
+
+Dans ce mode, le clavier sert au texte : les raccourcis de la scène sont coupés.
+
+Les scripts modifiés sont enregistrés au **Play**, en quittant le mode, avec **Fichier → Enregistrer** et au changement de projet. Fermer un onglet modifié demande s'il faut l'enregistrer, et la fenêtre **Quitter ?** liste les scripts concernés. L'option **Paramètres → Édition → Enregistrer les scripts automatiquement**, décochée par défaut, écrit le fichier une seconde après la dernière touche.
+
+> Un onglet ouvert ne voit pas les changements faits au même fichier dans un autre éditeur, et son prochain enregistrement les écraserait. Mieux vaut fermer l'onglet avant de modifier le script ailleurs.
+
 ### API `Engine`
 
 La liste complète des 55 fonctions, avec leurs paramètres, ce qu'elles renvoient, une description et un exemple, est dans **[docs/API_LUA.md](docs/API_LUA.md)**. Elle est aussi consultable dans l'éditeur, avec une recherche : **Fenêtres → Aide Lua**, d'où l'on copie chaque exemple d'un clic.
@@ -608,7 +632,7 @@ Les scripts sont rechargés à chaque **Play** : il suffit de faire Stop puis Pl
 
 L'interface démarre en anglais ; **Paramètres → Général → Langue** charge `lang/fr.txt`. Le choix est mémorisé dans `preferences.txt`.
 
-Le format est volontairement simple — une ligne `texte_anglais=traduction`, `#` pour un commentaire. La clé est le texte anglais exact, majuscules comprises, et ne doit pas contenir de `=`. Une clé absente du fichier s'affiche telle quelle en anglais, jamais d'erreur.
+Le format est volontairement simple — une ligne `texte_anglais=traduction`, `#` pour un commentaire. La clé est le texte anglais exact, majuscules comprises ; un `=` qui en fait partie s'écrit `\=`. Une clé absente du fichier s'affiche telle quelle en anglais, jamais d'erreur.
 
 Ajouter une langue demande deux choses : déposer son fichier `lang/xx.txt`, et ajouter une ligne à la liste `Lang::LANGUAGES` dans `engine/include/engine/core/Localization.hpp`, avec le nom de la langue écrit dans cette langue (« Español », « Deutsch »…). Après recompilation, elle apparaît dans la liste des Paramètres.
 
@@ -619,10 +643,11 @@ CDGameEngine/
 ├── engine/
 │   ├── include/
 │   ├── src/          # audio, core, physics, renderer, scene, script, ui
-│   └── third_party/  # ImGui, ImGuizmo, ImGuiFileDialog, stb_image
+│   └── third_party/  # ImGui, ImGuizmo, ImGuiFileDialog, ImGuiColorTextEdit, stb_image
 ├── game/             # exécutable
 ├── shaders/          # sources GLSL + .spv générés
 ├── lang/             # fichiers de traduction
+├── docs/             # API_LUA.md, généré par le moteur
 ├── assets/           # primitives, textures de base et icônes de l'éditeur (pack Kenney)
 ├── run.sh
 ├── clang-warning.sh
@@ -631,7 +656,7 @@ CDGameEngine/
 
 ## Feuille de route
 
-1. **Lua** : aide et liste de l'API dans l'éditeur, éditeur de scripts intégré avec autocomplétion, scripts modèles
+1. **Lua**, la suite : erreurs signalées sur la ligne dans l'éditeur de scripts, autocomplétion, scripts modèles
 2. **Niveaux et sauvegarde** : changer de scène en jeu, enregistrer la partie
 3. **Export du jeu** : un exécutable autonome, sans l'éditeur, avec les versions **Windows** et **macOS**
 4. **Prefabs liés** : instances mises à jour avec leur prefab, prefabs avec enfants
