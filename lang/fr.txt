@@ -636,6 +636,8 @@ Ctrl+click a slider to type a value.=Ctrl+clic sur un curseur pour saisir une va
 Translation (tiles)=Translation (cases)
 Rotation (degrees)=Rotation (degrés)
 Scale (step)=Échelle (pas)
+Save scripts automatically=Enregistrer les scripts automatiquement
+Writes the file 1 second after the last key press.=Écrit le fichier 1 seconde après la dernière touche.
 
 # ---- Paramètres : Apparence ----
 Dark=Sombre

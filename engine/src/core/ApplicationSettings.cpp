@@ -344,6 +344,10 @@ void Application::drawSettingsEditing() {
     ImGui::SliderFloat(Lang::tr("Translation (tiles)"), &snapTranslate, 0.1f, 20.0f, "%.2f");
     ImGui::SliderFloat(Lang::tr("Rotation (degrees)"), &snapRotate, 1.0f, 180.0f, "%.0f");
     ImGui::SliderFloat(Lang::tr("Scale (step)"), &snapScale, 0.05f, 5.0f, "%.2f");
+    ImGui::SeparatorText(Lang::tr("Scripts"));
+    ImGui::Checkbox(Lang::tr("Save scripts automatically"), &autoSaveScripts);
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("%s", Lang::tr("Writes the file 1 second after the last key press."));
 }
 
 void Application::drawSettingsAppearance() {

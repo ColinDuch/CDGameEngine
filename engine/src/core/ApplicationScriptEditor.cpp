@@ -17,6 +17,8 @@
 #include <utility>
 
 namespace {
+    // temps sans taper avant l'enregistrement auto en s
+    constexpr double AUTO_SAVE_DELAY = 1.0;
     // remplit folder avec le contenu du dossier dir : ses .lua, puis chaque sous-dossier
     // Pour un sous-dossier elle s'appelle elle-même c'est une fonction récursive
     void scanScriptFolder(const std::filesystem::path& root, const std::filesystem::path& dir, ScriptFolder& folder) {
@@ -70,7 +72,10 @@ void Application::openScript(const std::string& rel) {
     tab->editor.SetLanguage(TextEditor::LookupLanguage("Lua"));     // les couleur pour Lua 
     // (dans l'éditeur de script pour ne pas que le texte soit tout gris)
     tab->editor.SetText(text.str());
-    tab->savedUndoIndex = tab->editor.GetUndoIndex();    // tel quel dans le stockage pas de *
+    tab->markSaved();          // tel quel dans le stockage pas de *
+    // l'éditeur appelle cette petite focntion à chaque changement du texte 
+    ScriptTab* raw = tab.get();
+    tab->editor.SetTransactionCallback([raw](const TextEditor::Changes&) { raw->textChanged = true; });
     scriptTabs.push_back(std::move(tab));
     selectScriptTab = static_cast<int>(scriptTabs.size()) -1;
 }
@@ -153,6 +158,8 @@ void Application::drawScriptEditorPanel(ImGuiID dockspaceId) {
                 ImGui::EndTabItem();
             }
             if (!open) {
+                // enregistrement auto: on attend pas 1s, et on ne demande rien
+                if (autoSaveScripts && tab.isModified()) saveScript(tab);
                 if (tab.isModified()) {     // modifié : on demande d'abord
                     scriptTabToClose = i;
                     askCloseScript = true;
@@ -213,7 +220,7 @@ bool Application::saveScript(ScriptTab& tab) {
         return false;
     }
     f << tab.editor.GetText();
-    tab.savedUndoIndex = tab.editor.GetUndoIndex();      // le nouveau point enregistré
+    tab.markSaved();        // le nouveau point enregistré
     return true;
 }
 
@@ -279,4 +286,20 @@ std::string Application::modifiedScriptNames() const {
         names += std::filesystem::path(tab->path).filename().string();
     }
     return names;
+}
+
+// à chque image : on met à jour l'* de chaque onglet, puis on enregistre si l'option est cochée
+void Application::updateScripts() {
+    const double now = ImGui::GetTime();
+    for (auto& tab : scriptTabs) {
+        if (tab->textChanged) {
+            tab->textChanged = false;
+            tab->modified = tab->editor.GetText() != tab->savedText;
+            tab->lastEdit = now;        // la seconde d'attente revient à 0
+        }
+        if (autoSaveScripts && tab->isModified() && now - tab->lastEdit >= AUTO_SAVE_DELAY) {
+            // raté pour toute raison on réesssaie dans 1s pas à chauqe image
+            if (!saveScript(*tab)) tab->lastEdit = now;
+        }
+    }
 }

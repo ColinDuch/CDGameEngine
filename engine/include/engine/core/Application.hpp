@@ -381,6 +381,7 @@ private:
     float snapTranslate = 1.0f;   // pas de translation = 1 carreau de grille
     float snapRotate = 45.0f;     // pas de rotation en degrés
     float snapScale = 0.25f;      // pas d'échelle
+    bool autoSaveScripts = false; // enregistre les scripts automatiquement 1s après la dernière modif
 
     std::string exportMessage;
 
@@ -550,6 +551,7 @@ private:
     bool askCloseScript = false;                // la fenêtre enregitrer les modification s'ouvre si oui
     std::string modifiedScriptNames() const;     
     void saveProject();                         // enregistre la scène et les scripts
+    void updateScripts();                       // à chaque image l'* et l'enregistrement auto
 
     std::shared_ptr<Mesh> previewSphere;
     uint32_t previewIndexCount = 0;

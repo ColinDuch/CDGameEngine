@@ -506,6 +506,7 @@ void Application::buildUI() {
         drawMaterialPanel();
         drawCameraPanel();
     }
+    updateScripts();    // dans tous les modes : la page de paramètres peut couvrir l'éditeur
 
     // État transmis au rendu, chaque frame et dans les deux modes.
     commandBuffer->setTerrainModel(terrain->getModelMatrix());
