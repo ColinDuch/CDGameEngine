@@ -220,10 +220,10 @@ void Application::clearScene() {
     commandBuffer->setSceneObjects(sceneObjects);
 }
 
-void Application::saveScene() {
+bool Application::saveScene() {
     if (currentProjectDir.empty()) {
         sceneMessage = Lang::tr("Pick a folder first with 'Save as...'");
-        return;
+        return false;
     }
     try {
         namespace fs = std::filesystem;
@@ -400,8 +400,10 @@ void Application::saveScene() {
         std::cout << "[save] " << sceneObjects.size() << " objets -> "
                   << scenePath.string() << std::endl;
         sceneMessage = Lang::fmt("Project saved: %s", currentProjectDir.c_str());
+        return true;
     } catch (const std::exception& e) {
         sceneMessage = Lang::fmt("Save error: %s", e.what());
+        return false;
     }
 }
 

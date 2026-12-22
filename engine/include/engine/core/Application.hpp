@@ -128,7 +128,7 @@ private:
 
     void drawFileMenu();
     void drawGizmo();
-    void saveScene();
+    bool saveScene();   // false si l'enregitrement est raté
     void loadScene();
     void clearScene();
     void exportScene(const std::string& path);
@@ -544,13 +544,15 @@ private:
 
     bool saveScript(ScriptTab& tab);            // écrit le fichier : false si impossible
     void saveAllScripts();                      // tous les onglet modifiés 
-    void closeAllScripts();                     // changement de projet, enregistre puis ferme
+    void closeAllScripts();                     // changement de projet, ferme sans enregistrer
     void createScript(const std::string& name); // code/<nom>.lua avec un modèle, pour l'instant (ajout de la possibilité de créer un fichier dans un sous dossier plus tard)
     std::string newScriptName;                  // le nom du nouveau script
     int scriptTabToClose = -1;                    // onglet modifié dont on demande l'enregistrement (-1 si aucun)
     bool askCloseScript = false;                // la fenêtre enregitrer les modification s'ouvre si oui
     std::string modifiedScriptNames() const;     
-    void saveProject();                         // enregistre la scène et les scripts
+    bool saveProject();                         // enregistre la scène et les scripts
+    void openProject(const std::string& dir);   // ferme le projet actuelle et charge celui sélectionné
+    std::string pendingOpenDir;                 // le projet chosi, en attendant la réponse de l'utilisateur
     void updateScripts();                       // à chaque image l'* et l'enregistrement auto
 
     std::shared_ptr<Mesh> previewSphere;

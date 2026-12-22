@@ -181,10 +181,16 @@ void Application::drawFileDialogs() {
 
     if (ImGuiFileDialog::Instance()->Display("OpenProjectDlg")) {
         if (ImGuiFileDialog::Instance()->IsOk()) {
-            closeAllScripts();      // les onglets ouverts qui appartiennent au précédent projet
-            currentProjectDir = ImGuiFileDialog::Instance()->GetCurrentPath();
-            loadScene();
-            refreshScriptFiles();   // la liste du nouveau projet
+            const std::string dir = ImGuiFileDialog::Instance()->GetCurrentPath();
+            if (!std::filesystem::exists(std::filesystem::path(dir) / "scene.json")) {
+                // pas un projet : on garde celui ouvert
+                sceneMessage = Lang::fmt("Invalid project (scene.json not found): %s", dir.c_str());
+            } else if (currentProjectDir.empty()) {
+                openProject(dir);       // rien à enregistrer
+            } else {
+                pendingOpenDir = dir;   // on demande d'abord
+                requestOpenConfirm = true;
+            }
         }
         projectFlowBusy = false;
         ImGuiFileDialog::Instance()->Close();
@@ -203,6 +209,7 @@ void Application::drawFileDialogs() {
             std::string name = projectNameBuf;
             if (!name.empty()) {
                 closeAllScripts();      // les onglets ouverts du projet précédent
+                saveAllScripts();       // enregistrer sous : dans le précédent projet d'abord
                 currentProjectDir = (std::filesystem::path(pendingProjectParent) / name).string();
                 saveScene();
                 refreshScriptFiles();   // la liste du nouveau projet
@@ -380,7 +387,16 @@ void Application::drawStartupPanel() {
 }
 
 // fichier enregistrer tout le travail, la scène et les scripts 
-void Application::saveProject() {
-    saveScene();
+bool Application::saveProject() {
+    const bool sceneSaved = saveScene();
     saveAllScripts();
+    return sceneSaved && modifiedScriptNames().empty();     // un script encore modifié = raté 
+}
+
+// remplace le projet actuel par celui sélectionné
+void Application::openProject(const std::string& dir) {
+    closeAllScripts();      // les ongltes ouverts du projet pécédent
+    currentProjectDir = dir;
+    loadScene();
+    refreshScriptFiles();   // la liste du nouveau projet
 }

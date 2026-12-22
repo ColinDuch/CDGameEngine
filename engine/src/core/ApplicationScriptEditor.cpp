@@ -268,10 +268,9 @@ void Application::createScript(const std::string& name) {
     openScript(rel);
 }
 
-// changement de projet : on écrit tout dans le projet précédent, puis on ferme les onglets
+// changement de projet : on ferme les onglets, l'enregistrement se fait si on le veut
 // (sinon un onglet enregistré plus tard s'écrirait dans le nouveau projet)
 void Application::closeAllScripts() {
-    saveAllScripts();
     scriptTabs.clear();
     selectScriptTab = -1;
     scriptTree = ScriptFolder{};

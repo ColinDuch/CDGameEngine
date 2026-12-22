@@ -110,32 +110,35 @@ void Application::drawMenuBar() {
 
         ImGui::EndMainMenuBar();
     }
-        // --- Popup de confirmation d'ouverture ---
+    // --- Popup de confirmation d'ouverture ---
     if (requestOpenConfirm) {
-        ImGui::OpenPopup(trWin("Open a scene?", "openscene").c_str());
+        ImGui::OpenPopup(trWin("Save the current project?", "openproject").c_str());
         requestOpenConfirm = false;
     }
 
-    if (ImGui::BeginPopupModal(trWin("Open a scene?", "openscene").c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-        ImGui::Text("%s", Lang::tr("Opening a scene will replace the current one."));
-        ImGui::Text("%s", Lang::tr("Unsaved changes will be lost."));
+    if (ImGui::BeginPopupModal(trWin("Save the current project?", "openproject").c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::Text("%s", Lang::tr("Another project will replace the current one."));
+        ImGui::TextDisabled(Lang::tr("Project: %s"), currentProjectDir.c_str());
+        // les scipts qui ne sont pas encore écrits popup d'avertissement
+        const std::string unsaved = modifiedScriptNames();
+        if (!unsaved.empty()) ImGui::TextColored(asVec4(palette().textWarning), Lang::tr("Unsaved scripts: %s"), unsaved.c_str());
         ImGui::Separator();
 
         if (ImGui::Button(Lang::tr("Save then open"))) {
-            saveScene();
-            loadScene();
+            // l'enregistrement à raté : on reste sur le projet
+            if (saveProject()) openProject(pendingOpenDir);
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
         if (ImGui::Button(Lang::tr("Open without saving"))) {
-            loadScene();
+            openProject(pendingOpenDir);
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
         if (ImGui::Button(Lang::tr("Cancel"))) {
             ImGui::CloseCurrentPopup();
         }
-
+        
         ImGui::EndPopup();
     }
 }
