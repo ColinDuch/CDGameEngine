@@ -112,6 +112,8 @@ public:
     // drawHud l'étire à la taille réelle de la fenêtre. Les scripts placent tout dans ces unités-là
     static constexpr float HUD_WIDTH  = 1920.0f;
     static constexpr float HUD_HEIGHT = 1080.0f;
+    // le script de scène, le seul qui n'est pas ataché à un objet
+    static constexpr const char* MAIN_SCRIPT = "code/main.lua";
 
     // HUD : ce que les scripts affichent à cette image, en pixels d'un écran 1920 x 1080,
     // dans l'ordre des appels : un rectangle puis texte, le texte est devant 

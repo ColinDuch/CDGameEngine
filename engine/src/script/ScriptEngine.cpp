@@ -1022,8 +1022,8 @@ void ScriptEngine::loadProject(const std::string& projectDir, std::string& outSt
     int loaded = 0 ;
 
     // Script de scène (optionnel).
-    if (fs::exists(fs::path(projectDir) / "code" / "main.lua")) {
-        if (openScript("code/main.lua", -1)) loaded++;
+    if (fs::exists(fs::path(projectDir) / MAIN_SCRIPT)) {
+        if (openScript(MAIN_SCRIPT, -1)) loaded++;
     }
 
     // Un script par objet.
@@ -1066,7 +1066,7 @@ bool ScriptEngine::restartScript(const std::string& path) {
 
     const int count = static_cast<int>(objects.size());     // un script peut créer des obj pendant la boucle
     for (int i = -1; i < count; ++i) {
-        const bool uses = (i < 0) ? path == "code/main.lua" 
+        const bool uses = (i < 0) ? path == MAIN_SCRIPT 
                                   : (objects[i]->active && objects[i]->scriptPath == path);
         if (!uses || !openScript(path, i)) continue;
 

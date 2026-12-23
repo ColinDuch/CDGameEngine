@@ -334,8 +334,10 @@ void Application::createProjectHierarchy(const std::string& dir) {
     fs::create_directories(fs::path(dir) / "assets" / "anims");
     fs::create_directories(fs::path(dir) / "assets" / "sons");
     fs::create_directories(fs::path(dir) / "code");
-    fs::path mainLua = fs::path(dir) / "code" / "main.lua";
-    if (!fs::exists(mainLua)) {
+    fs::path mainLua = fs::path(dir) / ScriptEngine::MAIN_SCRIPT;
+    // seuelement pour un nouveau projet : si l'utilisateur l'a supprimé, on ne le remet pas 
+    const bool newProject = !fs::exists(fs::path(dir) / "scene.json");
+    if (newProject && !fs::exists(mainLua)) {
         std::ofstream f(mainLua);
         f << "-- " << Lang::tr("Scene script.") << "\n"
           << "-- " << Lang::tr("start() runs on Play, update(dt) runs every frame.") << "\n\n"
