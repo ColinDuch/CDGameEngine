@@ -110,6 +110,14 @@ void Application::drawScriptFilesPanel() {
     if (ImGui::Button(Lang::tr("Refresh"))) refreshScriptFiles();
     ImGui::Separator();
 
+    // pas de script de scène : on propose de le créer, sinon il faut deviner son nom
+    const std::filesystem::path mainScript = std::filesystem::path(currentProjectDir) / ScriptEngine::MAIN_SCRIPT;
+    if (!currentProjectDir.empty() && !std::filesystem::exists(mainScript)) {
+        if (ImGui::Button(Lang::tr("Create the scene script"))) createScript("main");
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s", Lang::tr("code/main.lua: runs for the whole scene, without being attached to an object."));
+    }
+
     if (scriptTree.folders.empty() && scriptTree.files.empty()) {
         ImGui::TextDisabled("%s", Lang::tr("No script in code/."));
     } else {
