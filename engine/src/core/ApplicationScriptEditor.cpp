@@ -26,6 +26,19 @@ namespace {
     constexpr double AUTO_SAVE_DELAY = 1.0;
     constexpr double SYNTAX_CHECK_DELAY = 0.5;
 
+    // temps entre deux coups d'oeil au fichier en s
+    constexpr double DISK_CHECK_DELAY = 1.0;
+
+    // lit un fichier entier, false si on ne peut pas 
+    bool readTextFile(const std::filesystem::path& path, std::string& out) {
+        std::ifstream f(path, std::ios::binary);
+        if (!f) return false;
+        std::stringstream text;
+        text << f.rdbuf();      // tout le fichier d'un coup
+        out = text.str();
+        return true;
+    }
+
     // la place de la pastille devant le nom
     const std::string ERROR_DOT_SPACE = "   ";
 
@@ -78,19 +91,15 @@ void Application::openScript(const std::string& rel) {
         }
     }
 
-    std::ifstream f(std::filesystem::path(currentProjectDir) / rel);
-    if (!f) {
+    auto tab = std::make_unique<ScriptTab>();
+    if (!readTextFile(std::filesystem::path(currentProjectDir) / rel, tab->diskText)) {
         scriptStatus = Lang::fmt("Cannot open: %s", rel.c_str());
         return;
     }
-    std::stringstream text;
-    text << f.rdbuf();      // tout le fichier d'un coup
-
-    auto tab = std::make_unique<ScriptTab>();
     tab->path = rel;
     tab->editor.SetLanguage(TextEditor::LookupLanguage("Lua"));     // les couleur pour Lua 
     // (dans l'éditeur de script pour ne pas que le texte soit tout gris)
-    tab->editor.SetText(text.str());
+    tab->editor.SetText(tab->diskText);
     tab->markSaved();          // tel quel dans le stockage pas de *
     // l'éditeur appelle cette petite focntion à chaque changement du texte 
     ScriptTab* raw = tab.get();
@@ -181,6 +190,17 @@ void Application::drawScriptEditorPanel(ImGuiID dockspaceId) {
                 ImGui::SameLine();
                 ImGui::TextDisabled("%s", tab.path.c_str());   // où est le fichier
 
+                // modifié ici et ailleurs : on choisit la version à garder
+                if (tab.diskChanged) {
+                    ImGui::TextColored(asVec4(palette().textWarning), "%s", Lang::tr("This script was also changed in another program."));
+                    if (ImGui::Button(Lang::tr("Take the other version"))) reloadScript(tab);
+                    ImGui::SameLine();
+                    if (ImGui::Button(Lang::tr("Keep mine"))) {
+                        tab.diskChanged = false;
+                        saveScript(tab);
+                    }
+                }
+
                 // prend toute la place qui reste, moisn une ligne en bas pour l'erreur
                 tab.editor.Render("##text", ImVec2(0.0f, -ImGui::GetTextLineHeightWithSpacing()));
                 if (tab.errorMessage.empty()) {
@@ -247,16 +267,52 @@ void Application::drawScriptEditorPanel(ImGuiID dockspaceId) {
     ImGui::End();
 }
 
+// regarde si un autre logiciel a changé le fichier
+void Application::checkScriptOnDisk(ScriptTab& tab) {
+    std::string disk;
+    if (!readTextFile(std::filesystem::path(currentProjectDir) / tab.path, disk)) return;   // effacé, on garde l'onglet
+    if (disk == tab.diskText) return;       // rien de nouveau 
+    tab.diskText = disk;
+
+    if (disk == tab.editor.GetText()) {     // le même text des deux cotés
+        tab.markSaved();
+        tab.diskChanged = false;
+    } else if (tab.isModified() || tab.textChanged) {
+        tab.diskChanged = true;             // modifié des deux cotés, on demande 
+    } else {
+        reloadScript(tab);
+    } 
+}
+
+// remplace le texte de l'onglet par celui du fichier
+void Application::reloadScript(ScriptTab& tab) {
+    const TextEditor::DocPos cursor = tab.editor.GetMainCursorPosition();
+    tab.editor.SetText(tab.diskText);
+    tab.editor.SetCursor(cursor);           // on remet le curseur ou il était 
+    tab.markSaved();
+    tab.diskChanged = false;
+    tab.needsCheck = true;
+}
+
 // écrit l'onglet dans son fichier ; l'astérisque disparait 
 bool Application::saveScript(ScriptTab& tab) {
+    checkScriptOnDisk(tab);                 // on vérifie avant, sinon on écraserait le travail fait ailleurs
+    if (tab.diskChanged) {
+        scriptStatus = Lang::fmt("Not saved, changed in another program: %s", tab.path.c_str());
+        return false;
+    }
+
     // binary : les fins de lignes restent "\n"
+    const std::string text = tab.editor.GetText();
     std::ofstream f(std::filesystem::path(currentProjectDir) / tab.path, std::ios::binary);
+    f << text;
+    f.close();                              // écrit vraiment, après on sait si ça a marché
     if (!f) {
         scriptStatus = Lang::fmt("Cannot save: %s", tab.path.c_str());
         return false;
     }
-    f << tab.editor.GetText();
-    tab.markSaved();        // le nouveau point enregistré
+    tab.diskText = text;
+    tab.markSaved();                        // le nouveau point enregistré 
     return true;
 }
 
@@ -326,6 +382,9 @@ std::string Application::modifiedScriptNames() const {
 // à chque image : on met à jour l'* de chaque onglet, puis on enregistre si l'option est cochée
 void Application::updateScripts() {
     const double now = ImGui::GetTime();
+    // une fois par seconde suffit, pas à chaque image
+    const bool lookAtDisk = now >= nextDiskCheck;
+    if (lookAtDisk) nextDiskCheck = now + DISK_CHECK_DELAY;
     for (auto& tab : scriptTabs) {
         if (tab->textChanged) {
             tab->textChanged = false;
@@ -335,7 +394,9 @@ void Application::updateScripts() {
         }
         // on attends une petite pause, sinon tout clignote en rouge pendant qu'on tape du code 
         if (tab->needsCheck && now - tab->lastEdit >= SYNTAX_CHECK_DELAY) checkScript(*tab);
-        if (autoSaveScripts && tab->isModified() && now - tab->lastEdit >= AUTO_SAVE_DELAY) {
+        if (lookAtDisk) checkScriptOnDisk(*tab);
+        // pas d'enregistrement auto tant qu'on a pas choisi la version à garder
+        if (autoSaveScripts && tab->isModified() && !tab->diskChanged && now - tab->lastEdit >= AUTO_SAVE_DELAY) {
             // raté pour toute raison on réesssaie dans 1s pas à chauqe image
             if (!saveScript(*tab)) tab->lastEdit = now;
         }

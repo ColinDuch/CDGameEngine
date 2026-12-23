@@ -958,9 +958,10 @@ void Application::drawQuitPopup() {
 
         if (!currentProjectDir.empty()) {
             if (ImGui::Button(Lang::tr("Save and quit"), ImVec2(180, 0))) {
-                saveProject();
-                quitting = true;
-                ImGui::CloseCurrentPopup();
+                if (saveProject()) {        // raté : la fnêtre reste ouverte 
+                    quitting = true;
+                    ImGui::CloseCurrentPopup();
+                }
             }
             ImGui::SameLine();
         }
@@ -1044,7 +1045,7 @@ void Application::drawRestartPopup() {
     if (!unsaved.empty()) ImGui::TextColored(asVec4(palette().textWarning), Lang::tr("Unsaved scripts: %s"), unsaved.c_str());
     ImGui::Separator();
     auto restart =[&](bool save) {
-        if (save) saveProject();
+        if (save && !saveProject()) return;     // raté, on ne rédmarre pas 
         restartRequested = true;
         quitting = true;            // la boucle de run() s'arrête à la fin de cette image
         ImGui::CloseCurrentPopup();

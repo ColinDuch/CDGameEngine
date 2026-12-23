@@ -84,8 +84,7 @@ void Application::drawFileMenu() {
 
         ImGui::Separator();
         if (ImGui::MenuItem(Lang::tr("Save and quit"), nullptr, false, !currentProjectDir.empty())) {
-            saveProject();
-            quitting = true;
+            if (saveProject()) quitting = true;     // raté : on reste ouvert
         }
         if (ImGui::MenuItem(Lang::tr("Quit"))) {
             askQuit = true;
@@ -392,7 +391,9 @@ void Application::drawStartupPanel() {
 bool Application::saveProject() {
     const bool sceneSaved = saveScene();
     saveAllScripts();
-    return sceneSaved && modifiedScriptNames().empty();     // un script encore modifié = raté 
+    const std::string unsaved = modifiedScriptNames();      // un script encore modifié = raté 
+    if (!unsaved.empty()) sceneMessage = Lang::fmt("Unsaved scripts: %s", unsaved.c_str());
+    return sceneSaved && unsaved.empty();
 }
 
 // remplace le projet actuel par celui sélectionné

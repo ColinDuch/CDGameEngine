@@ -9,6 +9,8 @@ struct ScriptTab {
     std::string path;           // relatif au projet, ex code/main.lua
     TextEditor editor;          // le texte, sa couleur et son propre ctrl+z et ctrl+y
     std::string savedText;      // le texte du dernier enregistrment 
+    std::string diskText;       // le texte du fichier la dernière fois qu'on l'a lu
+    bool diskChanged = false;   // modifié ici et dans un autre logiciel, on attend la réponse 
     bool textChanged = false;   // le texte a changer on vérifie
     bool modified = false;      // le texte est différent de la sauvegarde précédente 
     double lastEdit = 0.0;      // l'heure du dernier enregistrement, en s

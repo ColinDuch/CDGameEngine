@@ -559,6 +559,9 @@ private:
     void checkScript(ScriptTab& tab);           // charche les erreurs de synatxe et met la ligen en rouge
     void markScriptError(ScriptTab& tab);       // met la ligne d'erreur en rouge
     void showScriptError(const ScriptError& error);     // ouvre le script à la ligne de l'erreur 
+    void checkScriptOnDisk(ScriptTab& tab);     // reagdre si un autre logiciel a changé le fichier
+    void reloadScript(ScriptTab& tab);          // rempalce le etxte par celui du fichier
+    double nextDiskCheck = 0.0;                 // l'ehure du prochain coup d'oeil au fichier 
 
     std::shared_ptr<Mesh> previewSphere;
     uint32_t previewIndexCount = 0;
