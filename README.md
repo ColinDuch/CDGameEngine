@@ -106,11 +106,12 @@ Moteur de jeu vidéo 3D en **C++ / Vulkan** avec éditeur intégré, développé
 - Mode **Play / Stop** avec restauration de l'état d'édition
 - **Scripting Lua** : un script de scène et un script par objet, chacun dans son propre état Lua
 - API `Engine` : transformations, actions de jeu, physique, caméra, création et destruction d'objets, machine à états d'animation, HUD et son (voir [Scripting](#scripting) et la liste complète dans [docs/API_LUA.md](docs/API_LUA.md))
-- **Éditeur de scripts** intégré : arborescence du dossier `code/`, onglets, coloration Lua, recherche et remplacement, création de scripts, enregistrement automatique en option (voir [Éditeur de scripts](#éditeur-de-scripts))
+- **Éditeur de scripts** intégré : arborescence du dossier `code/`, onglets, coloration Lua, **autocomplétion** des fonctions `Engine`, **erreurs signalées sur la ligne**, recherche et remplacement, enregistrement automatique en option (voir [Éditeur de scripts](#éditeur-de-scripts))
 - **Aide Lua** dans l'éditeur : toutes les fonctions par catégorie, avec une recherche et des exemples à copier
 - **Prefabs** : un objet enregistré comme modèle réutilisable, à placer dans l'éditeur ou à faire apparaître en jeu avec `Engine.spawn` (voir [Prefabs](#prefabs))
 - Les objets créés ou détruits pendant le Play reviennent à leur état d'édition au Stop
-- Erreurs explicites dans la Console : paramètre ou action inconnus signalés avec le numéro de ligne
+- Erreurs explicites dans la Console : paramètre ou action inconnus signalés avec le numéro de ligne ; un clic ouvre le script au bon endroit
+- **Recharger** un script modifié sans arrêter le Play
 - Callbacks `start`, `update(dt)` et `onNotify(name, objectIndex)`
 - **Pause et ralenti** : une échelle de temps (`Engine.setTimeScale`) qui ralentit ou fige la physique, les animations et le `dt` des scripts
 - **Fin du jeu** depuis un script (`Engine.quit`), qui revient à l'éditeur dans le moteur
@@ -153,6 +154,7 @@ Moteur de jeu vidéo 3D en **C++ / Vulkan** avec éditeur intégré, développé
 - Machines à états dans `assets/anims/*.animsm`, prefabs dans `assets/prefabs/*.prefab` et actions de jeu dans `input.json`, en JSON lisible
 - Enregistrement atomique (fichier temporaire puis renommage) : un plantage pendant la sauvegarde ne laisse jamais de fichier à moitié écrit
 - Ouverture directe d'un projet en argument de ligne de commande
+- Ouvrir un autre projet demande d'abord s'il faut enregistrer ; **Enregistrer sous** copie tout le projet, scripts et sons compris
 
 ## Prérequis
 
@@ -601,8 +603,8 @@ end
 
 Le mode **Éditeur de scripts** (barre de menus) réunit les scripts du projet, l'éditeur de texte, la Console de script et l'Aide Lua.
 
-- **À gauche**, l'arborescence du dossier `code/`, sous-dossiers compris. Un clic ouvre le script dans un onglet. **Nouveau script** crée `code/<nom>.lua` avec `start` et `update` déjà écrits ; **Actualiser** relit le dossier après un ajout fait en dehors du moteur.
-- **Au centre**, un onglet par fichier. Un `*` après le nom signale un script pas encore écrit sur le disque.
+- **À gauche**, l'arborescence du dossier `code/`, sous-dossiers compris. Un clic ouvre le script dans un onglet. **Nouveau script** crée `code/<nom>.lua` avec `start` et `update` déjà écrits ; s'il n'y a pas de script de scène (`code/main.lua`), un bouton propose de le créer ; **Actualiser** relit le dossier après un ajout fait en dehors du moteur.
+- **Au centre**, un onglet par fichier. Un `*` après le nom signale un script pas encore écrit sur le disque, une **pastille rouge** un script qui contient une erreur.
 
 | Action | Commande |
 |---|---|
@@ -611,12 +613,20 @@ Le mode **Éditeur de scripts** (barre de menus) réunit les scripts du projet, 
 | Rechercher et remplacer | `Ctrl+F` |
 | Commenter ou décommenter les lignes | `Ctrl+/` (`Ctrl+!` en AZERTY) |
 | Sélectionner aussi l'occurrence suivante du mot | `Ctrl+D` |
+| Ouvrir la liste des propositions | `Ctrl+Espace` |
+| Choisir une proposition | Flèches, puis `Tab` ou `Entrée` (`Échap` pour fermer) |
 
 Dans ce mode, le clavier sert au texte : les raccourcis de la scène sont coupés.
 
 Les scripts modifiés sont enregistrés au **Play**, en quittant le mode, avec **Fichier → Enregistrer** et au changement de projet. Fermer un onglet modifié demande s'il faut l'enregistrer, et la fenêtre **Quitter ?** liste les scripts concernés. L'option **Paramètres → Édition → Enregistrer les scripts automatiquement**, décochée par défaut, écrit le fichier une seconde après la dernière touche.
 
-> Un onglet ouvert ne voit pas les changements faits au même fichier dans un autre éditeur, et son prochain enregistrement les écraserait. Mieux vaut fermer l'onglet avant de modifier le script ailleurs.
+**Autocomplétion.** Taper `Engine.` ouvre la liste des fonctions avec leurs paramètres. Elle se réduit à chaque lettre, et la recherche marche aussi au milieu du nom : `sound` trouve `playSound`.
+
+**Erreurs.** La syntaxe est vérifiée une demi-seconde après la dernière touche, sans lancer le script. La ligne passe en rouge, le début du bloc concerné en orange, et le message s'affiche sous le texte. Lua s'arrête à la première erreur : il peut en rester d'autres. Une erreur pendant le Play apparaît dans la Console de script ; un clic dessus ouvre le script à la bonne ligne.
+
+**Modifier un script pendant le Play.** Le jeu garde l'ancienne version, et la barre de menus indique les scripts modifiés. **Recharger** relance seulement ceux-là : leurs variables repartent de zéro et `start` est rappelé, donc ce qu'il fait apparaître est créé une deuxième fois. Si le nouveau script a une faute de syntaxe, l'ancien continue de tourner. Sans recharger, le changement est pris en compte au prochain Play.
+
+**Avec un autre éditeur** (VSCodium, Kate…). Un fichier modifié ailleurs est relu tout seul dans l'onglet ouvert. S'il a aussi été modifié dans le moteur, l'éditeur demande quelle version garder et n'écrit rien en attendant.
 
 ### API `Engine`
 
@@ -626,7 +636,7 @@ Les fonctions sont rangées en catégories : **Objets** (position, rotation, app
 
 Ce fichier est généré par le moteur depuis la même liste que celle qui enregistre les fonctions dans Lua (bouton **Exporter vers docs/API_LUA.md** du panneau Aide Lua) : il ne se modifie pas à la main, et il ne peut pas oublier une fonction.
 
-Les scripts sont rechargés à chaque **Play** : il suffit de faire Stop puis Play pour tester une modification. Les erreurs s'affichent dans la Console de script ; un script en erreur est désactivé jusqu'au prochain Play.
+Les scripts sont relus à chaque **Play**. Un script en erreur est désactivé jusqu'au prochain Play, ou jusqu'à ce qu'on le corrige puis qu'on clique sur **Recharger**.
 
 ## Traductions
 
@@ -656,7 +666,7 @@ CDGameEngine/
 
 ## Feuille de route
 
-1. **Lua**, la suite : erreurs signalées sur la ligne dans l'éditeur de scripts, autocomplétion, scripts modèles
+1. **Lua**, la suite : explication d'une fonction au survol de la souris, scripts modèles
 2. **Niveaux et sauvegarde** : changer de scène en jeu, enregistrer la partie
 3. **Export du jeu** : un exécutable autonome, sans l'éditeur, avec les versions **Windows** et **macOS**
 4. **Prefabs liés** : instances mises à jour avec leur prefab, prefabs avec enfants
