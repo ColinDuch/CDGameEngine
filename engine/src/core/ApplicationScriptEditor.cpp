@@ -2,6 +2,7 @@
 #include <engine/core/Localization.hpp>
 #include <engine/core/ScriptTab.hpp>
 #include <engine/core/UiHelpers.hpp>
+#include <engine/core/FileUtils.hpp>
 
 #include <engine/script/ScriptEngine.hpp>
 
@@ -15,7 +16,6 @@
 #include <filesystem>
 #include <fstream>
 #include <memory>
-#include <sstream>
 #include <string>
 #include <cctype>
 #include <utility>
@@ -28,16 +28,6 @@ namespace {
 
     // temps entre deux coups d'oeil au fichier en s
     constexpr double DISK_CHECK_DELAY = 1.0;
-
-    // lit un fichier entier, false si on ne peut pas 
-    bool readTextFile(const std::filesystem::path& path, std::string& out) {
-        std::ifstream f(path, std::ios::binary);
-        if (!f) return false;
-        std::stringstream text;
-        text << f.rdbuf();      // tout le fichier d'un coup
-        out = text.str();
-        return true;
-    }
 
     // la place de la pastille devant le nom
     const std::string ERROR_DOT_SPACE = "   ";
@@ -385,6 +375,9 @@ void Application::updateScripts() {
     // une fois par seconde suffit, pas à chaque image
     const bool lookAtDisk = now >= nextDiskCheck;
     if (lookAtDisk) nextDiskCheck = now + DISK_CHECK_DELAY;
+    // pendant le Play : les scripts que le jeu n'a pas encore pris en compte 
+    if (!isPlaying) playChangedScripts.clear();
+    else if (lookAtDisk) playChangedScripts = scripts->changedScripts();
     for (auto& tab : scriptTabs) {
         if (tab->textChanged) {
             tab->textChanged = false;
@@ -442,4 +435,11 @@ void Application::showScriptError(const ScriptError& error) {
         tab.editor.SetCursor(TextEditor::DocPos(error.line - 1, 0));
         tab.editor.ScrollToLine(error.line - 1);
     }
+}
+
+// bouton recharger pendant le play : le jeu prends les dernier scripts modifiés 
+void Application::reloadChangedScript() {
+    saveAllScripts();       // le jeu lit les fichiers, pas les onglets 
+    for (const auto& path : scripts->changedScripts()) scripts->restartScript(path);
+    playChangedScripts = scripts->changedScripts();     // reste ceux qui ont une faute 
 }

@@ -9,6 +9,7 @@
 #include <engine/core/GameInput.hpp>
 #include <engine/core/GameCamera.hpp>
 #include <engine/core/InputMap.hpp>
+#include <engine/core/FileUtils.hpp>
 
 #include <engine/physics/PhysicsWorld.hpp>
 
@@ -24,8 +25,7 @@ extern "C" {
 #include <cctype>
 #include <filesystem>
 #include <string>
-#include <fstream>
-#include <sstream>
+#include <algorithm>
 
 /* 
 ---------------------------------------------------------------------------
@@ -981,14 +981,12 @@ void ScriptEngine::addError(const std::string& path, std::string message) {
 
 // path est relatif au projet
 bool  ScriptEngine::openScript(const std::string& path, int objectIndex) {
-    std::ifstream f(std::filesystem::path(projectRoot) / path, std::ios::binary);
-    if (!f) {
+    std::string code;
+    if (!readTextFile(std::filesystem::path(projectRoot) / path, code)) {
         addError(path, Lang::tr("not found"));
         return false;
     }
-    std::stringstream text;
-    text << f.rdbuf();      // tout le fichier d'un coup
-    const std::string code = text.str();
+    loadedCode[path] = code;        // pour savoir plus tard si il a changé 
 
     lua_State* L = luaL_newstate();
     luaL_openlibs(L);
@@ -1017,6 +1015,7 @@ bool  ScriptEngine::openScript(const std::string& path, int objectIndex) {
 void ScriptEngine::loadProject(const std::string& projectDir, std::string& outStatus) {
     unload();
     errors.clear();     // nouveau Play, on repart de zéro
+    loadedCode.clear();
     projectRoot = projectDir;
     namespace fs = std::filesystem;
 
@@ -1036,6 +1035,56 @@ void ScriptEngine::loadProject(const std::string& projectDir, std::string& outSt
 
     instances.swap(pending); // personne ne parcourt instance ici car ils y vont directement
     outStatus = Lang::fmt("%d script(s) loaded", loaded);
+}
+
+std::vector<std::string> ScriptEngine::changedScripts() const {
+    std::vector<std::string> changed;
+    for (const auto& [path, code] : loadedCode) {
+        std::string disk;
+        if (readTextFile(std::filesystem::path(projectRoot) / path, disk) && disk != code) changed.push_back(path);
+    }
+    return changed;
+}
+
+bool ScriptEngine::restartScript(const std::string& path) {
+    // on oublie ses acniennes erreurs, il a peut-être été corrigé
+    errors.erase(std::remove_if(errors.begin(), errors.end(),
+                 [&](const ScriptError& e) { return e.path == path; }), errors.end());
+    
+    std::string code;
+    if (!readTextFile(std::filesystem::path(projectRoot) / path, code)) {
+        addError(path, Lang::tr("not found"));
+        return false;
+    }
+    // une faute de syntaxe : on touche à rien, l'ancien continue de tourner
+    int line = 0;
+    std::string message;
+    if (!checkSyntax(code, path, line, message)) {
+        errors.push_back({ path, line, message });
+        return false;
+    }
+
+    const int count = static_cast<int>(objects.size());     // un script peut créer des obj pendant la boucle
+    for (int i = -1; i < count; ++i) {
+        const bool uses = (i < 0) ? path == "code/main.lua" 
+                                  : (objects[i]->active && objects[i]->scriptPath == path);
+        if (!uses || !openScript(path, i)) continue;
+
+        const Instance fresh = pending.back();              // celui qu'openScript vient d'ajouter
+        pending.pop_back();
+        auto old = std::find_if(instances.begin(), instances.end(),
+                                [&](const Instance& in) { return in.objectIndex == i; });
+        if (old != instances.end()) {
+            lua_close(old->L);                              // on ferme l'ancien et on prends sa place 
+            *old = fresh;
+            startInstance(*old);
+        } else {                                            // il avait raté au Play, il démarre maintenant 
+            instances.push_back(fresh); 
+            startInstance(instances.back());
+        }
+        startPending();
+    }
+    return true;
 }
 
 bool ScriptEngine::instanceActive(const Instance& in) const {

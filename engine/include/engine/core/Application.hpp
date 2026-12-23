@@ -562,6 +562,8 @@ private:
     void checkScriptOnDisk(ScriptTab& tab);     // reagdre si un autre logiciel a changé le fichier
     void reloadScript(ScriptTab& tab);          // rempalce le etxte par celui du fichier
     double nextDiskCheck = 0.0;                 // l'ehure du prochain coup d'oeil au fichier 
+    std::vector<std::string> playChangedScripts;// scripts modifié pendant le Play
+    void reloadChangedScript();                 // bouton Recharger : le jeu prends les nouveaux scripts  
 
     std::shared_ptr<Mesh> previewSphere;
     uint32_t previewIndexCount = 0;

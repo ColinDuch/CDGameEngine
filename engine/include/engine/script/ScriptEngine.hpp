@@ -6,6 +6,7 @@
 #include <glm/vec3.hpp>
 #include <functional>
 #include <set>
+#include <map>
 
 struct lua_State;
 struct GLFWwindow;
@@ -86,6 +87,12 @@ public:
     void unload();
     void callNotify(int objectIndex, const std::string& notifyName);
     void addObjectScript(int objectIndex);   // objet apparu en jeu
+
+    // les scipts modiifés depuis que le jeu les a chargé
+    std::vector<std::string> changedScripts() const;
+    // relance un script de zéro sur tous ses obj. false si il y a une faute
+    bool restartScript(const std::string& path);
+
     // à chaque image en Play : les sons accrochés suivent leurs objet ; objet détruit ou son finit = on oublie
     void updateSounds(float dt);    // dt : durée de l'image, pour le doppler
 
@@ -229,5 +236,6 @@ private:
     int buttonCount = 0;        // boutons dessinés à cette image, dans l'ordre des appels
     std::string logText;
     std::vector<ScriptError> errors;        // les erreurs dpuis le dernier play
+    std::map<std::string, std::string> loadedCode;  // chemin -> texte utilisé par le jeu
     std::vector<HudItem> hudItems;
 };

@@ -74,6 +74,23 @@ void Application::drawMenuBar() {
             if (ImGui::MenuItem(Lang::tr("Stop"))) stopPlay();
             if (maximizeOnPlay) ImGui::MenuItem(Lang::tr("Show editor"), nullptr, &showEditorInPlay);
             ImGui::TextDisabled("%s", Lang::tr("  [PLAY MODE]"));
+            // un script a changé depuis le Play : le jeu utilise encore l'ancien
+            if (!playChangedScripts.empty()) {
+                std::string names;
+                for (const auto& path : playChangedScripts) names += (names.empty() ? "" : ", ") + path;
+                ImGui::TextColored(asVec4(palette().textWarning), Lang::tr("Changed: %s"), names.c_str());
+                if (ImGui::MenuItem(Lang::tr("Reload"))) reloadChangedScript();
+                if (ImGui::IsItemHovered())
+                    ImGui::SetTooltip("%s", Lang::tr("The script starts again from zero. Without this, the change is used at the next Play."));
+            }
+            // en plain écran la console est caché, on montre au moins qu'il y a une erreur
+            if (scripts && !scripts->getErrors().empty()) {
+                ImGui::TextColored(asVec4(palette().textError), Lang::tr("Script errors: %d"), static_cast<int>(scripts->getErrors().size()));
+                if (ImGui::IsItemHovered()) {
+                    const ScriptError& error = scripts->getErrors().front();
+                    ImGui::SetTooltip("%s:%d %s", error.path.c_str(), error.line, error.message.c_str());
+                }
+            }
         } else {
             if (ImGui::MenuItem(Lang::tr("Play"))) startPlay();
         }
