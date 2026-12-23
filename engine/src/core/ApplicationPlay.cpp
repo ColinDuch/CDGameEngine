@@ -90,9 +90,7 @@ void Application::startPlay() {
     } else {
         scripts->loadProject(currentProjectDir, scriptStatus);
         scripts->playStartSounds();     // avant start()( : un script peut ainsi arrêter uen source)
-        std::string err;
-        scripts->callStart(err);
-        if (!err.empty()) scriptStatus += "\n" + err;
+        scripts->callStart();
     }
 
 }
@@ -175,8 +173,6 @@ void Application::updateGameplay(float deltaTime) {
         bool navAccept = false;
         readHudNav(navMove, navAccept);
         scripts->setHudNav(navMove, navAccept);
-        std::string err;
-        scripts->callUpdate(deltaTime, err);
-        if (!err.empty()) scriptStatus = err;
+        scripts->callUpdate(deltaTime);
     }
 }

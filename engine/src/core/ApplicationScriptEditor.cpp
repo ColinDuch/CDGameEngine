@@ -323,7 +323,11 @@ void Application::checkScript(ScriptTab& tab) {
     tab.needsCheck = false;
     tab.editor.ClearMarkers();      // on enlève les anciennes lignes rouges 
     if (ScriptEngine::checkSyntax(tab.editor.GetText(), tab.path, tab.errorLine, tab.errorMessage)) return;
+    markScriptError(tab);
+}
 
+// la ligne de l'erreur en rouge, et ou elle commence en orange
+void Application::markScriptError(ScriptTab& tab) {
     // Lua compte à partir de 1, l'éditeur à partir de 0. Un peu transparent pour lire le texte
     const ImU32 red = ImGui::GetColorU32(palette().textError, 0.35f);
     if (tab.errorLine > 0) tab.editor.AddMarker(tab.errorLine - 1, red, red, tab.errorMessage, tab.errorMessage);
@@ -335,4 +339,22 @@ void Application::checkScript(ScriptTab& tab) {
     const int start = std::atoi(tab.errorMessage.c_str() + p + startText.size());
     const ImU32 orange = ImGui::GetColorU32(palette().textWarning, 0.25f);
     if (start > 0 && start != tab.errorLine) tab.editor.AddMarker(start - 1, orange, orange, tab.errorMessage, tab.errorMessage);
+}
+
+// clic sur une erreur dans la console : on ouvre le script à la bonne ligne 
+void Application::showScriptError(const ScriptError& error) {
+    setEditorMode(EditorMode::Script);
+    openScript(error.path);
+    if (selectScriptTab < 0) return;    // le fichier n'existe plus 
+    
+    ScriptTab& tab = *scriptTabs[selectScriptTab];
+    tab.needsCheck = false;     // sinon la vérif de la synatxe enlève la ligne en rouge 
+    tab.errorLine = error.line;
+    tab.errorMessage = error.message;
+    tab.editor.ClearMarkers();
+    markScriptError(tab);
+    if (error.line > 0) {
+        tab.editor.SetCursor(TextEditor::DocPos(error.line - 1, 0));
+        tab.editor.ScrollToLine(error.line - 1);
+    }
 }

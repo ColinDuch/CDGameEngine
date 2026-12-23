@@ -161,11 +161,7 @@ void Application::updateAnimations(float dt) {
                     } else {
                         crossed = (note.time > from) || (note.time <= to);
                     }
-                    if (crossed) {
-                        std::string err;
-                        scripts->callNotify(static_cast<int>(i), note.name, err);
-                        if (!err.empty()) std::cout << err;
-                    }
+                    if (crossed) scripts->callNotify(static_cast<int>(i), note.name);
                 }
             }
             obj->animLastTime = obj->animTime;

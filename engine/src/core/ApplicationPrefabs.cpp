@@ -112,8 +112,6 @@ int Application::spawnPrefab(const std::string& name, const glm::vec3& position)
     SceneObject& o = *sceneObjects[index];
     addPhysicsBody(o);
     o.stateMachine.reset();
-    std::string err;
-    scripts->addObjectScript(index, err);
-    if (!err.empty()) scriptStatus += "\n" + err;
+    scripts->addObjectScript(index);
     return index;
 }

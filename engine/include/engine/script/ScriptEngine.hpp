@@ -15,6 +15,15 @@ class PhysicsWorld;
 class AudioSystem;
 class Camera;
 struct GameCamera;
+
+// une erreur dans le script pendant le play
+struct ScriptError {
+    std::string path;       // relatif au projet, ex : code/main.lua
+    int line = 0;           // 0 = Lua ne donne pas de ligne
+    std::string message;
+    int count = 1;          // combien de fois elle est arrivé'
+};
+
 // une fonctione de l'api lua, qui enregistre et la docuemnte
 // les textes sont en anglais mais la trad doit fonctionné
 struct LuaApiEntry {
@@ -72,11 +81,11 @@ public:
     void setSpawner(SpawnFn fn) { spawner = std::move(fn); }
 
     void loadProject(const std::string& projectDir, std::string& outStatus);
-    void callStart(std::string& outError);
-    void callUpdate(float dt, std::string& outError);
+    void callStart();
+    void callUpdate(float dt);
     void unload();
-    void callNotify(int objectIndex, const std::string& notifyName, std::string& outError);
-    void addObjectScript(int objectIndex, std::string& outError);   // objet apparu en jeu
+    void callNotify(int objectIndex, const std::string& notifyName);
+    void addObjectScript(int objectIndex);   // objet apparu en jeu
     // à chaque image en Play : les sons accrochés suivent leurs objet ; objet détruit ou son finit = on oublie
     void updateSounds(float dt);    // dt : durée de l'image, pour le doppler
 
@@ -90,6 +99,7 @@ public:
     int  scriptCount() const { return static_cast<int>(instances.size()); }
 
     const std::string& getLog() const { return logText; }
+    const std::vector<ScriptError>& getErrors() const { return errors; }
 
     // le HUD est pensé pour un écran virtuel de 1920 x 1080 pixels (le Full HD, le plus courant) ;
     // drawHud l'étire à la taille réelle de la fenêtre. Les scripts placent tout dans ces unités-là
@@ -113,6 +123,7 @@ public:
     
 
     void clearLog() { logText.clear(); }
+    void clearErrors() { errors.clear(); }
 
 private:
     struct Instance {
@@ -122,9 +133,10 @@ private:
         bool ok = false;
     };
 
-    bool openScript(const std::string& path, int objectIndex, std::string& err);
-    void startInstance(Instance& in, std::string& outError);
-    void startPending(std::string& outError);
+    bool openScript(const std::string& path, int objectIndex);
+    void startInstance(Instance& in);
+    void startPending();
+    void addError(const std::string& path, std::string message);    // ajoute à la liste, ou compte si elle y est déjà 
     bool instanceActive(const Instance& in) const;  // son objet n'a pas été détruit
     void registerApi(lua_State* L);
 
@@ -216,5 +228,6 @@ private:
     int navFocus = -1;          // bouton choisi au clavier ou à la manette, -1 : aucun
     int buttonCount = 0;        // boutons dessinés à cette image, dans l'ordre des appels
     std::string logText;
+    std::vector<ScriptError> errors;        // les erreurs dpuis le dernier play
     std::vector<HudItem> hudItems;
 };

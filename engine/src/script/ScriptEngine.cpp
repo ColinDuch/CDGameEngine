@@ -24,6 +24,8 @@ extern "C" {
 #include <cctype>
 #include <filesystem>
 #include <string>
+#include <fstream>
+#include <sstream>
 
 /* 
 ---------------------------------------------------------------------------
@@ -39,6 +41,20 @@ namespace {
     std::string luaError(lua_State* L) {
         const char* m = lua_tostring(L, -1);
         return m ? std::string(m) : std::string(Lang::tr("unknown Lua error"));
+    }
+
+    // "code/exemple.lua:12: le message" on cherche le nombre entre deux :
+    void cutErrorLine(std::string& message, int& line) {
+        line = 0;
+        for (size_t p = message.find(':'); p != std::string::npos; p = message.find(':', p + 1)) {
+            size_t end = p + 1;
+            while (end < message.size() && std::isdigit(static_cast<unsigned char>(message[end]))) ++end;
+            if (end > p + 1 && message.compare(end, 2, ": ") == 0) {
+                line = std::stoi(message.substr(p + 1, end - p - 1));
+                message.erase(0, end + 2);      // on ne garde que le message 
+                break;
+            }
+        }
     }
 
     int keyFromName(const std::string& n) {
@@ -949,29 +965,42 @@ bool ScriptEngine::checkSyntax(const std::string& text, const std::string& path,
     lua_close(L);
     if (ok) return true;
 
-    // "code/exemple.lua:12: le message" : on cherche le nombre entre deux :
-    for (size_t p = message.find(':'); p != std::string::npos; p = message.find(':', p + 1)) {
-        size_t end = p + 1;
-        while (end < message.size() && std::isdigit(static_cast<unsigned char>(message[end]))) ++end;
-        if (end > p + 1 && message.compare(end, 2, ": ") == 0) {
-            line = std::stoi(message.substr(p + 1, end - p - 1));
-            message.erase(0, end + 2);      // on ne garde que le message 
-            break;
-        }
-    }
+    cutErrorLine(message, line);
     return false;
 }
 
-bool ScriptEngine::openScript(const std::string& path, int objectIndex, std::string& err) {
+// garde une erreur pour la console. La même deux fois = on compte , pas deux lignes
+void ScriptEngine::addError(const std::string& path, std::string message) {
+    int line = 0;
+    cutErrorLine(message, line);
+    for (auto& e : errors) {
+        if (e.path == path && e.line == line && e.message == message) { e.count++; return; }
+    }
+    errors.push_back({ path, line, message });
+}
+
+// path est relatif au projet
+bool  ScriptEngine::openScript(const std::string& path, int objectIndex) {
+    std::ifstream f(std::filesystem::path(projectRoot) / path, std::ios::binary);
+    if (!f) {
+        addError(path, Lang::tr("not found"));
+        return false;
+    }
+    std::stringstream text;
+    text << f.rdbuf();      // tout le fichier d'un coup
+    const std::string code = text.str();
+
     lua_State* L = luaL_newstate();
     luaL_openlibs(L);
     registerApi(L);
 
     lua_pushinteger(L, objectIndex);
-    lua_setglobal(L, "self");          // index de l'objet portant ce script (-1 = scène)
+    lua_setglobal(L, "self");       // index de l'objet portant ce script (-1 = scène)
 
-    if (luaL_dofile(L, path.c_str()) != LUA_OK) {
-        err = luaError(L);
+    // on lit, puis on lance, le chemin court car Lua coupe les chemins trop longs
+    if (luaL_loadbuffer(L, code.data(), code.size(), ("@" + path).c_str()) != LUA_OK
+        || lua_pcall(L, 0, 0, 0) != LUA_OK) {
+        addError(path, luaError(L));
         lua_close(L);
         return false;
     }
@@ -981,42 +1010,32 @@ bool ScriptEngine::openScript(const std::string& path, int objectIndex, std::str
     in.objectIndex = objectIndex;
     in.path = path;
     in.ok = true;
-    pending.push_back(in);      // pas dans instances : on est peut-être en train de la parcourir 
+    pending.push_back(in);      // pas dans instances car on est peut-être en train de la parcourir
     return true;
 }
 
 void ScriptEngine::loadProject(const std::string& projectDir, std::string& outStatus) {
     unload();
+    errors.clear();     // nouveau Play, on repart de zéro
     projectRoot = projectDir;
     namespace fs = std::filesystem;
 
-    int loaded = 0;
-    std::string errors;
+    int loaded = 0 ;
 
     // Script de scène (optionnel).
-    fs::path mainPath = fs::path(projectDir) / "code" / "main.lua";
-    if (fs::exists(mainPath)) {
-        std::string err;
-        if (openScript(mainPath.string(), -1, err)) loaded++;
-        else errors += "main.lua : " + err + "\n";
+    if (fs::exists(fs::path(projectDir) / "code" / "main.lua")) {
+        if (openScript("code/main.lua", -1)) loaded++;
     }
 
     // Un script par objet.
     for (size_t i = 0; i < objects.size(); ++i) {
         const std::string& rel = objects[i]->scriptPath;
         if (rel.empty()) continue;
-
-        fs::path p = fs::path(projectDir) / rel;
-        if (!fs::exists(p)) { errors += rel + " : " + Lang::tr("not found") + "\n"; continue; }
-
-        std::string err;
-        if (openScript(p.string(), static_cast<int>(i), err)) loaded++;
-        else errors += rel + " : " + err + "\n";
+        if (openScript(rel, static_cast<int>(i))) loaded++;
     }
 
-    instances.swap(pending);    // personne ne parcourt instances ici : ils y vont directement 
+    instances.swap(pending); // personne ne parcourt instance ici car ils y vont directement
     outStatus = Lang::fmt("%d script(s) loaded", loaded);
-    if (!errors.empty()) outStatus += "\n" + errors;
 }
 
 bool ScriptEngine::instanceActive(const Instance& in) const {
@@ -1029,49 +1048,43 @@ bool ScriptEngine::instanceActive(const Instance& in) const {
 Appels par frame
 ---------------------------------------------------------------------------
 */
-void ScriptEngine::startInstance(Instance& in, std::string& outError) {
+void ScriptEngine::startInstance(Instance& in) {
     if (!in.ok || !instanceActive(in)) return;
     lua_getglobal(in.L, "start");
     if (!lua_isfunction(in.L, -1)) { lua_pop(in.L, 1); return; }
     if (lua_pcall(in.L, 0, 0, 0) != LUA_OK) {
-        outError += in.path + " (start) : " + luaError(in.L) + "\n";
+        addError(in.path, luaError(in.L));
         lua_pop(in.L, 1);
         in.ok = false;
     }
 }
 
-void ScriptEngine::callStart(std::string& outError) {
-    for (auto& in : instances) startInstance(in, outError);
-    startPending(outError);
+void ScriptEngine::callStart() {
+    for (auto& in : instances) startInstance(in);
+    startPending();
 }
 
 // les scripts d'un objet apparu en jeu : ouvert maintenant, démarre à la fin de la boucle en cours
-void ScriptEngine::startPending(std::string& outError) {
+void ScriptEngine::startPending() {
     while (!pending.empty()) {
         std::vector<Instance> fresh;
         fresh.swap(pending);    // un start() peut lui-même faire apparaître des objets
         for (auto& in : fresh) {
-            startInstance(in, outError);
+            startInstance(in);
             instances.push_back(in);
         }
     }
 }
 
 // le script d'un objet apparu en jeu : ouvert maintenant, démarre à la fin de la boucle en cours
-void  ScriptEngine::addObjectScript(int objectIndex, std::string& outError) {
+void  ScriptEngine::addObjectScript(int objectIndex) {
     if (objectIndex < 0 || objectIndex >= static_cast<int>(objects.size())) return;
     const std::string& rel = objects[objectIndex]->scriptPath;
     if (rel.empty() || projectRoot.empty()) return;
-
-    namespace fs = std::filesystem;
-    const fs::path p = fs::path(projectRoot) / rel;
-    if (!fs::exists(p)) { outError += rel + " : " + Lang::tr("not found") + "\n"; return; }
-
-    std::string err;
-    if (!openScript(p.string(), objectIndex, err)) outError += rel + " : " + err + "\n";
+    openScript(rel, objectIndex);
 }
 
-void ScriptEngine::callUpdate(float dt, std::string& outError) {
+void ScriptEngine::callUpdate(float dt) {
     hudItems.clear();       // chaque image, les scripts redessinent leur HUD
     // les boutons de l'image précédente : la flèche passe au suivant, en boucle
     if (buttonCount == 0) navFocus = -1;    // plus de menu : on oublie le choix
@@ -1086,15 +1099,15 @@ void ScriptEngine::callUpdate(float dt, std::string& outError) {
         if (!lua_isfunction(in.L, -1)) { lua_pop(in.L, 1); continue; }
         lua_pushnumber(in.L, dt);
         if (lua_pcall(in.L, 1, 0, 0) != LUA_OK) {
-            outError += in.path + " (update) : " + luaError(in.L) + "\n";
+            addError(in.path, luaError(in.L));
             lua_pop(in.L, 1);
             in.ok = false;
         }
     }
-    startPending(outError);
+    startPending();
 }
 
-void ScriptEngine::callNotify(int objectIndex, const std::string& notifyName, std::string& outError) {
+void ScriptEngine::callNotify(int objectIndex, const std::string& notifyName) {
     for (auto& in : instances) {
         if (!in.ok || !instanceActive(in)) continue;
         // -1 = script de scène (reçoit toutes les notifications)
@@ -1106,7 +1119,7 @@ void ScriptEngine::callNotify(int objectIndex, const std::string& notifyName, st
         lua_pushstring(in.L, notifyName.c_str());
         lua_pushinteger(in.L, objectIndex);
         if (lua_pcall(in.L, 2, 0, 0) != LUA_OK) {
-            outError += in.path + " (onNotify) : " + luaError(in.L) + "\n";
+            addError(in.path, luaError(in.L));
             lua_pop(in.L, 1);
             in.ok = false;
         }

@@ -744,6 +744,20 @@ void Application::drawScriptConsole() {
     ImGui::Text(Lang::tr("Active script: %s"),
                 (scripts && scripts->hasScript()) ? Lang::tr("yes") : Lang::tr("no"));
     ImGui::Separator();
+    // les erreurs, un clic ouvre le script à la ligne de l'erreur
+    if (scripts && !scripts->getErrors().empty()) {
+        ImGui::PushStyleColor(ImGuiCol_Text, asVec4(palette().textError));
+        int id = 0;
+        for (const auto& error : scripts->getErrors()) {
+            std::string label = error.path + ":" + std::to_string(error.line) + "  " + error.message;
+            if (error.count > 1) label += "  (X" + std::to_string(error.count) + ")";
+            ImGui::PushID(id++);    // deux erreurs peuvent avoir le même texte 
+            if (ImGui::Selectable(label.c_str())) showScriptError(error);
+            ImGui::PopID();
+        }
+        ImGui::PopStyleColor();
+        ImGui::Separator();
+    }
 
     if (!scripts || scripts->getLog().empty()) {
         ImGui::TextDisabled("%s", Lang::tr("(no message)"));
@@ -752,7 +766,10 @@ void Application::drawScriptConsole() {
     }
 
     ImGui::Separator();
-    if (ImGui::Button(Lang::tr("Clear")) && scripts) scripts->clearLog();
+    if (ImGui::Button(Lang::tr("Clear"))&& scripts) {
+        scripts->clearLog();
+        scripts->clearErrors();
+    }
 
     ImGui::End();
 }

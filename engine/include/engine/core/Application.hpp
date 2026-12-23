@@ -557,6 +557,8 @@ private:
     std::string saveAsError;                    // affiché dans la fenêtre du nom, vide si tout va bien  
     void updateScripts();                       // à chaque image l'* et l'enregistrement auto
     void checkScript(ScriptTab& tab);           // charche les erreurs de synatxe et met la ligen en rouge
+    void markScriptError(ScriptTab& tab);       // met la ligne d'erreur en rouge
+    void showScriptError(const ScriptError& error);     // ouvre le script à la ligne de l'erreur 
 
     std::shared_ptr<Mesh> previewSphere;
     uint32_t previewIndexCount = 0;
