@@ -6,6 +6,7 @@
 #include <imgui.h>
 
 #include <string>
+#include <cctype>
 
 // Fenêtres et popups : le TEXTE suit la langue, l'ID (après ###) reste fixe.
 // Sans ça, changer de langue casserait l'agencement docké (ImGui identifie par le nom).
@@ -25,4 +26,11 @@ inline bool clipToScreen(const glm::vec4& clip, float width, float height, ImVec
     out = ImVec2((ndc.x * 0.5f + 0.5f) * width,
                  (ndc.y * 0.5f + 0.5f) * height);
     return true;
+}
+
+// Le texte en minuscule, pour une recherche qui ignore les majuscules
+// les lettres accentuées restent telles quelles
+inline std::string lowercase(std::string text) {
+    for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return text;
 }

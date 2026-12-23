@@ -41,6 +41,43 @@ namespace {
         ImGui::GetWindowDrawList()->AddCircleFilled(center, radius, color);
     }
 
+    // ce que l'éditeur propose quand on tape 
+    void suggestEngine(const TextEditor& editor, TextEditor::AutoCompleteState& state) {
+        state.suggestions.clear();
+        // ce qu'il y a avent le mot, depuis le débuit de la ligne 
+        const TextEditor::DocPos lineStart(state.searchTermStart.line, 0);
+        const std::string before = editor.GetSectionText(lineStart, state.searchTermStart);
+        const std::string word = lowercase(state.searchTerm);
+
+        // pas après Engine. : on propose  juste Engine si c'est le début du mot
+        if (!before.ends_with("Engine.")) {
+            const std::string engine = "engine";
+            if (word.size() >= 2 && word != engine && engine.starts_with(word) && !before.ends_with(".")) {
+                state.suggestions.push_back("Engine");
+            }
+            return;
+        }
+
+        std::vector<const LuaApiEntry*> found;
+        for (const auto& entry : ScriptEngine::apiList()) {
+            if (entry.name == state.searchTerm) return;     // nom complet : Entrée doit aller à la ligne 
+            if (lowercase(entry.name).find(word) != std::string::npos) found.push_back(&entry);
+        }
+
+        // celles qui commencent par le mot d'abord, puis par ordre alphabétique 
+        std::sort(found.begin(), found.end(), [&](const LuaApiEntry* a, const LuaApiEntry* b) {
+            const bool startA = lowercase(a->name).starts_with(word);
+            const bool startB = lowercase(b->name).starts_with(word);
+            if (startA != startB) return startA;
+            return std::string(a->name) < b->name;
+        });
+
+        for (const auto& entry : found) {
+            state.suggestions.push_back(entry->name);                                       // ce qui est écrit
+            state.labels.push_back(std::string(entry->name) + "(" + entry->params + ")");   // ce qui est affiché
+        }
+    }
+
     // remplit folder avec le contenu du dossier dir : ses .lua, puis chaque sous-dossier
     // Pour un sous-dossier elle s'appelle elle-même c'est une fonction récursive
     void scanScriptFolder(const std::filesystem::path& root, const std::filesystem::path& dir, ScriptFolder& folder) {
@@ -94,6 +131,13 @@ void Application::openScript(const std::string& rel) {
     // l'éditeur appelle cette petite focntion à chaque changement du texte 
     ScriptTab* raw = tab.get();
     tab->editor.SetTransactionCallback([raw](const TextEditor::Changes&) { raw->textChanged = true; });
+    // la liste des fonctions quand on tape Engine.
+    TextEditor::AutoCompleteConfig config;
+    config.triggerCodePoints = ".";         // le . ouvre la liste, en plus des lettres 
+    config.suggestionWidth = 50;            // largeur en lettres, pour voir les paramètres
+    config.noSuggestionsLabel = Lang::tr("No suggestion");
+    config.callback = [raw](TextEditor::AutoCompleteState& state) { suggestEngine(raw->editor, state); };
+    tab->editor.SetAutoCompleteConfig(&config);
     scriptTabs.push_back(std::move(tab));
     selectScriptTab = static_cast<int>(scriptTabs.size()) -1;
 }

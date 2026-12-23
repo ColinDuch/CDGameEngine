@@ -20,13 +20,6 @@
 #include <cctype>
 
 namespace {
-    // le texte en minuscule, pour une recherche qui igore les majuscules
-    // les lettres accentuées restent telles quelles
-    std::string lowercase(std::string text) {
-        for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-        return text;
-    }
-
     // l'aide lua exportée, relative au dossier du moteur (comme assets/)
     constexpr const char* LUA_API_DOC_FILE = "docs/API_LUA.md";
 

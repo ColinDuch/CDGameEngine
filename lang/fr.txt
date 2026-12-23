@@ -454,6 +454,7 @@ Save the changes to %s?=Enregistrer les modifications de %s ?
 Don't save=Ne pas enregistrer
 Create the scene script=Créer le script de scène
 code/main.lua: runs for the whole scene, without being attached to an object.=code/main.lua : tourne pour toute la scène, sans être attaché à un objet.
+No suggestion=Aucune proposition
 
 # ---- Aide Lua ----
 Search...=Rechercher...
