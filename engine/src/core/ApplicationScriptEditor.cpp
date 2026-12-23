@@ -25,6 +25,19 @@ namespace {
     // temps sans taper avant l'enregistrement auto en s
     constexpr double AUTO_SAVE_DELAY = 1.0;
     constexpr double SYNTAX_CHECK_DELAY = 0.5;
+
+    // la place de la pastille devant le nom
+    const std::string ERROR_DOT_SPACE = "   ";
+
+    // un rond rouge au début du dernier élément dessiné (onglet ou une ligne de la liste)
+    void drawErrorDot(ImU32 color) {
+        const ImVec2 lo = ImGui::GetItemRectMin();
+        const ImVec2 hi = ImGui::GetItemRectMax();
+        const float radius = ImGui::GetFontSize() * 0.25f;
+        const ImVec2 center(lo.x + ImGui::GetStyle().FramePadding.x + radius, (lo.y + hi.y) * 0.5f);
+        ImGui::GetWindowDrawList()->AddCircleFilled(center, radius, color);
+    }
+
     // remplit folder avec le contenu du dossier dir : ses .lua, puis chaque sous-dossier
     // Pour un sous-dossier elle s'appelle elle-même c'est une fonction récursive
     void scanScriptFolder(const std::filesystem::path& root, const std::filesystem::path& dir, ScriptFolder& folder) {
@@ -122,12 +135,17 @@ void Application::drawScriptFolder(const ScriptFolder& folder) {
     for (const auto& rel : folder.files) {
         // * si ce fichier est ouvert et pas encore enregistré
         bool modified = false;
+        bool error = false;     // pastille rouge si il y en a une dedans
         for (const auto& tab : scriptTabs) {
-            if (tab->path == rel && tab->isModified()) modified = true;
+            if (tab->path != rel) continue;
+            modified = tab->isModified();
+            error = tab->hasError();
         }
         const std::string name = std::filesystem::path(rel).filename().string();
-        const std::string label = name + (modified ? " *" : "") + "###" + rel;
-        if (ImGui::Selectable(label.c_str())) openScript(rel);
+        const std::string label = (error ? ERROR_DOT_SPACE : "") + name + (modified ? " *" : "") + "###" + rel;
+        const bool clicked = ImGui::Selectable(label.c_str());
+        if (error) drawErrorDot(palette().textError);
+        if (clicked) openScript(rel);
     }
 }
 
@@ -144,11 +162,14 @@ void Application::drawScriptEditorPanel(ImGuiID dockspaceId) {
         for (int i = 0; i < static_cast<int>(scriptTabs.size()); ++i) {
             ScriptTab& tab = *scriptTabs[i];
             // le nom affiché change (*), l'identifiant après ### reste le même : l'onglet ne saute pas
-            const std::string label = std::filesystem::path(tab.path).filename().string()
+            const std::string label = (tab.hasError() ? ERROR_DOT_SPACE : "")
+                                    + std::filesystem::path(tab.path).filename().string()
                                     + (tab.isModified() ? " *" : "") + "###" + tab.path;
             const ImGuiTabItemFlags flags = (i == selectScriptTab) ? ImGuiTabItemFlags_SetSelected : 0;
             bool open = true;       // passe à false quand on clique sur la croix
-            if (ImGui::BeginTabItem(label.c_str(), &open, flags)) {
+            const bool shown = ImGui::BeginTabItem(label.c_str(), &open, flags);
+            if (tab.hasError()) drawErrorDot(palette().textError);  // tout de suite après l'onglet
+            if (shown) {
                 // Ctrl+S : enregistre le fichier affiché, si le clavier est dans cette fenêtre
                 if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows)
                     && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_S)) {
@@ -166,6 +187,9 @@ void Application::drawScriptEditorPanel(ImGuiID dockspaceId) {
                     ImGui::TextDisabled("%s", Lang::tr("No syntax error"));
                 } else {
                     ImGui::TextColored(asVec4(palette().textError), Lang::tr("Line %d: %s"), tab.errorLine, tab.errorMessage.c_str());
+                    // Lua s'arrête à la première erreur, on previent qu'il peut en rester
+                    ImGui::SameLine();
+                    ImGui::TextDisabled("%s", Lang::tr("There may be others."));
                 }
                 ImGui::EndTabItem();
             }

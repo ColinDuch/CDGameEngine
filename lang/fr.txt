@@ -440,6 +440,7 @@ All Engine functions are in the Lua help panel.=Toutes les fonctions Engine sont
 Edit script=Modifier le script
 No syntax error=Aucune erreur de syntaxe
 Line %d: %s=Ligne %d : %s
+There may be others.=Il peut y en avoir d'autres.
 Save changes?=Enregistrer les modifications ?
 Save the changes to %s?=Enregistrer les modifications de %s ?
 Don't save=Ne pas enregistrer

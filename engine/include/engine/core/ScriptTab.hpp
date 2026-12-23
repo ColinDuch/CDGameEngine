@@ -18,6 +18,8 @@ struct ScriptTab {
 
     // si on a écrit depuis le dernier enregistrement on affiche * devant le fichier
     bool isModified() const { return modified; }
+    // une erreur dasn le script : on affiche une pastille rouge 
+    bool hasError() const { return !errorMessage.empty(); }
 
     // le texte affiché est maintenant celui enregistré 
     void markSaved() {
