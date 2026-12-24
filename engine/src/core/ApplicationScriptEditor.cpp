@@ -78,6 +78,39 @@ namespace {
         }
     }
 
+    // la fonction Engine sous la souris, nullptr si jamais il n'y en a pas 
+    const LuaApiEntry* engineFunctionAtMouse(const TextEditor& editor) {
+        const ImVec2 mouse = ImGui::GetMousePos();
+        const std::string word = editor.GetWordAtMousePos(mouse);
+        if (word.empty()) return nullptr;       // pas sur un mot
+
+        // ce qu'il y a avant le mot, depuis le début de la ligne 
+        const TextEditor::DocPos wordStart = editor.FindWordStart(editor.GetDocPosAtMousePos(mouse));
+        const TextEditor::DocPos lineStart(wordStart.line, 0);
+        if (!editor.GetSectionText(lineStart, wordStart).ends_with("Engine.")) return nullptr;
+        for (const auto& entry : ScriptEngine::apiList()) {
+            if (word == entry.name) return &entry;
+        }
+        return nullptr;     // Engine.nimportequoi : rien à explique r
+    }
+
+    // la bulle : les params, l'éxplication, pusi l'exmple
+    void drawFunctionTooltip(const LuaApiEntry& entry) {
+        ImGui::BeginTooltip();
+        ImGui::PushTextWrapPos(ImGui::GetFontSize() * 35.0f);       // va à la ligne, sinon  la bulle est trop large 
+
+        const std::string signature = std::string("Engine.") + entry.name + "(" + entry.params + ")";
+        ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_CheckMark), "%s", signature.c_str());
+        if (entry.returns[0] !='\0') ImGui::TextDisabled("-> %s", Lang::tr(entry.returns));
+
+        ImGui::TextUnformatted(Lang::tr(entry.description));
+        ImGui::Separator();
+        ImGui::TextDisabled("%s", entry.example);
+
+        ImGui::PopTextWrapPos();
+        ImGui::EndTooltip();
+    }
+
     // remplit folder avec le contenu du dossier dir : ses .lua, puis chaque sous-dossier
     // Pour un sous-dossier elle s'appelle elle-même c'est une fonction récursive
     void scanScriptFolder(const std::filesystem::path& root, const std::filesystem::path& dir, ScriptFolder& folder) {
@@ -245,6 +278,10 @@ void Application::drawScriptEditorPanel(ImGuiID dockspaceId) {
 
                 // prend toute la place qui reste, moisn une ligne en bas pour l'erreur
                 tab.editor.Render("##text", ImVec2(0.0f, -ImGui::GetTextLineHeightWithSpacing()));
+                // la souris s'arrête sur une fonction Engine : on l'explique dans une bulle 
+                if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) {
+                    if (const LuaApiEntry* entry = engineFunctionAtMouse(tab.editor)) drawFunctionTooltip(*entry);
+                }
                 if (tab.errorMessage.empty()) {
                     ImGui::TextDisabled("%s", Lang::tr("No syntax error"));
                 } else {
