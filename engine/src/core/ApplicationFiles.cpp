@@ -19,6 +19,23 @@
 #include <string>
 #include <vector>
 
+namespace {
+    // affiche la fenêtre de fichiers key si elle ouverte : toujpurs au milieu, assez grande 
+    bool showFileDialog(const char* key) {
+        constexpr float SCREEN_PART = 0.7f;     // 70 % de l'écran 
+        ImGuiFileDialog* dialog = ImGuiFileDialog::Instance();
+        if (!dialog->IsOpened(key)) return false;
+
+        // Appearing : seulement quand elle s'ouvre, après on peut la déplcer
+        const ImGuiViewport* vp = ImGui::GetMainViewport();
+        ImGui::SetNextWindowPos(vp->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+        ImGui::SetNextWindowSize(ImVec2(vp->WorkSize.x * SCREEN_PART, vp->WorkSize.y * SCREEN_PART), ImGuiCond_Appearing);
+        // pas d'ancrage ni de place retenue : elle ne peut pas se perdre derrière un paneau
+        return dialog->Display(key, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoDocking
+                                  | ImGuiWindowFlags_NoSavedSettings);
+    }
+}
+
 void Application::openImportDialog() {
     // ouvre la fenêtre de choxi. le fichier choisi est traité plus loin
     // là ou la fenêtre "ImportObjDlg" est affiché à chauqe image.
@@ -142,7 +159,7 @@ void Application::importObjModel(const std::string& path) {
 }
 
 void Application::drawFileDialogs() {
-    if (ImGuiFileDialog::Instance()->Display("ImportObjDlg")) {
+    if (showFileDialog("ImportObjDlg")) {
         if (ImGuiFileDialog::Instance()->IsOk()) {
             std::string filePath = ImGuiFileDialog::Instance()->GetFilePathName();
             importObjModel(filePath);
@@ -150,14 +167,14 @@ void Application::drawFileDialogs() {
         ImGuiFileDialog::Instance()->Close();
     }
 
-    if (ImGuiFileDialog::Instance()->Display("ExportGltfDlg")) {
+    if (showFileDialog("ExportGltfDlg")) {
         if (ImGuiFileDialog::Instance()->IsOk()) {
             exportScene(ImGuiFileDialog::Instance()->GetFilePathName());
         }
         ImGuiFileDialog::Instance()->Close();
     }
 
-    if (ImGuiFileDialog::Instance()->Display("LoadHeightmapDlg")) {
+    if (showFileDialog("LoadHeightmapDlg")) {
         if (ImGuiFileDialog::Instance()->IsOk()) {
             pushUndo();
             std::string path = ImGuiFileDialog::Instance()->GetFilePathName();
@@ -170,7 +187,7 @@ void Application::drawFileDialogs() {
         ImGuiFileDialog::Instance()->Close();
     }
 
-    if (ImGuiFileDialog::Instance()->Display("SaveProjectDlg")) {
+    if (showFileDialog("SaveProjectDlg")) {
         if (ImGuiFileDialog::Instance()->IsOk()) {
             pendingProjectParent = ImGuiFileDialog::Instance()->GetCurrentPath();
             askProjectName = true;            // le flux continue avec la saisie du nom
@@ -180,7 +197,7 @@ void Application::drawFileDialogs() {
         ImGuiFileDialog::Instance()->Close();
     }
 
-    if (ImGuiFileDialog::Instance()->Display("OpenProjectDlg")) {
+    if (showFileDialog("OpenProjectDlg")) {
         if (ImGuiFileDialog::Instance()->IsOk()) {
             const std::string dir = ImGuiFileDialog::Instance()->GetCurrentPath();
             if (!std::filesystem::exists(std::filesystem::path(dir) / "scene.json")) {
@@ -226,7 +243,7 @@ void Application::drawFileDialogs() {
         ImGui::EndPopup();
     }
 
-    if (ImGuiFileDialog::Instance()->Display("LoadEnvDlg")) {
+    if (showFileDialog("LoadEnvDlg")) {
         if (ImGuiFileDialog::Instance()->IsOk()) {
             std::string varPath = ImGuiFileDialog::Instance()->GetFilePathName();
             try {
@@ -239,7 +256,7 @@ void Application::drawFileDialogs() {
         ImGuiFileDialog::Instance()->Close();
     }
 
-    if (ImGuiFileDialog::Instance()->Display("LoadMapDlg")) {
+    if (showFileDialog("LoadMapDlg")) {
         if (ImGuiFileDialog::Instance()->IsOk() &&
             selectedMaterial >= 0 && selectedMaterial < static_cast<int>(materials.size())) {
             try {
@@ -252,7 +269,7 @@ void Application::drawFileDialogs() {
         ImGuiFileDialog::Instance()->Close();
     }
 
-    if (ImGuiFileDialog::Instance()->Display("LoadAnimDlg")) {
+    if (showFileDialog("LoadAnimDlg")) {
         if (ImGuiFileDialog::Instance()->IsOk()) {
             std::string varPath = ImGuiFileDialog::Instance()->GetFilePathName();
             int meshIdx =(selectedObjectIndex >= 0 && selectedObjectIndex < static_cast<int>(sceneObjects.size()))
@@ -279,7 +296,7 @@ void Application::drawFileDialogs() {
         ImGuiFileDialog::Instance()->Close();
     }
 
-    if (ImGuiFileDialog::Instance()->Display("LinkScriptDlg")) {
+    if (showFileDialog("LinkScriptDlg")) {
         if (ImGuiFileDialog::Instance()->IsOk()) {
             const std::string chosen = ImGuiFileDialog::Instance()->GetFilePathName();
             const std::string rel = projectRelativePath(chosen);
@@ -295,7 +312,7 @@ void Application::drawFileDialogs() {
         ImGuiFileDialog::Instance()->Close();
     }
 
-    if (ImGuiFileDialog::Instance()->Display("SoundSourceDlg")) {
+    if (showFileDialog("SoundSourceDlg")) {
         if (ImGuiFileDialog::Instance()->IsOk()) {
             const std::string chosen = ImGuiFileDialog::Instance()->GetFilePathName();
             const std::string rel = projectRelativePath(chosen);
