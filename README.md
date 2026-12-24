@@ -632,9 +632,9 @@ Les scripts modifiés sont enregistrés au **Play**, en quittant le mode, avec *
 
 ### API `Engine`
 
-La liste complète des 55 fonctions, avec leurs paramètres, ce qu'elles renvoient, une description et un exemple, est dans **[docs/API_LUA.md](docs/API_LUA.md)**. Elle est aussi consultable dans l'éditeur, avec une recherche : **Fenêtres → Aide Lua**, d'où l'on copie chaque exemple d'un clic.
+La liste complète des 58 fonctions, avec leurs paramètres, ce qu'elles renvoient, une description et un exemple, est dans **[docs/API_LUA.md](docs/API_LUA.md)**. Elle est aussi consultable dans l'éditeur, avec une recherche : **Fenêtres → Aide Lua**, d'où l'on copie chaque exemple d'un clic.
 
-Les fonctions sont rangées en catégories : **Objets** (position, rotation, apparition et destruction), **Entrées** (actions de jeu, axes, séquences), **Animation** (paramètres de la machine à états), **Physique** (personnage, forces, lancer de rayon), **Caméra**, **HUD**, **Jeu** (pause, ralenti, souris, fin du jeu), **Son** et **Débogage**.
+Les fonctions sont rangées en catégories : **Objets** (recherche par nom, position, rotation, apparition et destruction), **Entrées** (actions de jeu, axes, séquences), **Animation** (paramètres de la machine à états), **Physique** (personnage, forces, lancer de rayon), **Caméra**, **HUD**, **Jeu** (pause, ralenti, souris, fin du jeu, valeurs partagées entre les scripts), **Son** et **Débogage**.
 
 Ce fichier est généré par le moteur depuis la même liste que celle qui enregistre les fonctions dans Lua (bouton **Exporter vers docs/API_LUA.md** du panneau Aide Lua) : il ne se modifie pas à la main, et il ne peut pas oublier une fonction.
 

@@ -22,6 +22,9 @@ const std::vector<LuaApiEntry>& ScriptEngine::apiList() {
         { "count", &api_count, "Objects", "", "n",
           "Number of objects in the scene. A destroyed object keeps its slot.",
           "for i = 0, Engine.count() - 1 do Engine.log(i) end" },
+        { "find", &api_find, "Objects", R"("name")", "i or nil",
+          "Index of the first object with this name (the one shown in the Hierarchy).",
+          R"(local player = Engine.find("Player"))" },
         { "getPosition", &api_getPosition, "Objects", "i", "x, y, z",
           "Position of object i, in meters.",
           "local x, y, z = Engine.getPosition(self)" },
@@ -158,6 +161,12 @@ const std::vector<LuaApiEntry>& ScriptEngine::apiList() {
         { "quit", &api_quit, "Game", "", "",
           "Ends the game. In the editor: like Stop, at the end of the frame.",
           "Engine.quit()" },
+        { "setShared", &api_setShared, "Game", R"("name", value)", "",
+          "Stores a value that every script can read: number, text, true or false. nil erases it. Emptied at Stop.",
+          R"(Engine.setShared("score", Engine.getShared("score", 0) + 1))" },
+        { "getShared", &api_getShared, "Game", R"("name", [default])", "value",
+          "Value stored by setShared, in this script or another one. The default if there is none.",
+          R"(local score = Engine.getShared("score", 0))" },
 
         // ---- Son ----
         { "playSound", &api_playSound, "Sound", R"("path", [options])", "",

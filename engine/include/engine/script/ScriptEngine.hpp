@@ -7,6 +7,7 @@
 #include <functional>
 #include <set>
 #include <map>
+#include <variant>
 
 struct lua_State;
 struct GLFWwindow;
@@ -151,6 +152,9 @@ private:
 
     static SceneObject* objectAt(lua_State* L, int argIndex);
     static int api_count(lua_State* L);
+    static int api_find(lua_State* L);
+    static int api_setShared(lua_State* L);
+    static int api_getShared(lua_State* L);
     static int api_getPosition(lua_State* L);
     static int api_setPosition(lua_State* L);
     static int api_getRotation(lua_State* L);
@@ -240,4 +244,7 @@ private:
     std::vector<ScriptError> errors;        // les erreurs dpuis le dernier play
     std::map<std::string, std::string> loadedCode;  // chemin -> texte utilisé par le jeu
     std::vector<HudItem> hudItems;
+    // une valeur partagée entre les scripts : un seul de ces types à la fois 
+    using SharedValue = std::variant<bool, long long, double, std::string>;
+    std::map<std::string, SharedValue> sharedValues;     // nom -> valeur, vidé au Stop
 };

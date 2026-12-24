@@ -100,6 +100,7 @@ void ScriptEngine::unload() {
     }
     pending.clear();
     hudItems.clear();
+    sharedValues.clear();
     reportedSounds.clear();   
     attachedSounds.clear();     // les sons eux-mêmes sont arrêtés par AudioSystem::stopAll au Stop
 }
@@ -194,6 +195,21 @@ SceneObject* ScriptEngine::objectAt(lua_State* L, int argIndex) {
 int ScriptEngine::api_count(lua_State* L) {
     ScriptEngine* self = selfFromUpvalue(L);
     lua_pushinteger(L, static_cast<lua_Integer>(self->objects.size()));
+    return 1;
+}
+
+// find("Joueur") : l'index du premier objet qui porte ce nom, nil si jamais il n'y en a pas 
+int ScriptEngine::api_find(lua_State* L) {
+    ScriptEngine* self = selfFromUpvalue(L);
+    const char* name = luaL_checkstring(L, 1);
+    for (size_t i = 0; i < self->objects.size(); ++i) {
+        const SceneObject& o = *self->objects[i];
+        if (o.active && o.name == name) {       // un objet détruit ne compte pas 
+            lua_pushinteger(L, static_cast<lua_Integer>(i));
+            return 1;
+        }
+    }
+    lua_pushnil(L);
     return 1;
 }
 
@@ -945,6 +961,42 @@ int ScriptEngine::api_getVolume(lua_State* L) {
     ScriptEngine* self = selfFromUpvalue(L);
     const AudioSystem::Group g = volumeGroup(L, 1);
     lua_pushnumber(L, self->audio ? self->audio->getVolume(g) : 1.0f);
+    return 1;
+}
+
+// setShared("score", 5) : range une valeur que tous les scripts peuvnet lire, nil l'efface
+int ScriptEngine::api_setShared(lua_State* L) {
+    ScriptEngine* self = selfFromUpvalue(L);
+    const char* name = luaL_checkstring(L, 1);
+    switch (lua_type(L, 2)) {
+        case LUA_TNIL:      self->sharedValues.erase(name); break;
+        case LUA_TBOOLEAN:  self->sharedValues[name] = lua_toboolean(L, 2) != 0; break;
+        case LUA_TSTRING:   self->sharedValues[name] = std::string(lua_tostring(L, 2)); break;
+        case LUA_TNUMBER:
+            // 5 reste 5, sinon le score s'affiche 5.0
+            if (lua_isinteger(L, 2)) self->sharedValues[name] = static_cast<long long>(lua_tointeger(L, 2));
+            else                     self->sharedValues[name] = static_cast<double>(lua_tonumber(L, 2));
+            break;
+        default:    // uen table ou une fonction appartient à son script : on ne peut pas la donner à un autre 
+            return luaL_error(L, Lang::tr("setShared: '%s' must be a number, a text, true, false or nil"), name);
+    }
+    return 0;
+} 
+
+// getShared("score", 5) : la valeur rangée, sinon celle par défaut (nil si on n'en donne pas)
+int ScriptEngine::api_getShared(lua_State* L) {
+    ScriptEngine* self = selfFromUpvalue(L);
+    const auto it = self->sharedValues.find(luaL_checkstring(L, 1));
+    if (it == self->sharedValues.end()) {
+        lua_settop(L, 2);       // garde juste le nom et la valeur par défaut, nil si elle manque 
+        return 1;               // rend celle au dessus : la valeur par défaut
+    }
+    // la valeur a un seul type à la fois : get_if rend nullptr si ce n'est pas le bon
+    const SharedValue& value = it->second;
+    if (const bool* b = std::get_if<bool>(&value))                  lua_pushboolean(L, *b ? 1 : 0);
+    else if (const long long* n = std::get_if<long long>(&value))   lua_pushinteger(L, *n);
+    else if (const double* d = std::get_if<double>(&value))         lua_pushnumber(L, *d);
+    else                                                            lua_pushstring(L, std::get<std::string>(value).c_str());
     return 1;
 }
 
