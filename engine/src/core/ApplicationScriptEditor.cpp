@@ -20,6 +20,8 @@
 #include <cctype>
 #include <utility>
 #include <cstdlib>
+#include <system_error>
+#include <vector>
 
 namespace {
     // temps sans taper avant l'enregistrement auto en s
@@ -31,6 +33,9 @@ namespace {
 
     // la place de la pastille devant le nom
     const std::string ERROR_DOT_SPACE = "   ";
+
+    // les scripts modles, dans le dossier du moteur
+    constexpr const char* SCRIPT_MODEL_DIR = "templates/scripts";
 
     // un rond rouge au début du dernier élément dessiné (onglet ou une ligne de la liste)
     void drawErrorDot(ImU32 color) {
@@ -182,7 +187,9 @@ void Application::drawScriptFilesPanel() {
     // nouveau script : un nom, puis le bouton
     ImGui::SetNextItemWidth(-FLT_MIN);      // toute la largeur
     ImGui::InputTextWithHint("##newscript", Lang::tr("Script name"), &newScriptName);
-    if (ImGui::Button(Lang::tr("New script"))) createScript(newScriptName);
+    if (ImGui::Button(Lang::tr("New script"))) ImGui::OpenPopup("scriptmodels");
+    std::string model;
+    if (pickScriptModel(model)) createScript(newScriptName, model);
     ImGui::SameLine();
     if (ImGui::Button(Lang::tr("Refresh"))) refreshScriptFiles();
     ImGui::Separator();
@@ -190,7 +197,7 @@ void Application::drawScriptFilesPanel() {
     // pas de script de scène : on propose de le créer, sinon il faut deviner son nom
     const std::filesystem::path mainScript = std::filesystem::path(currentProjectDir) / ScriptEngine::MAIN_SCRIPT;
     if (!currentProjectDir.empty() && !std::filesystem::exists(mainScript)) {
-        if (ImGui::Button(Lang::tr("Create the scene script"))) createScript("main");
+        if (ImGui::Button(Lang::tr("Create the scene script"))) createScript("main", "");
         if (ImGui::IsItemHovered())
             ImGui::SetTooltip("%s", Lang::tr("code/main.lua: runs for the whole scene, without being attached to an object."));
     }
@@ -401,8 +408,60 @@ void Application::saveAllScripts() {
     }
 }
 
+// La liste des scripts modèles : true quand on vient d'en choisir un
+// modle = le fichier chosii, vide pour un script vide
+bool Application::pickScriptModel(std::string& model) {
+    if (!ImGui::BeginPopup("scriptmodels")) return false;
+    bool picked = false;
+    if (ImGui::Selectable(Lang::tr("Empty script"))) {
+        model.clear();
+        picked = true;
+    }
+
+    // un fichier .lua dasn le dossier = une ligne dans la liste 
+    std::vector<std::filesystem::path> files;
+    std::error_code ec;     // pas de dossier : la liste reste vide, sans planter 
+    for (const auto& entry : std::filesystem::directory_iterator(SCRIPT_MODEL_DIR, ec)) {
+        if (entry.path().extension() == ".lua") files.push_back(entry.path());
+    }
+    std::sort(files.begin(), files.end());
+
+    if (!files.empty()) ImGui::Separator();
+    for (const auto& file : files) {
+        const std::string name = file.stem().string();  // le nom sans .lua
+        if (ImGui::Selectable(Lang::tr(name.c_str()))) {
+            model = file.string();
+            picked = true;
+        }
+    }
+    ImGui::EndPopup();
+    return picked;
+}
+
+// écrit un nouveau script dans le projet : une copie du modèle, ou un script vide 
+bool Application::writeNewScript(const std::string& rel, const std::string& model) {
+    std::string text;
+    if (model.empty()) {
+        text = std::string("-- ") + Lang::tr("start(): once on play. update(dt): every frame.") + "\n"
+             + "-- " + Lang::tr("self: the index of the object that has this script.") + "\n"
+             + "-- " + Lang::tr("All Engine functions are in the Lua help panel.") + "\n\n"
+             + "function start()\nend\n\n"
+             + "function update(dt)\nend\n";
+    } else if (!readTextFile(model, text)) {
+        return false;
+    }
+
+    const std::filesystem::path file = std::filesystem::path(currentProjectDir) / rel;
+    std::error_code ec;
+    std::filesystem::create_directories(file.parent_path(), ec);
+    std::ofstream f(file, std::ios::binary);
+    f << text;
+    f.close();
+    return !f.fail();       // disque plein, dossier protégé, tout ça tout ça 
+}
+
 // crée code/<nom>.lua avec un modèle de départ et l'ouvre
-void Application::createScript(const std::string& name) {
+void Application::createScript(const std::string& name, const std::string& model) {
     namespace fs = std::filesystem;
     if (currentProjectDir.empty()) {
         scriptStatus = Lang::tr("Open or create a project first.");
@@ -426,13 +485,10 @@ void Application::createScript(const std::string& name) {
         return;
     }
 
-    fs::create_directories(file.parent_path());
-    std::ofstream f(file, std::ios::binary);
-    f << "-- " << Lang::tr("start(): once on play. update(dt): every frame.") << "\n"
-      << "-- " << Lang::tr("All Engine functions are in the Lua help panel.") << "\n\n"
-      << "function start()\nend\n\n"
-      << "function update(dt)\nend\n";
-    f.close();
+    if (!writeNewScript(rel, model)) {
+        scriptStatus = Lang::fmt("Cannot save: %s", rel.c_str());
+        return;
+    }
 
     newScriptName.clear();
     refreshScriptFiles();

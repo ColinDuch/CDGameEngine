@@ -273,35 +273,26 @@ void Application::drawInspectorScript(const std::shared_ptr<SceneObject>& select
     }
 
     if (ImGui::Button(Lang::tr("Create a script for this object"))) {
-        if (currentProjectDir.empty()) {
-            sceneMessage = Lang::tr("Open or create a project first.");
-        } else {
-            std::string safe = selected->name.empty() ? "object" : selected->name;
-            for (char& ch : safe) {
-                if (!std::isalnum(static_cast<unsigned char>(ch))) ch = '_';
-            }
-            std::string rel ="code/" + safe + ".lua";
-            std::filesystem::path p = std::filesystem::path(currentProjectDir) / rel;
-            std::filesystem::create_directories(p.parent_path());
-            if (!std::filesystem::exists(p)) {
-                std::ofstream f(p);
-                f << "-- " << Lang::tr("Script attached to an object. 'self' is the index of this object.") << "\n"
-                    << "-- " << Lang::tr("start(): once on play. update(dt): every frame.") << "\n"
-                    << "--\n"
-                    << "-- " << Lang::tr("Engine API: log, count,") << "\n"
-                        "--    getPosition(self) -> x, y, z        setPostion(self, x, y, z)\n"
-                    << "--    getRotation(self) -> rx, ry, rz     setRotation(self, rx, ry, rz) -- "
-                    << Lang::tr("degrees, Z-up") << "\n"
-                        "--    isKeyDown(\"W\") / (\"up\") / (\"space\")\n"
-                        "--    setBool(self, name, v)  setFloat(self, name, v) setTrigger(self, name)\n"
-                    << "--    getAnimState(self) -> " << Lang::tr("name of the current state") << "\n\n"
-                        "function start()\n"
-                        "end\n\n"
-                        "function update(dt)\n"
-                        "end\n";
-            }
+        if (currentProjectDir.empty()) sceneMessage = Lang::tr("Open or create a project first.");
+        else                           ImGui::OpenPopup("scriptmodels");
+    }
+    std::string model;
+    if (pickScriptModel(model)) {
+        std::string safe = selected->name.empty() ? "object" : selected->name;
+        for (char& ch : safe) {
+            if (!std::isalnum(static_cast<unsigned char>(ch))) ch = '_';
+        }
+        const std::string rel = "code/" + safe + ".lua";
+        if (std::filesystem::exists(std::filesystem::path(currentProjectDir) / rel)) {
+            // on n'écrase jamais un script, l'objet prends celui qui existe 
+            selected->scriptPath = rel;
+            sceneMessage = Lang::fmt("This script already exists: %s", rel.c_str());
+        } else if (writeNewScript(rel, model)) {
             selected->scriptPath = rel;
             sceneMessage = Lang::fmt("Script assigned: %s", rel.c_str());
+            refreshScriptFiles();
+        } else {
+            sceneMessage = Lang::fmt("Cannot save: %s", rel.c_str());
         }
     }
 
