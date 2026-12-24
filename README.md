@@ -96,6 +96,7 @@ Moteur de jeu vidéo 3D en **C++ / Vulkan** avec éditeur intégré, développé
 - Gizmos de manipulation (translation / rotation / échelle) avec alignement et repère **Global / Local** ; rotation interne en quaternions
 - Gizmo du soleil orientable, widget d'axes du monde, grille de repère paramétrable
 - Trois thèmes de couleurs, **couleurs de l'éditeur adaptées aux daltoniens** (axes, collisions, sons, sélection) et verrouillage de la disposition des panneaux
+- **Interface modifiable** : une disposition par défaut est fournie (`assets/editor_layout.ini`), chaque panneau se déplace par son onglet une fois l'interface déverrouillée (Paramètres → Apparence)
 - Compteur FPS, profileur et axes du monde placés **dans la vue 3D**, jamais sous un panneau
 - **Annuler / Rétablir** global (ajouts et suppressions d'objets, leurs réglages d'animation, terrain, relief, matériaux, éclairage, machines à états, contrôles du jeu)
 - Objets nommables, avec un **identifiant unique et stable** (affiché dans l'Inspecteur, conservé à l'enregistrement et à l'annulation)

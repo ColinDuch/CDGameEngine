@@ -6,8 +6,8 @@
 // éviter les valeurs magiques dispersées dans le code.
 namespace Config {
     // Fenêtre
-    inline constexpr int WindowWidth = 800;
-    inline constexpr int WindowHeight = 600;
+    inline constexpr int WindowWidth = 1280;
+    inline constexpr int WindowHeight = 720;
     inline constexpr const char* WindowTitle = "GameEngine";
 
     // Nombre max de tirroirs (descriptor sets) dans la réserve du moteur :

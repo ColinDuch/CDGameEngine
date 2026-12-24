@@ -18,6 +18,12 @@ Gamepad=Manette
 
 # ---- Démarrage ----
 Invalid project (scene.json not found): %s=Projet invalide (scene.json introuvable) : %s
+Welcome=Bienvenue
+You can arrange the interface your way: drag the tab of a panel to move it.=Tu peux arranger l'interface à ta façon : tire l'onglet d'un panneau pour le déplacer.
+It is locked for now, so that nothing moves by accident.=Elle est verrouillée pour l'instant, pour que rien ne bouge par accident.
+You can change this at any time in Settings > Appearance.=Tu peux changer ça à tout moment dans Paramètres → Apparence.
+Unlock the interface=Déverrouiller l'interface
+Keep it locked=La garder verrouillée
 Default=Défaut
 Sphere=Sphère
 Cylinder=Cylindre

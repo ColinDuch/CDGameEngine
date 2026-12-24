@@ -20,6 +20,11 @@ ImGuiLayer::ImGuiLayer(GLFWwindow* window, VkInstance instance, VkPhysicalDevice
 
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+    // premier lancmeent : pas encore de disposition enregistrée, on prend celle du moteur
+    const char* defaultLayout = "assets/editor_layout.ini";
+    if (!std::filesystem::exists(io.IniFilename) && std::filesystem::exists(defaultLayout)) {
+        ImGui::LoadIniSettingsFromDisk(defaultLayout);
+    }
     
     ImGui::StyleColorsClassic();
 

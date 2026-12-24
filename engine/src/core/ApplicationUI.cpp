@@ -637,6 +637,7 @@ void Application::buildUI() {
     commandBuffer->setSkyExposure(exposure);
 
     drawStartupPanel();
+    drawUiTip();
     drawFileDialogs();
     if (!settingsOpen) drawFpsCounter();     // il recouvrirait le bouton fermer
     drawQuitPopup();
@@ -670,6 +671,34 @@ void Application::drawLightPanel() {
         commandBuffer->setSky(skyRenderer.get(), showSky);
     }
 
+    ImGui::End();
+}
+
+// au prmeier lancement : dit que les paneaux peuvent bouger, et propose de les dévérouiller
+void Application::drawUiTip() {
+    // on attend un projet ouvert, sinon elle passe par dessus la fenêtre de démmarage 
+    if (uiTipSeen || currentProjectDir.empty() || projectFlowBusy) return;
+    if (isPlaying || settingsOpen) return;
+
+    // au milieu de l'écran quand elle apparait, ensuite on peut la déplcer 
+    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    ImGui::Begin(trWin("Welcome", "uitip").c_str(), nullptr,
+                 ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse
+                 | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoSavedSettings);
+    
+    ImGui::TextUnformatted(Lang::tr("You can arrange the interface your way: drag the tab of a panel to move it."));
+    ImGui::TextUnformatted(Lang::tr("It is locked for now, so that nothing moves by accident."));
+    ImGui::TextDisabled("%s", Lang::tr("You can change this at any time in Settings > Appearance."));
+    ImGui::Separator();
+
+    const bool unlock = ImGui::Button(Lang::tr("Unlock the interface"));
+    ImGui::SameLine();
+    const bool keep = ImGui::Button(Lang::tr("Keep it locked"));
+    if (unlock || keep) {
+        uiLocked = keep;
+        uiTipSeen = true;
+        savePrefs();        // tout suite : elle ne doit jamais revenir
+    }
     ImGui::End();
 }
 

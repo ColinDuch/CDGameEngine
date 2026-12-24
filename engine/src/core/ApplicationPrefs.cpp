@@ -108,6 +108,7 @@ void Application::visitPrefs(IO& io) {
     io.item("palette",             paletteIndex);
     paletteKind = static_cast<PaletteKind>(paletteIndex);
     io.item("ui_locked",           uiLocked);
+    io.item("ui_tip_seen",         uiTipSeen);
 
     // ---- Panneaux ouverts (menu Fenêtres) ----
     io.item("panel_hierarchy",     showHierarchyPanel);

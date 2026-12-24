@@ -332,6 +332,8 @@ private:
     size_t builtinMeshCount = 0;
 
     bool uiLocked = true;
+    bool uiTipSeen = false;         // la fenêtre de bienvenue a déjà été montrée 
+    void drawUiTip();               // dit que les panneaux peuvent bouger, une seule fois  
     ImGuiWindowFlags panelFlags = 0;
     bool showHierarchyPanel = true;
     bool showInspectorPanel = true;
