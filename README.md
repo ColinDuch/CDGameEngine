@@ -106,7 +106,7 @@ Moteur de jeu vidéo 3D en **C++ / Vulkan** avec éditeur intégré, développé
 - Mode **Play / Stop** avec restauration de l'état d'édition
 - **Scripting Lua** : un script de scène et un script par objet, chacun dans son propre état Lua
 - API `Engine` : transformations, actions de jeu, physique, caméra, création et destruction d'objets, machine à états d'animation, HUD et son (voir [Scripting](#scripting) et la liste complète dans [docs/API_LUA.md](docs/API_LUA.md))
-- **Éditeur de scripts** intégré : arborescence du dossier `code/`, onglets, coloration Lua, **autocomplétion** des fonctions `Engine`, **erreurs signalées sur la ligne**, recherche et remplacement, enregistrement automatique en option (voir [Éditeur de scripts](#éditeur-de-scripts))
+- **Éditeur de scripts** intégré : arborescence du dossier `code/`, onglets, coloration Lua, **autocomplétion** et explication des fonctions `Engine`, **erreurs signalées sur la ligne**, recherche et remplacement, enregistrement automatique en option (voir [Éditeur de scripts](#éditeur-de-scripts))
 - **Aide Lua** dans l'éditeur : toutes les fonctions par catégorie, avec une recherche et des exemples à copier
 - **Prefabs** : un objet enregistré comme modèle réutilisable, à placer dans l'éditeur ou à faire apparaître en jeu avec `Engine.spawn` (voir [Prefabs](#prefabs))
 - Les objets créés ou détruits pendant le Play reviennent à leur état d'édition au Stop
@@ -622,6 +622,8 @@ Les scripts modifiés sont enregistrés au **Play**, en quittant le mode, avec *
 
 **Autocomplétion.** Taper `Engine.` ouvre la liste des fonctions avec leurs paramètres. Elle se réduit à chaque lettre, et la recherche marche aussi au milieu du nom : `sound` trouve `playSound`.
 
+**Explication au survol.** Poser la souris sur une fonction `Engine` affiche ses paramètres, ce qu'elle renvoie, son explication et un exemple.
+
 **Erreurs.** La syntaxe est vérifiée une demi-seconde après la dernière touche, sans lancer le script. La ligne passe en rouge, le début du bloc concerné en orange, et le message s'affiche sous le texte. Lua s'arrête à la première erreur : il peut en rester d'autres. Une erreur pendant le Play apparaît dans la Console de script ; un clic dessus ouvre le script à la bonne ligne.
 
 **Modifier un script pendant le Play.** Le jeu garde l'ancienne version, et la barre de menus indique les scripts modifiés. **Recharger** relance seulement ceux-là : leurs variables repartent de zéro et `start` est rappelé, donc ce qu'il fait apparaître est créé une deuxième fois. Si le nouveau script a une faute de syntaxe, l'ancien continue de tourner. Sans recharger, le changement est pris en compte au prochain Play.
@@ -666,7 +668,7 @@ CDGameEngine/
 
 ## Feuille de route
 
-1. **Lua**, la suite : explication d'une fonction au survol de la souris, scripts modèles
+1. **Lua**, la suite : scripts modèles
 2. **Niveaux et sauvegarde** : changer de scène en jeu, enregistrer la partie
 3. **Export du jeu** : un exécutable autonome, sans l'éditeur, avec les versions **Windows** et **macOS**
 4. **Prefabs liés** : instances mises à jour avec leur prefab, prefabs avec enfants
