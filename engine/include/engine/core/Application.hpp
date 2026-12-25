@@ -107,6 +107,7 @@ private:
     void drawInspectorTransform(const std::shared_ptr<SceneObject>& selected);  // outils de transformations
     void drawInspectorTexture(const std::shared_ptr<SceneObject>&selected);     // Texture projetée
     void drawInspectorIcon(const std::shared_ptr<SceneObject>&selected);        // icones d'un obj vide
+    void drawInspectorMissing(const std::shared_ptr<SceneObject>& selected);    // modèle introuvable : dit lequel
     void drawInspectorPhysics(const std::shared_ptr<SceneObject>&selected); 
     void drawInspectorScript(const std::shared_ptr<SceneObject>&selected); 
     void drawInspectorSound(const std::shared_ptr<SceneObject>&selected); 

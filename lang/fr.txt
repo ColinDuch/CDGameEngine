@@ -126,7 +126,7 @@ New project...=Nouveau projet...
 Clip removed: %s=Clip supprimé : %s
 Reload failed: %s=Échec du rechargement : %s
 Unknown primitive: %s=Primitive inconnue : %s
-Mesh skipped: %s (%s)=Mesh ignoré : %s (%s)
+Model not loaded: %s (%s)=Modèle non chargé : %s (%s)
 
 # ---- Hiérarchie ----
 Terrain (ground)=Terrain (sol)
@@ -156,6 +156,8 @@ Tile size=Taille des cases
 Icon=Icône
 Choose an icon...=Choisir une icône...
 Default icon=Icône par défaut
+This model could not be loaded:=Ce modèle n'a pas pu se charger :
+The object is kept as is. Put the file back, then reopen the project.=L'objet est gardé tel quel. Remets le fichier à sa place, puis rouvre le projet.
 Y-up model (straighten)=Modèle Y-up (redresser)
 For models exported lying down (Mixamo, glTF...). Applies to every object using this model.=Pour les modèles exportés couchés (Mixamo, glTF…). S'applique à tous les objets qui utilisent ce modèle.
 None=Aucune

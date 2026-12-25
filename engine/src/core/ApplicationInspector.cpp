@@ -33,8 +33,10 @@ void Application::drawInspectorPanel() {
 
         ImGui::Separator();
         // un objet qu'on dessine a une texture un obj vide une icone 
-        if (!selected->isEmpty()) drawInspectorTexture(selected);
-        else                      drawInspectorIcon(selected);
+        // modèle introuvable d'abord : lui non plus n'a pas de mesh
+        if (selected->isMissing())      drawInspectorMissing(selected);
+        else if (!selected->isEmpty())  drawInspectorTexture(selected);
+        else                            drawInspectorIcon(selected);
 
         // ---- Orientation du modèle ----
         if (selected->meshIndex >= 0 && selected->meshIndex < static_cast<int>(availableMeshes.size())
@@ -176,6 +178,16 @@ void Application::drawInspectorTexture(const std::shared_ptr<SceneObject>& selec
                         0.05f, 0.05f, 50.0f, "%.2f");
         if (ImGui::IsItemActivated()) pushUndo();
     } 
+}
+
+void Application::drawInspectorMissing(const std::shared_ptr<SceneObject>& selected) {
+    ImGui::TextUnformatted(Lang::tr("This model could not be loaded:"));
+    ImGui::PushStyleColor(ImGuiCol_Text, asVec4(palette().textError));
+    ImGui::TextWrapped("%s", selected->missing.modelPath.c_str());
+    ImGui::PopStyleColor();
+    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+    ImGui::TextWrapped("%s", Lang::tr("The object is kept as is. Put the file back, then reopen the project."));
+    ImGui::PopStyleColor();
 }
 
 void Application::drawInspectorIcon(const std::shared_ptr<SceneObject>& selected) {

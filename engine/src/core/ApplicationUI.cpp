@@ -181,11 +181,16 @@ void Application::drawObjectNode(int i) {
         ImGui::PushStyleColor(ImGuiCol_Header,          asVec4(active ? p.selectionActiveBg : p.selectionOtherBg));
         ImGui::PushStyleColor(ImGuiCol_HeaderActive,    asVec4(p.selectionActiveBg));
         pushed = 3;
+    } else if (sceneObjects[i]->isMissing()) {
+        ImGui::PushStyleColor(ImGuiCol_Text, asVec4(palette().textError));
+        pushed = 1;
     }
 
     // l'obejet actif porte aussi un » devant son nom : on le repère même sans voir les couleurs
     // «» sous linux altgr + z ou x 
-    const std::string label = active ? "» " + display : display;
+    // pareil pour un modèle introuvable 
+    std::string label = sceneObjects[i]->isMissing() ? "! " + display : display;
+    if (active) label = "» " + label;
     bool open = ImGui::TreeNodeEx(reinterpret_cast<void*>(static_cast<intptr_t>(i)),
                                   flags, "%s", label.c_str());
 

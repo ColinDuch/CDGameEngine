@@ -794,7 +794,7 @@ std::shared_ptr<SceneObject> Application::createObject(const SceneObjectData& d,
             meshNames.push_back(std::filesystem::path(modelPath).stem().string());
             meshIndex = static_cast<int>(availableMeshes.size()) -1;
         } catch (const std::exception& e) {
-            sceneMessage += " | " + Lang::fmt("Mesh skipped: %s (%s)", d.modelPath.c_str(), e.what());
+            sceneMessage += " | " + Lang::fmt("Model not loaded: %s (%s)", d.modelPath.c_str(), e.what());
             missing = true;
         }
     }
