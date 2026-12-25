@@ -417,6 +417,7 @@ void Application::loadScene() {
 
         // 1. Vider la scène actuelle.
         clearScene();
+        sceneMessage.clear();       // on repart de zéro : chqaue erreur s'ajoute à la suite 
 
         // 2. Restaurer la caméra.
         camera->setState(scene.cameraPosition, scene.cameraYaw, scene.cameraPitch);
@@ -571,7 +572,12 @@ void Application::loadScene() {
             terrain->rebuild(td.resX, td.resY, td.sizeX, td.sizeY);
 
             fs::path hmPath = fs::path(currentProjectDir) / td.heightmapFile;
-            terrain->loadHeightmap(hmPath.string());
+            // pas de relief : le terrain reste plat, le reste se charge
+            try { 
+                terrain->loadHeightmap(hmPath.string());
+            } catch (const std::exception&) {
+                sceneMessage += " | " + Lang::fmt("Terrain heights not found: %s", td.heightmapFile.c_str()); 
+            }
 
             terrain->position = td.position;
             terrain->setEulerDegrees(td.rotation);
@@ -627,9 +633,13 @@ void Application::loadScene() {
         timer.mark("environnement");
         timer.report();
 
-        sceneMessage = Lang::fmt("Scene loaded: %d object(s)", static_cast<int>(scene.objects.size()));
+        // les erreurs du chargement restent affichées derrière 
+        sceneMessage = Lang::fmt("Scene loaded: %d object(s)", static_cast<int>(sceneObjects.size())) + sceneMessage;
     } catch (const std::exception& e) {
         sceneMessage = Lang::fmt("Load error: %s", e.what());
+        // Scène à moitié chargée : plus de projet ouvert, sinon Ctrl+S l'écraserait 
+        clearScene();
+        currentProjectDir.clear();
     }
 
     for(size_t k = 0; k < sceneObjects.size(); ++k) {

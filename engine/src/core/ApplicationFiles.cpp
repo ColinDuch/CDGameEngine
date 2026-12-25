@@ -5,6 +5,7 @@
 #include <engine/renderer/Model.hpp>
 
 #include <engine/scene/GltfExporter.hpp>
+#include <engine/scene/SceneSerializer.hpp>
 
 #include <engine/ui/EditorPalette.hpp>
 
@@ -373,6 +374,8 @@ void Application::createProjectHierarchy(const std::string& dir) {
 
 void Application::drawStartupPanel() {
     if (!currentProjectDir.empty() || projectFlowBusy) return;
+    // on laisee la place à la fenêtre « Quitter ? », sinon celle-ci la femre tout de suite
+    if (askQuit || ImGui::IsPopupOpen(trWin("Quit?", "quit").c_str())) return;
 
     ImGui::OpenPopup(trWin("Start", "startup").c_str());
 
@@ -384,6 +387,8 @@ void Application::drawStartupPanel() {
 
         ImGui::Text("%s", Lang::tr("No project open."));
         ImGui::TextDisabled("%s", Lang::tr("Scripts and saving require a project."));
+        // un projet qui n'a pas pu s'oucvrir : on dit pourquoi 
+        if (!sceneMessage.empty()) ImGui::TextColored(asVec4(palette().textWarning), "%s", sceneMessage.c_str());
         ImGui::Separator();
 
         if (ImGui::Button(Lang::tr("New project..."), ImVec2(190, 0))) {
@@ -402,6 +407,9 @@ void Application::drawStartupPanel() {
             ImGui::CloseCurrentPopup();
         }
 
+        ImGui::SameLine();
+        // rien à enregistrer sans projet : pas besoin de demnander 
+        if (ImGui::Button(Lang::tr("Quit"), ImVec2(100, 0))) quitting = true;
         ImGui::EndPopup();
     }
 }
@@ -417,6 +425,14 @@ bool Application::saveProject() {
 
 // remplace le projet actuel par celui sélectionné
 void Application::openProject(const std::string& dir) {
+    // on lit d'abord : si le fichier est abîmé, on garde le projet ouvert
+    try {
+        SceneSerializer::load((std::filesystem::path(dir) / "scene.json").string());
+    } catch (const std::exception& e) {
+        sceneMessage = Lang::fmt("Load error: %s", e.what());
+        return;
+    }
+
     closeAllScripts();      // les ongltes ouverts du projet pécédent
     currentProjectDir = dir;
     loadScene();
