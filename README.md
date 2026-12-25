@@ -107,7 +107,7 @@ Moteur de jeu vidéo 3D en **C++ / Vulkan** avec éditeur intégré, développé
 - Mode **Play / Stop** avec restauration de l'état d'édition
 - **Scripting Lua** : un script de scène et un script par objet, chacun dans son propre état Lua
 - API `Engine` : transformations, actions de jeu, physique, caméra, création et destruction d'objets, machine à états d'animation, HUD et son (voir [Scripting](#scripting) et la liste complète dans [docs/API_LUA.md](docs/API_LUA.md))
-- **Éditeur de scripts** intégré : arborescence du dossier `code/`, onglets, coloration Lua, **autocomplétion** et explication des fonctions `Engine`, **erreurs signalées sur la ligne**, recherche et remplacement, enregistrement automatique en option (voir [Éditeur de scripts](#éditeur-de-scripts))
+- **Éditeur de scripts** intégré : arborescence du dossier `code/`, onglets, coloration Lua, **autocomplétion** et explication des fonctions `Engine`, **erreurs signalées sur la ligne**, **scripts modèles**, recherche et remplacement, enregistrement automatique en option (voir [Éditeur de scripts](#éditeur-de-scripts))
 - **Aide Lua** dans l'éditeur : toutes les fonctions par catégorie, avec une recherche et des exemples à copier
 - **Prefabs** : un objet enregistré comme modèle réutilisable, à placer dans l'éditeur ou à faire apparaître en jeu avec `Engine.spawn` (voir [Prefabs](#prefabs))
 - Les objets créés ou détruits pendant le Play reviennent à leur état d'édition au Stop
@@ -604,7 +604,7 @@ end
 
 Le mode **Éditeur de scripts** (barre de menus) réunit les scripts du projet, l'éditeur de texte, la Console de script et l'Aide Lua.
 
-- **À gauche**, l'arborescence du dossier `code/`, sous-dossiers compris. Un clic ouvre le script dans un onglet. **Nouveau script** crée `code/<nom>.lua` avec `start` et `update` déjà écrits ; s'il n'y a pas de script de scène (`code/main.lua`), un bouton propose de le créer ; **Actualiser** relit le dossier après un ajout fait en dehors du moteur.
+- **À gauche**, l'arborescence du dossier `code/`, sous-dossiers compris. Un clic ouvre le script dans un onglet. **Nouveau script** crée `code/<nom>.lua`, vide ou à partir d'un [modèle](#scripts-modèles) ; s'il n'y a pas de script de scène (`code/main.lua`), un bouton propose de le créer ; **Actualiser** relit le dossier après un ajout fait en dehors du moteur.
 - **Au centre**, un onglet par fichier. Un `*` après le nom signale un script pas encore écrit sur le disque, une **pastille rouge** un script qui contient une erreur.
 
 | Action | Commande |
@@ -630,6 +630,20 @@ Les scripts modifiés sont enregistrés au **Play**, en quittant le mode, avec *
 **Modifier un script pendant le Play.** Le jeu garde l'ancienne version, et la barre de menus indique les scripts modifiés. **Recharger** relance seulement ceux-là : leurs variables repartent de zéro et `start` est rappelé, donc ce qu'il fait apparaître est créé une deuxième fois. Si le nouveau script a une faute de syntaxe, l'ancien continue de tourner. Sans recharger, le changement est pris en compte au prochain Play.
 
 **Avec un autre éditeur** (VSCodium, Kate…). Un fichier modifié ailleurs est relu tout seul dans l'onglet ouvert. S'il a aussi été modifié dans le moteur, l'éditeur demande quelle version garder et n'écrit rien en attendant.
+
+### Scripts modèles
+
+**Nouveau script**, dans l'éditeur de scripts, et **Créer un script pour cet objet**, dans l'Inspecteur, proposent la même liste :
+
+| Modèle | Ce qu'il fait |
+|---|---|
+| Script vide | `start` et `update` déjà écrits, rien dedans |
+| Rotation | Fait tourner l'objet sur lui-même |
+| Aller-retour | Fait aller et revenir l'objet entre deux points (plateforme, ennemi…) |
+
+Le script créé est une copie : le modifier ne change pas le modèle. Les réglages (vitesse, distance, durée) sont en haut du fichier. **Rotation** et **Aller-retour** demandent un objet sans physique (Inspecteur → Physique : Aucune). Un script qui existe déjà n'est jamais écrasé.
+
+Les modèles sont des fichiers `.lua` dans `templates/scripts/`, dans le dossier du moteur : un fichier ajouté là apparaît dans la liste, sous son nom de fichier.
 
 ### API `Engine`
 
@@ -659,6 +673,7 @@ CDGameEngine/
 │   └── third_party/  # ImGui, ImGuizmo, ImGuiFileDialog, ImGuiColorTextEdit, stb_image
 ├── game/             # exécutable
 ├── shaders/          # sources GLSL + .spv générés
+├── templates/        # scripts modèles
 ├── lang/             # fichiers de traduction
 ├── docs/             # API_LUA.md, généré par le moteur
 ├── assets/           # primitives, textures de base et icônes de l'éditeur (pack Kenney)
@@ -669,7 +684,7 @@ CDGameEngine/
 
 ## Feuille de route
 
-1. **Lua**, la suite : scripts modèles
+1. **Lua**, la suite : d'autres scripts modèles (personnage, apparition d'objets, menu pause, porte, objet à ramasser, score)
 2. **Niveaux et sauvegarde** : changer de scène en jeu, enregistrer la partie
 3. **Export du jeu** : un exécutable autonome, sans l'éditeur, avec les versions **Windows** et **macOS**
 4. **Prefabs liés** : instances mises à jour avec leur prefab, prefabs avec enfants

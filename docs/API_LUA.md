@@ -12,6 +12,14 @@ Nombre d'objets dans la scène. Un objet détruit garde sa place.
 for i = 0, Engine.count() - 1 do Engine.log(i) end
 ```
 
+### `Engine.find("name")` -> `i ou nil`
+
+Index du premier objet qui porte ce nom (celui affiché dans la Hiérarchie).
+
+```lua
+local player = Engine.find("Player")
+```
+
 ### `Engine.getPosition(i)` -> `x, y, z`
 
 Position de l'objet i, en mètres.
@@ -350,6 +358,22 @@ Termine le jeu. Dans l'éditeur : comme Stop, à la fin de l'image.
 
 ```lua
 Engine.quit()
+```
+
+### `Engine.setShared("name", value)`
+
+Range une valeur que tous les scripts peuvent lire : nombre, texte, true ou false. nil l'efface. Vidé au Stop.
+
+```lua
+Engine.setShared("score", Engine.getShared("score", 0) + 1)
+```
+
+### `Engine.getShared("name", [default])` -> `valeur`
+
+Valeur rangée par setShared, dans ce script ou un autre. Celle par défaut s'il n'y en a pas.
+
+```lua
+local score = Engine.getShared("score", 0)
 ```
 
 ## Son
