@@ -20,6 +20,16 @@ struct SoundSource {
     bool empty() const { return path.empty(); }
 };
 
+// Ce qu'un objet devait charger, quand son modèle est introuvable 
+// on le réécrit tel quel dasn scene.json : si le fichier revient, l'objet revient aussi 
+struct MissingModel { 
+    std::string modelPath;      // vide = rien ne manque 
+    std::string texturePath;
+    bool yUpToZUp = false;
+    std::string animClip;       // le nom du clip : sans mesh, il n'y a plus de liste ou le chercher
+    bool empty() const { return modelPath.empty(); }
+};
+
 class SceneObject {
 public:
     SceneObject(std::shared_ptr<Mesh> mesh);
@@ -46,6 +56,8 @@ public:
     bool isEmpty() const { return mesh == nullptr; }
     // le mot écrit dans scene.json à la place du modèle d'un objet vide
     static constexpr const char* EMPTY_MODEL_PATH = "empty:";
+    // son modèle n'a pas pu se charger : pas de mesh non plus, mais on sait ce qu'il devait avoir
+    bool isMissing() const { return !missing.empty(); }
 
     glm::vec3 position{0.0f, 0.0f, 0.0f};
     glm::quat orientation{1.0f, 0.0f, 0.0f, 0.0f};   // rotation = VÉRITÉ (pas de gimbal)
@@ -56,7 +68,8 @@ public:
     std::string scriptPath;   // relatif au projet, ex "code/objet_0.lua" (vide = aucun)
     std::string prefab;     // prefab dont il vient (vide = aucun) ; simple information pour l'instant
     SoundSource sound;      // source sonore (sound.path vide = aucune)
-    std::string iconPath;  // icone dans la vue 
+    std::string iconPath;   // icone dans la vue 
+    MissingModel missing;   // vide = tout va bien
 
     // Euler (degrés) uniquement pour les sliders et la sauvegarde .scene.
     glm::vec3 getEulerDegrees() const;

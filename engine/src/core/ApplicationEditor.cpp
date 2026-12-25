@@ -207,6 +207,7 @@ void Application::duplicateSelection() {
         copy->boxUvScale =              src->boxUvScale;
         copy->sound =                   src->sound;
         copy->iconPath =                src->iconPath;
+        copy->missing =                 src->missing;
         copy->scriptPath =              src->scriptPath;
         copy->parent =                  src->parent;   // corrigé juste après
         copy->name =                    src->name + " copy";
@@ -297,6 +298,7 @@ Application::Snapshot Application::captureState() {
         os.boxUvScale =         o->boxUvScale;
         os.sound =              o->sound;
         os.iconPath =           o->iconPath;
+        os.missing =            o->missing;
         os.animClip =           o->animClip;
         os.animSpeed =          o->animSpeed;
         os.animPlaying =        o->animPlaying;
@@ -357,6 +359,7 @@ void Application::applySnapshot(const Snapshot& s) {
         varObj->boxUvScale =            os.boxUvScale;
         varObj->sound =                 os.sound;
         varObj->iconPath =              os.iconPath;
+        varObj->missing =               os.missing;
         varObj->animClip =              os.animClip;
         varObj->animSpeed =             os.animSpeed;
         varObj->animPlaying =           os.animPlaying;

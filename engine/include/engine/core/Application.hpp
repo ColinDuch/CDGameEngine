@@ -484,6 +484,7 @@ private:
         std::shared_ptr<const AnimStateMachineAsset> stateMachine;
         SoundSource sound;
         std::string iconPath;
+        MissingModel missing;
     };
 
     struct MachineState {
@@ -639,7 +640,7 @@ private:
     std::string projectPath(const std::string& rel) const;
     // crée un objet depuis sa description (scène ou prefab), sans l'ajouter à la scène.
     // keepId : garder l'id de la description (chargement) ou en donner un neuf (nouvel objet).
-    // nullptr si son modèle est introuvable ; la raison est ajoutée à sceneMessage
+    // modèle introuvable : un objet sans mesh (isMissing) ; la raison est ajoutée à sceneMessage
     std::shared_ptr<SceneObject> createObject(const SceneObjectData& d, bool keepId);
 
     // --- prefabs : des modèles d'objets, dans assets/prefabs ---

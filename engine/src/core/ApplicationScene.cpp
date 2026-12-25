@@ -473,7 +473,6 @@ void Application::loadScene() {
         // 3. Recréer chaque objet : un Mesh depuis les chemins, puis un SceneObject.
         for (size_t oi = 0; oi < scene.objects.size(); ++oi) {
             auto newObject = createObject(scene.objects[oi], true);
-            if (!newObject) continue;   // modèle introuvable : on saute cet objet, le reste se charge 
             sceneObjects.push_back(newObject);
             indexMap[oi] = static_cast<int>(sceneObjects.size()) - 1;
         }
@@ -756,6 +755,7 @@ std::shared_ptr<SceneObject> Application::createObject(const SceneObjectData& d,
     int meshIndex = -1;
     // Objet vide : aucun modèle à chercher ni à charger. meshIndex reste à -1
     const bool empty = (d.modelPath == SceneObject::EMPTY_MODEL_PATH);
+    bool missing = false;   // modèle introuvable : on garde l'objet quand même 
 
     // une primitive : par son nom
     if (d.modelPath.rfind("builtin:", 0) == 0) {
@@ -768,12 +768,12 @@ std::shared_ptr<SceneObject> Application::createObject(const SceneObjectData& d,
         }
         if (meshIndex < 0) {
             sceneMessage += " | " + Lang::fmt("Unknown primitive: %s", bn.c_str());
-            return nullptr;
+            missing = true;
         }
     }
 
     // un modèle importé : même fichier, même texture, même redressement 
-    if (!empty && meshIndex < 0) {
+    if (!empty && !missing && meshIndex < 0) {
         for (size_t i = 0; i < availableMeshes.size(); ++i) {
             if (availableMeshes[i]->getModelPath() == modelPath && 
                 availableMeshes[i]->getTexturePath() == texturePath && 
@@ -785,7 +785,7 @@ std::shared_ptr<SceneObject> Application::createObject(const SceneObjectData& d,
     }
 
     // pas encore chargé : on le charge 
-    if (!empty && meshIndex < 0) {
+    if (!empty && !missing && meshIndex < 0) {
         try {
             auto newMesh = std::make_shared<Mesh>(vulkanContext, modelPath, texturePath,
                                                   descriptorPool->getHandle(), descriptorSetLayout->getHandle(),
@@ -795,7 +795,7 @@ std::shared_ptr<SceneObject> Application::createObject(const SceneObjectData& d,
             meshIndex = static_cast<int>(availableMeshes.size()) -1;
         } catch (const std::exception& e) {
             sceneMessage += " | " + Lang::fmt("Mesh skipped: %s (%s)", d.modelPath.c_str(), e.what());
-            return nullptr;
+            missing = true;
         }
     }
 
@@ -817,6 +817,7 @@ std::shared_ptr<SceneObject> Application::createObject(const SceneObjectData& d,
     o->prefab =                 d.prefab;
     o->sound =                  d.sound;
     o->iconPath =               d.iconPath;
+    if (missing) o->missing = { d.modelPath, d.texturePath, d.yUpToZUp, d.animClipName };
 
     // animation et machine à états : utilisables tout de suite si les clips sont déjà chargés 
     // (au chargement d'une scène, ils sont recalés ensuite, une fois les fichiers d'animations lus)

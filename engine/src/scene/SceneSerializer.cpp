@@ -398,7 +398,7 @@ SceneData SceneSerializer::load(const std::string& path) {
 
 void SceneSerializer::writeObject(JsonWriter& w, const SceneObject& obj,
                                   const std::vector<std::shared_ptr<Mesh>>& availableMeshes) {
-    std::string clipName;
+    std::string clipName = obj.missing.animClip;        // vide si rien ne manque 
     if (obj.animClip >= 0 && obj.meshIndex >= 0 && obj.meshIndex < static_cast<int>(availableMeshes.size())) {
         const auto& cl = availableMeshes[obj.meshIndex]->getClips();
         if (obj.animClip < static_cast<int>(cl.size())) clipName = cl[obj.animClip].name;
@@ -414,6 +414,11 @@ void SceneSerializer::writeObject(JsonWriter& w, const SceneObject& obj,
             w.key("texturePath"); w.value(assetRelPath(mesh->getTexturePath(), "textures"));
             w.key("yUpToZUp"); w.value(mesh->isYUpToZUp() ? 1 : 0);
         }
+    } else if (obj.isMissing()) {
+        // modèle introuvable : on réécrit ce qui était dans le fichier
+        w.key("modelPath");     w.value(obj.missing.modelPath);
+        w.key("texturePath");   w.value(obj.missing.texturePath);
+        w.key("yUpToZUp");      w.value(obj.missing.yUpToZUp ? 1 : 0);
     } else {
         // Objet vide : un mot réservé à la place du modèle
         w.key("modelPath");     w.value(std::string(SceneObject::EMPTY_MODEL_PATH));

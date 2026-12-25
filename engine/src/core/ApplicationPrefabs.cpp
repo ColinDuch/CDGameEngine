@@ -97,7 +97,7 @@ int Application::instantiatePrefab(const std::string& name, const glm::vec3& pos
     data.prefab = name;
 
     auto o = createObject(data, false);     // un id neuf : c'est un nouvel objet
-    if (!o) return -1;
+    if (o->isMissing()) return -1;   // modèle introuvable : on ne pose pas le prefab
     sceneObjects.push_back(o);
     commandBuffer->setSceneObjects(sceneObjects);
     return static_cast<int>(sceneObjects.size()) - 1;
