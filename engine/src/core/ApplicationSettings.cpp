@@ -4,6 +4,7 @@
 #include <engine/core/Localization.hpp>
 
 #include <engine/ui/EditorPalette.hpp>
+#include <engine/ui/EditorTheme.hpp>
 
 #include <ImGuizmo.h>
 #include <imgui.h>
@@ -112,10 +113,16 @@ void Application::applyLanguage(int index) {
 // Thème de couleurs. Remplace les couleurs, y compris celles changées dans "Couleurs avancées".
 void Application::applyTheme(Theme t) {
     currentTheme = t;
+    // les thèmes d'ImGui ne changent que les couleurs : on remet aussi leurs formes,
+    // sinon ils gardent les coins arrondis du thème d'avant
+    applyThemeShape(Themes::DEFAULT_ROUNDING, Themes::DEFAULT_SPACING);
     switch (t) {
         case Theme::Dark:    ImGui::StyleColorsDark();    break;
         case Theme::Light:   ImGui::StyleColorsLight();   break;
         case Theme::Classic: ImGui::StyleColorsClassic(); break;
+        case Theme::Blender: applyEditorTheme(Themes::BLENDER); break;
+        case Theme::Unity:   applyEditorTheme(Themes::UNITY);   break;
+        case Theme::Unreal:  applyEditorTheme(Themes::UNREAL);  break;
         case Theme::Count:   break;
     }
 }
@@ -352,7 +359,7 @@ void Application::drawSettingsEditing() {
 
 void Application::drawSettingsAppearance() {
     // les noms dans l'ordre de l'anum Theme
-    static const char* const themeNames[] = { "Dark", "Light", "Classic" };
+    static const char* const themeNames[] = { "Dark", "Light", "Classic", "Blender", "Unity", "Unreal Engine" };
     static_assert(std::size(themeNames) == static_cast<size_t>(Theme::Count),
                   "chaque thème doit avoir un nom");
     const int current = static_cast<int>(currentTheme);

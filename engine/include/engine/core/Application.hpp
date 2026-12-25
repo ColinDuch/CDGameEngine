@@ -340,7 +340,7 @@ private:
     bool showInspectorPanel = true;
     bool showLightPanel = false;
     // Thèmes de couleurs d'ImGui. Count doit rester en dernier : c'est le nombre de thèmes.
-    enum class Theme : int { Dark, Light, Classic, Count };
+    enum class Theme : int { Dark, Light, Classic, Blender, Unity, Unreal, Count };
     Theme currentTheme = Theme::Classic;        // celui qu'ImGuiLayer applique au démarrage
     void applyTheme(Theme t);
     // couleurs des repères de l'éditeur (gizmo, collisions, portée du son) : Standard ou Daltonien

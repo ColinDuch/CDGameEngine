@@ -27,6 +27,7 @@ add_library(engine STATIC
     src/audio/AudioSystem.cpp
 
     src/ui/ImGuiLayer.cpp
+    src/ui/EditorTheme.cpp
 
     src/script/ScriptEngine.cpp
     src/script/ScriptApiList.cpp
