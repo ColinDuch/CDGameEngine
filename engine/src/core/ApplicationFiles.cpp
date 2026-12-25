@@ -31,6 +31,7 @@ namespace {
         const ImGuiViewport* vp = ImGui::GetMainViewport();
         ImGui::SetNextWindowPos(vp->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
         ImGui::SetNextWindowSize(ImVec2(vp->WorkSize.x * SCREEN_PART, vp->WorkSize.y * SCREEN_PART), ImGuiCond_Appearing);
+        ImGui::SetNextWindowBgAlpha(1.0f);      // opaque : avce le thème Classique on voyait au travers
         // pas d'ancrage ni de place retenue : elle ne peut pas se perdre derrière un paneau
         return dialog->Display(key, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoDocking
                                   | ImGuiWindowFlags_NoSavedSettings);
@@ -220,7 +221,7 @@ void Application::drawFileDialogs() {
         askProjectName = false;
         saveAsError.clear();
     }
-
+    ImGui::SetNextWindowBgAlpha(1.0f);      // opaque, sinon elle est difficilement lisible
     if (ImGui::BeginPopupModal(trWin("Project name", "projectname").c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
         ImGui::Text(Lang::tr("Location: %s"), pendingProjectParent.c_str());
         ImGui::InputText(Lang::tr("Folder name"), projectNameBuf, sizeof(projectNameBuf));
@@ -381,6 +382,7 @@ void Application::drawStartupPanel() {
 
     ImGuiViewport* vp = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(vp->GetCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowBgAlpha(1.0f);      // opaque, sinon elle est difficilement lisible 
 
     if (ImGui::BeginPopupModal(trWin("Start", "startup").c_str(), nullptr,
             ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings)) {
