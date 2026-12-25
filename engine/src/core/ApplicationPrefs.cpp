@@ -100,10 +100,7 @@ void Application::visitPrefs(IO& io) {
     io.item("auto_save_scripts",    autoSaveScripts);
 
     // ---- Apparence ----
-    // le thème est un enum : on passe par un int (vérifié au chargement, dans loadPrefs)
-    int theme = static_cast<int>(currentTheme);
-    io.item("theme",               theme);
-    currentTheme = static_cast<Theme>(theme);
+    io.item("theme",               currentTheme);           // donc son nom en fait il est vérifié par applyTheme, dinguerie
     int paletteIndex = static_cast<int>(paletteKind);       // un enum aussi meêm méthode
     io.item("palette",             paletteIndex);
     paletteKind = static_cast<PaletteKind>(paletteIndex);
@@ -137,8 +134,6 @@ void Application::loadPrefs() {
     }
 
     // vérifications : un fichier modifié à la main ou abîmé ne doit rien casser
-    const int theme = static_cast<int>(currentTheme);
-    if (theme < 0 || theme >= static_cast<int>(Theme::Count)) currentTheme = Theme::Classic;
     const int paletteIndex = static_cast<int>(paletteKind);
     if (paletteIndex < 0 || paletteIndex >= static_cast<int>(PaletteKind::Count)) paletteKind = PaletteKind::Standard;
     gridHalfSize = std::clamp(gridHalfSize, GRID_MIN_EXTENT, GRID_MAX_EXTENT);

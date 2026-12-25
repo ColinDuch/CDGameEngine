@@ -2,6 +2,8 @@
 
 #include <imgui.h>
 
+#include <vector>
+
 // les 7 réglages d'un thème : toutes les couleurs de l'interface sont calculées avec
 struct EditorTheme {
     ImU32 background;       // le plus foncé : barres de titres, menus, champs de saisie
@@ -11,6 +13,12 @@ struct EditorTheme {
     float opacity;          // celle des panneaux : 1 = on ne voit rien derrière 0 = on voit au travers
     float rounding;         // coins arrondis, en pixels
     float spacing;          // place entre les éléments, en pixels
+};
+
+// une couleur choisie à la mano, à la place des calculées
+struct ThemeColor {
+    int index;      // laquelle ? ImGuiCol_Button, ImGuiCol_Tab.. tel est le mystère 
+    ImU32 color;
 };
 
 namespace Themes {
@@ -48,7 +56,7 @@ namespace Themes {
     };
 }
 
-// calcule toutes les couleurs et les formes d'ImGui
-void applyEditorTheme(const EditorTheme& theme);
+// calcule toutes les couleurs et les formes d'ImGui, puis met celles choisies à la main
+void applyEditorTheme(const EditorTheme& theme, const std::vector<ThemeColor>& colors = {});
 // seulement les formes : les coins arrondis et l'espacement 
 void applyThemeShape(float rounding, float spacing);

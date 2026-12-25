@@ -5,6 +5,7 @@
 
 #include <engine/ui/EditorPalette.hpp>
 #include <engine/ui/EditorTheme.hpp>
+#include <engine/ui/ThemeFile.hpp>
 
 #include <ImGuizmo.h>
 #include <imgui.h>
@@ -18,6 +19,16 @@ Tout est enregistré dans preferences.txt
 */
 
 namespace {
+    // les thèmes du moteur et bien on les affiche dans l'ordre de la liste parce j'ai décidé 
+    constexpr const char* ENGINE_THEMES[] = { "Dark", "Light", "Classic", "Blender", "Unity", "Unreal Engine" };
+
+    bool isEngineTheme(const std::string& name) {
+        for (const char* engineName : ENGINE_THEMES) {
+            if (name == engineName) return true;
+        }
+        return false;
+    }
+
     // la liste des préréglages, sur les pages Controles et Naviagtion
     // « Personnalisé » s'affiche quand rien ne correspond, mais ne se choisit pas.
     // Renvoie true si un préréglage vient d'être appliqué 
@@ -111,19 +122,24 @@ void Application::applyLanguage(int index) {
 }
 
 // Thème de couleurs. Remplace les couleurs, y compris celles changées dans "Couleurs avancées".
-void Application::applyTheme(Theme t) {
-    currentTheme = t;
-    // les thèmes d'ImGui ne changent que les couleurs : on remet aussi leurs formes,
-    // sinon ils gardent les coins arrondis du thème d'avant
+void Application::applyTheme(const std::string& name) {
+    currentTheme = name;
+    // Les thèmes d'ImGui (ils sont sympa mais bon on veut du fun nous) ne changent que les couleurs donc on remet aussi leurs formes
+    // sinon ils gardent celle qui thème d'avant et bah en fait c'est pas les même donc on les change aussi voilà
     applyThemeShape(Themes::DEFAULT_ROUNDING, Themes::DEFAULT_SPACING);
-    switch (t) {
-        case Theme::Dark:    ImGui::StyleColorsDark();    break;
-        case Theme::Light:   ImGui::StyleColorsLight();   break;
-        case Theme::Classic: ImGui::StyleColorsClassic(); break;
-        case Theme::Blender: applyEditorTheme(Themes::BLENDER); break;
-        case Theme::Unity:   applyEditorTheme(Themes::UNITY);   break;
-        case Theme::Unreal:  applyEditorTheme(Themes::UNREAL);  break;
-        case Theme::Count:   break;
+
+    ThemeFile file;
+    if      (name == "Dark")            ImGui::StyleColorsDark();
+    else if (name == "Light")           ImGui::StyleColorsLight();
+    else if (name == "Classic")         ImGui::StyleColorsClassic();
+    else if (name == "Blender")         applyEditorTheme(Themes::BLENDER);
+    else if (name == "Unity")           applyEditorTheme(Themes::UNITY);
+    else if (name == "Unreal Engine")   applyEditorTheme(Themes::UNREAL);
+    else if (loadThemeFile(name, file)) applyEditorTheme(file.theme, file.colors);
+    else {
+        // bon est si le fichier il est plus la et bien on revient sur le thème ... Classique ! pareil si ont peut pas le lire 
+        ImGui::StyleColorsClassic();
+        currentTheme = "Classic";
     }
 }
 
@@ -358,14 +374,18 @@ void Application::drawSettingsEditing() {
 }
 
 void Application::drawSettingsAppearance() {
-    // les noms dans l'ordre de l'anum Theme
-    static const char* const themeNames[] = { "Dark", "Light", "Classic", "Blender", "Unity", "Unreal Engine" };
-    static_assert(std::size(themeNames) == static_cast<size_t>(Theme::Count),
-                  "chaque thème doit avoir un nom");
-    const int current = static_cast<int>(currentTheme);
-    if (ImGui::BeginCombo(Lang::tr("Theme"), Lang::tr(themeNames[current]))) {
-        for (int i = 0; i < static_cast<int>(Theme::Count); ++i) {
-            if (ImGui::Selectable(Lang::tr(themeNames[i]), i == current)) applyTheme(static_cast<Theme>(i));
+    if (ImGui::BeginCombo(Lang::tr("Theme"), Lang::tr(currentTheme.c_str()))) {
+        // relu à chaque ouverture comme ça ton fichier il apprait tout seul comme par magie sauf que la c'est du code (dingue je sais)
+        if (ImGui::IsWindowAppearing()) themeFiles = listThemeFiles();
+
+        for (const char* name : ENGINE_THEMES) {
+            if (ImGui::Selectable(Lang::tr(name), currentTheme == name)) applyTheme(name);
+        }
+        if (!themeFiles.empty()) ImGui::Separator();
+        for (const std::string& name : themeFiles) {
+            if (isEngineTheme(name)) continue;      // imaginons pour la science bien sur, qu'un thème que l'user a fait porte exactement le même nom :
+            // et bien on s'en fous ça ne le remplacera pas 
+            if (ImGui::Selectable(name.c_str(), currentTheme == name)) applyTheme(name);
         }
         ImGui::EndCombo();
     }

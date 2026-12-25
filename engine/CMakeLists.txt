@@ -28,6 +28,7 @@ add_library(engine STATIC
 
     src/ui/ImGuiLayer.cpp
     src/ui/EditorTheme.cpp
+    src/ui/ThemeFile.cpp
 
     src/script/ScriptEngine.cpp
     src/script/ScriptApiList.cpp

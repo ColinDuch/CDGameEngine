@@ -339,10 +339,11 @@ private:
     bool showHierarchyPanel = true;
     bool showInspectorPanel = true;
     bool showLightPanel = false;
-    // Thèmes de couleurs d'ImGui. Count doit rester en dernier : c'est le nombre de thèmes.
-    enum class Theme : int { Dark, Light, Classic, Blender, Unity, Unreal, Count };
-    Theme currentTheme = Theme::Classic;        // celui qu'ImGuiLayer applique au démarrage
-    void applyTheme(Theme t);
+    // Thèmes de couleurs de l'ui : un de ceux du moteur, ou alors un du dossier themes/ 
+    std::string currentTheme = "Classic";       // celui qu'ImGuiLayer applique au démarage (mais on est pas sectaire tu peux le changer)
+    std::vector<std::string> themeFiles;       // les noms qu'on aurait apparement trouvé dans themes/
+    void applyTheme(const std::string& name);   // une couille ? on revient sur le classique 
+
     // couleurs des repères de l'éditeur (gizmo, collisions, portée du son) : Standard ou Daltonien
     PaletteKind paletteKind = PaletteKind::Standard;
     const EditorPalette& palette() const { return paletteOf(paletteKind); }

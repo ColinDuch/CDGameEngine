@@ -36,7 +36,7 @@ void applyThemeShape(float rounding, float spacing) {
     style.FramePadding      = ImVec2(spacing * 0.5f, spacing * 0.375f);
 }
 
-void applyEditorTheme(const EditorTheme& theme) {
+void applyEditorTheme(const EditorTheme& theme, const std::vector<ThemeColor>& colors) {
     applyThemeShape(theme.rounding, theme.spacing);
 
     const ImVec4 back   = asVec4(theme.background);
@@ -137,6 +137,9 @@ void applyEditorTheme(const EditorTheme& theme) {
     c[ImGuiCol_DragDropTargetBg]          = none;
     c[ImGuiCol_NavCursor]                 = accentText;
     c[ImGuiCol_NavWindowingHighlight]     = accentText;
+
+    // celles choisies à la mano passent après le calcul
+    for (const ThemeColor& chosen : colors) c[chosen.index] = asVec4(chosen.color);
 
     // La carte graphique éclaircit les couleurs en écrivant l'image en sRGB : 
     // on lesassombrit d'abord, pour retrouver à l'écran celles du thème
