@@ -93,10 +93,39 @@ namespace Palettes {
         .playhead           = IM_COL32(240, 228,  66, 255),     // jaune
         .profilerSlow       = IM_COL32(230, 159,   0, 255),     // orange
     };
+
+    // ---- Sur unthème clair : mêmes teintes, assez foncées pour être lisibles ----
+    // seulement les textes et la selection : le reste est dessiné sur la scène 
+    inline constexpr EditorPalette STANDARD_ON_LIGHT = [] {
+        EditorPalette p = STANDARD;
+        p.textWarning       = IM_COL32( 78,  18,   0, 255);
+        p.textError         = IM_COL32(124,   2,   2, 255);
+        p.textPrompt        = IM_COL32( 52,  26,   0, 255);
+        p.selectionActive   = IM_COL32( 40,  10,   0, 255);
+        p.selectionActiveBg = IM_COL32(255, 156,  48, 255);
+        p.selectionOther    = IM_COL32( 62,  16,   0, 255);
+        p.selectionOtherBg  = IM_COL32(255, 212, 156, 255);
+        p.profilerSlow      = IM_COL32( 96,  12,   0, 255);
+        return p;
+    }();
+    inline constexpr EditorPalette COLOR_BLIND_ON_LIGHT = [] {
+        EditorPalette p = COLOR_BLIND;
+        p.textWarning       = IM_COL32( 62,  22,   0, 255);     // orange
+        p.textError         = IM_COL32( 96,  12,   0, 255);     // vermillon
+        p.textPrompt        = IM_COL32( 36,  29,   0, 255);     // jaune
+        p.selectionActive   = IM_COL32( 20,  17,   0, 255);     // jaune
+        p.selectionActiveBg = IM_COL32(233, 212,  57, 255);     // jaune clair
+        p.selectionOther    = IM_COL32(  0,  20,  57, 255);     // bleu
+        p.selectionOtherBg  = IM_COL32(156, 206, 239, 255);     // bleu clair
+        p.profilerSlow      = IM_COL32( 62,  22,   0, 255);     // orange
+        return p;
+    }();
 }
 
-inline const EditorPalette& paletteOf(PaletteKind kind) {
-    return kind == PaletteKind::ColorBlind ? Palettes::COLOR_BLIND : Palettes::STANDARD;
+// onLight : pour des textes posés sur un thème clair 
+inline const EditorPalette& paletteOf(PaletteKind kind, bool onLight = false) {
+    if (kind == PaletteKind::ColorBlind) return onLight ? Palettes::COLOR_BLIND_ON_LIGHT : Palettes::COLOR_BLIND;
+    return onLight ? Palettes::STANDARD_ON_LIGHT : Palettes::STANDARD;
 }
 
 // pour les fonctions d'ImGui qui veulent un ImVec4 (TextColor, PushStyleColor) : 0..255 -> 0..1

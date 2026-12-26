@@ -670,6 +670,7 @@ Writes the file 1 second after the last key press.=Écrit le fichier 1 seconde a
 Dark=Sombre
 Light=Clair
 Classic=Classique
+High contrast=Contraste élevé
 Theme=Thème
 Background=Fond
 Panels=Panneaux

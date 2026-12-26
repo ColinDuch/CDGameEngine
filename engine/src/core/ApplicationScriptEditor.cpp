@@ -552,7 +552,7 @@ void Application::checkScript(ScriptTab& tab) {
 // la ligne de l'erreur en rouge, et ou elle commence en orange
 void Application::markScriptError(ScriptTab& tab) {
     // Lua compte à partir de 1, l'éditeur à partir de 0. Un peu transparent pour lire le texte
-    const ImU32 red = ImGui::GetColorU32(palette().textError, 0.35f);
+    const ImU32 red = ImGui::GetColorU32(basePalette().textError, 0.35f);
     if (tab.errorLine > 0) tab.editor.AddMarker(tab.errorLine - 1, red, red, tab.errorMessage, tab.errorMessage);
 
     // "(to close 'if' at line 2)" : Lua dit aussi ou ça commence, on le met en orange pour que ce soit lisible
@@ -560,7 +560,7 @@ void Application::markScriptError(ScriptTab& tab) {
     const size_t p = tab.errorMessage.find(startText);
     if (p == std::string::npos) return;
     const int start = std::atoi(tab.errorMessage.c_str() + p + startText.size());
-    const ImU32 orange = ImGui::GetColorU32(palette().textWarning, 0.25f);
+    const ImU32 orange = ImGui::GetColorU32(basePalette().textWarning, 0.25f);
     if (start > 0 && start != tab.errorLine) tab.editor.AddMarker(start - 1, orange, orange, tab.errorMessage, tab.errorMessage);
 }
 

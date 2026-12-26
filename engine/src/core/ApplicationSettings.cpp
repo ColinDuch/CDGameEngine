@@ -25,7 +25,7 @@ Tout est enregistré dans preferences.txt
 
 namespace {
     // les thèmes du moteur et bien on les affiche dans l'ordre de la liste parce j'ai décidé 
-    constexpr const char* ENGINE_THEMES[] = { "Dark", "Light", "Classic", "Blender", "Unity", "Unreal Engine" };
+    constexpr const char* ENGINE_THEMES[] = { "Dark", "Light", "Classic", "Blender", "Unity", "Unreal Engine", "High contrast" };
 
     bool isEngineTheme(const std::string& name) {
         for (const char* engineName : ENGINE_THEMES) {
@@ -159,6 +159,7 @@ void Application::applyTheme(const std::string& name) {
     else if (name == "Blender")         chosen.theme = Themes::BLENDER;
     else if (name == "Unity")           chosen.theme = Themes::UNITY;
     else if (name == "Unreal Engine")   chosen.theme = Themes::UNREAL;
+    else if (name == "High contrast")   chosen = { Themes::HIGH_CONTRAST, Themes::HIGH_CONTRAST_COLORS };
     else if (!loadThemeFile(name, chosen)) {
         // bon et si le fichier il est plus là, eh bien on revient sur le thème... Classique ! pareil si on ne peut pas le lire
         ImGui::StyleColorsClassic();

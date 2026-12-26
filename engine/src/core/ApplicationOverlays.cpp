@@ -302,9 +302,9 @@ void Application::drawEmptyIcons() {
 
         // meme couleurs que hiérarchie : l'objet actif et les autres sélectionnés 
         ImU32 color = normal;
-        if (i == selectedObjectIndex) color = palette().selectionActive;
-        else if (isSelected(i))       color = palette().selectionOther;
-        else if (o.isMissing())       color = palette().textError;
+        if (i == selectedObjectIndex) color = basePalette().selectionActive;
+        else if (isSelected(i))       color = basePalette().selectionOther;
+        else if (o.isMissing())       color = basePalette().textError;
         
         // icone choisie sinon haut parleur pour les sons ou +
         const UiImage& icon = loadUiImage(editorIcons, emptyIconFile(o));

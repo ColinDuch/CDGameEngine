@@ -59,6 +59,34 @@ namespace Themes {
         .rounding   = 4.0f,
         .spacing    = 8.0f,
     };
+    // pour bien voir : noir et blanc, bordures nettes, aucune transparence
+    inline constexpr EditorTheme HIGH_CONTRAST = {
+        .background = IM_COL32(  0,   0,   0, 255),
+        .panel      = IM_COL32(  0,   0,   0, 255),
+        .text       = IM_COL32(255, 255, 255, 255),
+        .accent     = IM_COL32(  0,  95, 230, 255),
+        .opacity    = 1.0f,
+        .rounding   = 0.0f,
+        .spacing    = 8.0f,
+    };
+    // tout est noir : le calcul ne suffit pas pour distinguer les champs et les boutons du panneau
+    inline const std::vector<ThemeColor> HIGH_CONTRAST_COLORS = {
+        { ImGuiCol_TextDisabled,            IM_COL32(200, 200, 200, 255) },
+        { ImGuiCol_Border,                  IM_COL32(170, 170, 170, 255) },
+        { ImGuiCol_Separator,               IM_COL32(170, 170, 170, 255) },
+        { ImGuiCol_TableBorderStrong,       IM_COL32(170, 170, 170, 255) },
+        { ImGuiCol_TableBorderLight,        IM_COL32(110, 110, 110, 255) },
+        { ImGuiCol_FrameBg,                 IM_COL32( 50,  50,  50, 255) },
+        { ImGuiCol_FrameBgHovered,          IM_COL32( 80,  80,  80, 255) },
+        { ImGuiCol_FrameBgActive,           IM_COL32(100, 100, 100, 255) },
+        { ImGuiCol_Button,                  IM_COL32( 70,  70,  70, 255) },
+        { ImGuiCol_ButtonHovered,           IM_COL32(100, 100, 100, 255) },
+        { ImGuiCol_TabSelected,             IM_COL32( 70,  70,  70, 255) },
+        { ImGuiCol_TabDimmedSelected,       IM_COL32( 50,  50,  50, 255) },
+        { ImGuiCol_ScrollbarGrab,           IM_COL32(130, 130, 130, 255) },
+        { ImGuiCol_ScrollbarGrabHovered,    IM_COL32(170, 170, 170, 255) },
+        { ImGuiCol_ScrollbarGrabActive,     IM_COL32(210, 210, 210, 255) },
+    };
 }
 
 // calcule toutes les couleurs et les formes d'ImGui, puis met celles choisies à la main
@@ -71,3 +99,5 @@ EditorTheme themeFromStyle();
 ImVec4 screenColor(ImU32 color);
 // la couleur d'ImGui telle qu'on la voit en ce moment (index : ImGuiCol_Button...)
 ImU32 shownColor(int index);
+// un thème sombre son texte est plus clair que ses panneaux 
+bool isDark(const EditorTheme& theme);

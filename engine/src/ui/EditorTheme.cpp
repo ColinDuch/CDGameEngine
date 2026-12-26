@@ -31,13 +31,6 @@ namespace {
         return ImGui::ColorConvertFloat4ToU32(ImVec4(toScreen(c.x), toScreen(c.y), toScreen(c.z), 1.0f));
     }
 
-    // un thème sombre : son texte est plus clair que ses panneaux 
-    bool isDark(const EditorTheme& theme) {
-        const ImVec4 panel = asVec4(theme.panel);
-        const ImVec4 text  = asVec4(theme.text);
-        return panel.x + panel.y + panel.z < text.x + text.y + text.z;
-    }
-
     // Le GPU mélange avant d'éclaircir : sans correction, 90% laisse necore voir beacoup la scène 
     // on lui donne don cune autre valeur, pour voir à l'écran celle qu'on a choisie 
     float gpuOpacity(float opacity, bool dark) {
@@ -48,6 +41,13 @@ namespace {
     float seenOpacity(float opacity, bool dark) {
         return dark ? 1.0f - toScreen(1.0f - opacity) : toScreen(opacity);
     }
+}
+
+// un thème sombre : son texte est plus clair que ses panneaux 
+bool isDark(const EditorTheme& theme) {
+    const ImVec4 panel = asVec4(theme.panel);
+    const ImVec4 text  = asVec4(theme.text);
+    return panel.x + panel.y + panel.z < text.x + text.y + text.z;
 }
 
 void applyThemeShape(float rounding, float spacing) {

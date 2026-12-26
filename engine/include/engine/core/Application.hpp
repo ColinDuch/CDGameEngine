@@ -354,7 +354,10 @@ private:
 
     // couleurs des repères de l'éditeur (gizmo, collisions, portée du son) : Standard ou Daltonien
     PaletteKind paletteKind = PaletteKind::Standard;
-    const EditorPalette& palette() const { return paletteOf(paletteKind); }
+    // sur les panneaux : des textes plus foncés si le thèmes est clair
+    const EditorPalette& palette() const  { return paletteOf(paletteKind, !isDark(themeEdit.theme)); }
+    // sur la scène et dans l'éditeur de texte, qui reste sombre toujours les mêmes
+    const EditorPalette& basePalette() const { return paletteOf(paletteKind); }
     void applyPalette(PaletteKind kind);        // aussi les couleurs du gizmo de transformation (ImGuizmo)
     ImU32 colliderColor(const SceneObject& o, bool selected) const;
     void applyLanguage(int index);
