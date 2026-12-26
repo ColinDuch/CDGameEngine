@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <fstream>
 #include <system_error>
+#include <cstdio>
 
 namespace {
     constexpr const char* THEME_DIR = "themes";
@@ -20,6 +21,22 @@ namespace {
         if (result.ec != std::errc() || result.ptr != end) return false;
         out = IM_COL32((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, 255);
         return true;
+    }
+
+    // l'inverse de readColor : une couleur -> « fcee0a » (si vous vous posez la question c'est un jolie jaune)
+    // on fait ça car le moteur et le fichier ils ont différentes manières d'écrire les couleurs donc sinon 
+    // sa serait globalament pas ce que tu aurais choisi  
+    std::string writeColor(ImU32 color) {
+        const unsigned int r = (color >> IM_COL32_R_SHIFT) & 0xFF;
+        const unsigned int g = (color >> IM_COL32_G_SHIFT) & 0xFF;
+        const unsigned int b = (color >> IM_COL32_B_SHIFT) & 0xFF;
+        char text[7];       // 6 lettres et le zéro de fin 
+        std::snprintf(text, sizeof(text), "%02x%02x%02x", r, g, b);
+        return text;
+    }
+
+    std::filesystem::path themePath(const std::string& name) {
+        return std::filesystem::path(THEME_DIR) / (name + ".txt");
     }
 
     // un nb gardé entre lo et hi : un fichier abîmé ne doit pas rendre l'ui inutilisable 
@@ -47,9 +64,9 @@ namespace {
         if (key == "panel")      return readColor(value, out.theme.panel);
         if (key == "text")       return readColor(value, out.theme.text);
         if (key == "accent")     return readColor(value, out.theme.accent);
-        if (key == "opacity")    return readNumber(value, 0.2f, 1.0f, out.theme.opacity);
-        if (key == "rounding")   return readNumber(value, 0.0f, 12.0f, out.theme.rounding);
-        if (key == "spacing")    return readNumber(value, 2.0f, 16.0f, out.theme.spacing);
+        if (key == "opacity")    return readNumber(value, Themes::MIN_OPACITY, 1.0f, out.theme.opacity);
+        if (key == "rounding")   return readNumber(value, 0.0f, Themes::MAX_ROUNDING, out.theme.rounding);
+        if (key == "spacing")    return readNumber(value, Themes::MIN_SPACING, Themes::MAX_SPACING, out.theme.spacing);
 
         if (key.starts_with(COLOR_PREFIX)) {
             ThemeColor chosen{};
@@ -63,7 +80,7 @@ namespace {
 }
 
 bool loadThemeFile(const std::string& name, ThemeFile& out) {
-    std::ifstream file(std::filesystem::path(THEME_DIR) / (name + ".txt"));
+    std::ifstream file(themePath(name));
     if (!file) return false;
 
     out = ThemeFile{};      // on repart de zéro
@@ -88,4 +105,31 @@ std::vector<std::string> listThemeFiles() {
     }
     std::sort(names.begin(), names.end());
     return names;
+}
+
+bool saveThemeFile(const std::string& name, const ThemeFile& file) {
+    std::error_code ec;
+    std::filesystem::create_directories(THEME_DIR, ec);
+    std::ofstream out(themePath(name));
+    out << "background=" << writeColor(file.theme.background) << '\n'
+        << "panel="      << writeColor(file.theme.panel) << '\n'
+        << "text="       << writeColor(file.theme.text) << '\n'
+        << "accent="     << writeColor(file.theme.accent) << '\n'
+        << "opacity="    << file.theme.opacity << '\n'
+        << "rounding="   << file.theme.rounding << '\n'
+        << "spacing="    << file.theme.spacing << '\n';
+    for (const ThemeColor& chosen : file.colors) {
+        out << COLOR_PREFIX << ImGui::GetStyleColorName(chosen.index) << '=' << writeColor(chosen.color) << '\n';
+    }
+    out.close();
+    return !out.fail();
+}
+
+std::string freeThemeName(const std::string& wanted) {
+    std::error_code ec;
+    std::string name = wanted;
+    for (int i = 2; std::filesystem::exists(themePath(name), ec); ++i) {
+        name = wanted + " " + std::to_string(i);
+    }
+    return name;
 }

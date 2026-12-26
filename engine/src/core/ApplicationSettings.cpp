@@ -28,6 +28,24 @@ namespace {
         }
         return false;
     }
+    // un carré de couleur et son nom : un clic ouvre le sélecteur. true si la couleur change 
+    bool editThemeColor(const char* label, ImU32& color) {
+        bool changed = false;
+        ImGui::PushID(label);
+        if (ImGui::ColorButton("##color", screenColor(color), ImGuiColorEditFlags_NoTooltip)) ImGui::OpenPopup("picker");
+        ImGui::SameLine();
+        ImGui::TextUnformatted(Lang::tr(label));
+        if (ImGui::BeginPopup("picker")) {
+            ImVec4 c = asVec4(color);
+            if (ImGui::ColorPicker3("##picker", &c.x, ImGuiColorEditFlags_NoSidePreview | ImGuiColorEditFlags_DisplayHex)) {
+                color = ImGui::ColorConvertFloat4ToU32(ImVec4(c.x, c.y, c.z, 1.0f));
+                changed = true;
+            }
+            ImGui::EndPopup();
+        }
+        ImGui::PopID();
+        return changed;
+    }
 
     // la liste des préréglages, sur les pages Controles et Naviagtion
     // « Personnalisé » s'affiche quand rien ne correspond, mais ne se choisit pas.
@@ -128,19 +146,24 @@ void Application::applyTheme(const std::string& name) {
     // sinon ils gardent celle qui thème d'avant et bah en fait c'est pas les même donc on les change aussi voilà
     applyThemeShape(Themes::DEFAULT_ROUNDING, Themes::DEFAULT_SPACING);
 
-    ThemeFile file;
-    if      (name == "Dark")            ImGui::StyleColorsDark();
-    else if (name == "Light")           ImGui::StyleColorsLight();
-    else if (name == "Classic")         ImGui::StyleColorsClassic();
-    else if (name == "Blender")         applyEditorTheme(Themes::BLENDER);
-    else if (name == "Unity")           applyEditorTheme(Themes::UNITY);
-    else if (name == "Unreal Engine")   applyEditorTheme(Themes::UNREAL);
-    else if (loadThemeFile(name, file)) applyEditorTheme(file.theme, file.colors);
-    else {
-        // bon est si le fichier il est plus la et bien on revient sur le thème ... Classique ! pareil si ont peut pas le lire 
+    ThemeFile chosen;
+    bool imguiColors = false;       // true : les couleurs d'ImGui telles quelles, sans calcul
+    if      (name == "Dark")            { ImGui::StyleColorsDark();     imguiColors = true; }
+    else if (name == "Light")           { ImGui::StyleColorsLight();    imguiColors = true; }
+    else if (name == "Classic")         { ImGui::StyleColorsClassic();  imguiColors = true; }
+    else if (name == "Blender")         chosen.theme = Themes::BLENDER;
+    else if (name == "Unity")           chosen.theme = Themes::UNITY;
+    else if (name == "Unreal Engine")   chosen.theme = Themes::UNREAL;
+    else if (!loadThemeFile(name, chosen)) {
+        // bon et si le fichier il est plus là, eh bien on revient sur le thème... Classique ! pareil si on ne peut pas le lire
         ImGui::StyleColorsClassic();
+        imguiColors = true;
         currentTheme = "Classic";
     }
+
+    if (imguiColors) chosen.theme = themeFromStyle();   // pour avoir de quoi remplir les réglages 
+    else             applyEditorTheme(chosen.theme, chosen.colors);
+    themeEdit = chosen;
 }
 
 void Application::applyPalette(PaletteKind kind) {
@@ -373,6 +396,40 @@ void Application::drawSettingsEditing() {
         ImGui::SetTooltip("%s", Lang::tr("Writes the file 1 second after the last key press."));
 }
 
+void Application::drawThemeSettings() {
+    EditorTheme& t = themeEdit.theme;
+    bool changed = false;
+    // | et pas || : avec ||, les réglages suivants ne serait plus dessiné dès que tu changes un truc 
+    changed |= editThemeColor("Background", t.background);
+    changed |= editThemeColor("Panels",     t.panel);
+    changed |= editThemeColor("Text",       t.text);
+    changed |= editThemeColor("Accent",     t.accent);
+
+    float percent = t.opacity * 100.0f;     // plsu parlant que 0.85 ou je ne sais quoi 
+    if (ImGui::SliderFloat(Lang::tr("Opacity"), &percent, Themes::MIN_OPACITY * 100.0f, 100.0f, "%.0f %%")) {
+        t.opacity = percent / 100.0f;
+        changed = true;
+    }
+    changed |= ImGui::SliderFloat(Lang::tr("Rounding"), &t.rounding, 0.0f, Themes::MAX_ROUNDING, "%.0f px");
+    changed |= ImGui::SliderFloat(Lang::tr("Spacing"), &t.spacing, Themes::MIN_SPACING, Themes::MAX_SPACING, "%.0f px");
+
+    if (changed) themeChanged();
+
+    // on écrit le fichier une fois la souris relachée, pas a chaque image 
+    if (themeUnsaved && !ImGui::IsAnyItemActive()) {
+        themeUnsaved = false;
+        if (saveThemeFile(currentTheme, themeEdit)) savePrefs();
+        else sceneMessage = Lang::fmt("Cannot save: %s", currentTheme.c_str());
+    }
+}
+
+void Application::themeChanged() {
+    // un thème moteur ne change jamais : on fait une copie et les modif se font dessus 
+    if (isEngineTheme(currentTheme)) currentTheme = freeThemeName(Lang::tr("Custom"));
+    applyEditorTheme(themeEdit.theme, themeEdit.colors);
+    themeUnsaved = true; 
+}
+
 void Application::drawSettingsAppearance() {
     if (ImGui::BeginCombo(Lang::tr("Theme"), Lang::tr(currentTheme.c_str()))) {
         // relu à chaque ouverture comme ça ton fichier il apprait tout seul comme par magie sauf que la c'est du code (dingue je sais)
@@ -389,6 +446,8 @@ void Application::drawSettingsAppearance() {
         }
         ImGui::EndCombo();
     }
+    drawThemeSettings();
+    ImGui::Separator();
     
     // palette des repères de l'éditeur, indépendante du thème de l'interface
     const int currentPalette = static_cast<int>(paletteKind);

@@ -25,6 +25,11 @@ namespace Themes {
     // l'arrond et l'espacement d'ImGui, pour sombre, clair et classique 
     inline constexpr float DEFAULT_ROUNDING = 0.0f;
     inline constexpr float DEFAULT_SPACING = 8.0f;
+    // les limites des réglages, dans le fichier comme dans les param
+    inline constexpr float MIN_OPACITY = 0.2f;      // en dessous tu vois plus rien donc on va pas en dessous
+    inline constexpr float MAX_ROUNDING = 12.0f;
+    inline constexpr float MIN_SPACING = 2.0f;
+    inline constexpr float MAX_SPACING = 16.0f;
 
     // proches des autres logiciels, sans être identiques
     inline constexpr EditorTheme BLENDER = {
@@ -60,3 +65,7 @@ namespace Themes {
 void applyEditorTheme(const EditorTheme& theme, const std::vector<ThemeColor>& colors = {});
 // seulement les formes : les coins arrondis et l'espacement 
 void applyThemeShape(float rounding, float spacing);
+// l'inverse : retrove les 7 réglages d'après ce qui est affiché (pour Sombre, Clair et Classique)
+EditorTheme themeFromStyle();
+// une couleur du thème, corrigée pour s'afficher comme il faut 
+ImVec4 screenColor(ImU32 color);

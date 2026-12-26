@@ -87,10 +87,6 @@ void Application::drawFileMenu() {
 
         ImGui::Separator();
 
-        if (ImGui::MenuItem(Lang::tr("Import a model (.obj, .fbx...)..."))) openImportDialog();
-
-        ImGui::Separator();
-
         if (ImGui::MenuItem(Lang::tr("Export scene (glTF)"))) {
             IGFD::FileDialogConfig config;
             config.path = currentProjectDir.empty() ? "." : currentProjectDir;

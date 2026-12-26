@@ -470,7 +470,10 @@ void Application::buildUI() {
     }
 
     // Un ID de dockspace PAR MODE : chaque mode garde sa propre disposition.
+    // la zonde d'encrage peint un fond derrière les panneaux : invisible, sinon leur opacité compte deux fois 
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
     const ImGuiID dockspaceId = ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), dockFlags);
+    ImGui::PopStyleColor();
 
     handleEditorShortcuts();
 

@@ -46,6 +46,7 @@
 
 #include <engine/ui/ImGuiLayer.hpp>
 #include <engine/ui/EditorPalette.hpp>
+#include <engine/ui/ThemeFile.hpp>
 
 #include <engine/scene/GltfExporter.hpp>
 #include <engine/scene/SceneSerializer.hpp>
@@ -341,8 +342,12 @@ private:
     bool showLightPanel = false;
     // Thèmes de couleurs de l'ui : un de ceux du moteur, ou alors un du dossier themes/ 
     std::string currentTheme = "Classic";       // celui qu'ImGuiLayer applique au démarage (mais on est pas sectaire tu peux le changer)
-    std::vector<std::string> themeFiles;       // les noms qu'on aurait apparement trouvé dans themes/
+    std::vector<std::string> themeFiles;        // les noms qu'on aurait apparement trouvé dans themes/
     void applyTheme(const std::string& name);   // une couille ? on revient sur le classique 
+    ThemeFile themeEdit;                        // les réglages du thème affiché, ceux qu'on modifie
+    bool themeUnsaved = false;                  // modifié mais pas encore écrit dasn son fichier
+    void drawThemeSettings();                   // les 4 couleurs et les 3 curseurs 
+    void themeChanged();                        // applique themeEdit ; un thème du moteur devient « personnalisé »
 
     // couleurs des repères de l'éditeur (gizmo, collisions, portée du son) : Standard ou Daltonien
     PaletteKind paletteKind = PaletteKind::Standard;

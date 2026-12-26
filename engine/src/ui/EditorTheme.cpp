@@ -21,6 +21,33 @@ namespace {
     float toLinear(float v) {
         return v <= 0.04045f ? v / 12.92f : std::pow((v + 0.055f) / 1.055f, 2.4f);
     }
+    // donc vu que ton GPU il fait pas les couleurs pareil que celles qui s'affiche bah on les changent
+    // et pour les valeurs me demander pas j'ai utiliser une IA pour réglé le problème parce quelle ne rendait pas bien 
+    float toScreen(float v) {
+        return v <= 0.0031308f ? v * 12.92f : 1.055 * std::pow(v, 1.0f / 2.4f) - 0.055f;
+    }
+
+    ImU32 seenColor(const ImVec4& c) {
+        return ImGui::ColorConvertFloat4ToU32(ImVec4(toScreen(c.x), toScreen(c.y), toScreen(c.z), 1.0f));
+    }
+
+    // un thème sombre : son texte est plus clair que ses panneaux 
+    bool isDark(const EditorTheme& theme) {
+        const ImVec4 panel = asVec4(theme.panel);
+        const ImVec4 text  = asVec4(theme.text);
+        return panel.x + panel.y + panel.z < text.x + text.y + text.z;
+    }
+
+    // Le GPU mélange avant d'éclaircir : sans correction, 90% laisse necore voir beacoup la scène 
+    // on lui donne don cune autre valeur, pour voir à l'écran celle qu'on a choisie 
+    float gpuOpacity(float opacity, bool dark) {
+        return dark ? 1.0f - toLinear(1.0f - opacity) : toLinear(opacity);
+    }
+
+    // on inverse pour l'opacité dans le moteur (aka celle qu'on voit)
+    float seenOpacity(float opacity, bool dark) {
+        return dark ? 1.0f - toScreen(1.0f - opacity) : toScreen(opacity);
+    }
 }
 
 void applyThemeShape(float rounding, float spacing) {
@@ -61,7 +88,7 @@ void applyEditorTheme(const EditorTheme& theme, const std::vector<ThemeColor>& c
     c[ImGuiCol_InputTextCursor]           = text;
 
     // ---- Fonds : seuls les panneaux peuvent être transparents ----
-    c[ImGuiCol_WindowBg]                  = fade(panel, theme.opacity);
+    c[ImGuiCol_WindowBg]                  = fade(panel, gpuOpacity(theme.opacity, isDark(theme)));
     c[ImGuiCol_ChildBg]                   = none;
     c[ImGuiCol_PopupBg]                   = panel;
     c[ImGuiCol_MenuBarBg]                 = back;
@@ -148,4 +175,25 @@ void applyEditorTheme(const EditorTheme& theme, const std::vector<ThemeColor>& c
         c[i].y = toLinear(c[i].y);
         c[i].z = toLinear(c[i].z);
     }
+}
+
+EditorTheme themeFromStyle() {
+    const ImGuiStyle& style = ImGui::GetStyle();
+    const ImVec4 window = style.Colors[ImGuiCol_WindowBg];
+    const ImVec4 frame  = style.Colors[ImGuiCol_FrameBg];
+    EditorTheme theme{};
+    // un champ est à moitié transparent : ce que tu vois en gros c'est sa couleur mélangée avec celle du panneau magique non ?
+    theme.background    = seenColor(mix(window, frame, frame.w));
+    theme.panel         = seenColor(window);
+    theme.text          = seenColor(style.Colors[ImGuiCol_Text]);
+    theme.accent        = seenColor(style.Colors[ImGuiCol_HeaderActive]);
+    theme.opacity       = seenOpacity(window.w, isDark(theme));
+    theme.rounding      = style.WindowRounding;
+    theme.spacing       = style.WindowPadding.x;
+    return theme;
+}
+
+ImVec4 screenColor(ImU32 color) {
+    const ImVec4 c = asVec4(color);
+    return ImVec4(toLinear(c.x), toLinear(c.y), toLinear(c.z), 1.0f);
 }
