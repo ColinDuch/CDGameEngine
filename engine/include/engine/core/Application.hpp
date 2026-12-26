@@ -350,6 +350,7 @@ private:
     void themeChanged();                        // applique themeEdit ; un thème du moteur devient « personnalisé »
     std::string themeNewName;                   // son nouveaux nom écrit dans la fenêtre Renommer
     void drawThemeButtons();                    // duppliquer, renommer, supprimer tout ça tout ça
+    void drawThemeColors();                     // les couleurs détaillées, chacune en auto ou choisie
 
     // couleurs des repères de l'éditeur (gizmo, collisions, portée du son) : Standard ou Daltonien
     PaletteKind paletteKind = PaletteKind::Standard;

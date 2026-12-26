@@ -6,6 +6,7 @@
 #include <engine/ui/EditorPalette.hpp>
 #include <engine/ui/EditorTheme.hpp>
 #include <engine/ui/ThemeFile.hpp>
+#include <engine/ui/ThemeColorList.hpp>
 
 #include <misc/cpp/imgui_stdlib.h>
 #include <ImGuizmo.h>
@@ -13,6 +14,9 @@
 
 #include <iterator>     // std::size
 #include <string>
+#include <algorithm>
+#include <string_view>
+#include <vector>
 
 /*
 La page Paramètres et tout ce qu'elle contient et applique (langues, thèmes, palette)
@@ -431,6 +435,44 @@ void Application::themeChanged() {
     themeUnsaved = true; 
 }
 
+void Application::drawThemeColors() {
+    constexpr float AUTO_COLUMN = 280.0f;       // où commence « auto », en pixels
+    std::vector<ThemeColor>& colors = themeEdit.colors;
+    std::string_view group;
+    bool open = false;
+    bool changed = false;
+
+    for (const ThemeColorInfo& info : THEME_COLORS) {
+        if (group != info.group) {      // un nouveau groupe : son titre, replié par défaut 
+            group = info.group;
+            open = ImGui::CollapsingHeader(Lang::tr(info.group));
+        }
+        if (!open) continue;
+
+        ImGui::PushID(info.index);      // plusieurs couleurs s'appellent « Normal »
+        const auto it = std::find_if(colors.begin(), colors.end(),
+                                     [&](const ThemeColor& c) { return c.index == info.index; });
+        const bool chosen = it != colors.end();     // sinon elle est calculée
+        ImU32 color = chosen ? it->color : shownColor(info.index);
+
+        if (editThemeColor(info.label, color)) {
+            if (chosen) it->color = color;
+            else        colors.push_back({ info.index, color });
+            changed = true;
+        } else {
+            ImGui::SameLine(AUTO_COLUMN);
+            if (!chosen) {
+                ImGui::TextDisabled("%s", Lang::tr("auto"));
+            } else if (ImGui::SmallButton(Lang::tr("Back to auto"))) {
+                colors.erase(it);
+                changed = true;
+            }
+        }
+        ImGui::PopID();
+    }
+    if (changed) themeChanged();
+}
+
 void Application::drawThemeButtons() {
     const bool engineTheme = isEngineTheme(currentTheme);
 
@@ -522,9 +564,11 @@ void Application::drawSettingsAppearance() {
 
     ImGui::Checkbox(Lang::tr("Lock the interface"), &uiLocked);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("Panels can no longer be undocked, split or resized."));
-    // l'éditeur de style d'ImGui : un outil de développeur, replié par défaut
-    if (ImGui::CollapsingHeader(Lang::tr("Advanced colors"))) {
-        ImGui::ShowStyleEditor();
+    // replié par défaut : la plupart du temps, les réglages du dessus suffisent 
+    if (ImGui::CollapsingHeader(Lang::tr("Detailed colors"))) {
+        ImGui::Indent();
+        drawThemeColors();
+        ImGui::Unindent();
     }
 }
 

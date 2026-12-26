@@ -69,3 +69,5 @@ void applyThemeShape(float rounding, float spacing);
 EditorTheme themeFromStyle();
 // une couleur du thème, corrigée pour s'afficher comme il faut 
 ImVec4 screenColor(ImU32 color);
+// la couleur d'ImGui telle qu'on la voit en ce moment (index : ImGuiCol_Button...)
+ImU32 shownColor(int index);

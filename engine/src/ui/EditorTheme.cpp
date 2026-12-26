@@ -166,7 +166,10 @@ void applyEditorTheme(const EditorTheme& theme, const std::vector<ThemeColor>& c
     c[ImGuiCol_NavWindowingHighlight]     = accentText;
 
     // celles choisies à la mano passent après le calcul
-    for (const ThemeColor& chosen : colors) c[chosen.index] = asVec4(chosen.color);
+    for (const ThemeColor& chosen : colors) {
+        const float alpha = c[chosen.index].w;  // l'opacité calculée ne change pas 
+        c[chosen.index] = fade(asVec4(chosen.color), alpha > 0.0f ? alpha : 1.0f);
+    }
 
     // La carte graphique éclaircit les couleurs en écrivant l'image en sRGB : 
     // on lesassombrit d'abord, pour retrouver à l'écran celles du thème
@@ -196,4 +199,8 @@ EditorTheme themeFromStyle() {
 ImVec4 screenColor(ImU32 color) {
     const ImVec4 c = asVec4(color);
     return ImVec4(toLinear(c.x), toLinear(c.y), toLinear(c.z), 1.0f);
+}
+
+ImU32 shownColor(int index) {
+    return seenColor(ImGui::GetStyle().Colors[index]);
 }
