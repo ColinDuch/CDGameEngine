@@ -7,6 +7,7 @@
 #include <engine/ui/EditorTheme.hpp>
 #include <engine/ui/ThemeFile.hpp>
 
+#include <misc/cpp/imgui_stdlib.h>
 #include <ImGuizmo.h>
 #include <imgui.h>
 
@@ -430,6 +431,65 @@ void Application::themeChanged() {
     themeUnsaved = true; 
 }
 
+void Application::drawThemeButtons() {
+    const bool engineTheme = isEngineTheme(currentTheme);
+
+    if (ImGui::Button(Lang::tr("Duplicate theme"))) {
+        currentTheme = freeThemeName(engineTheme ? std::string(Lang::tr("Custom")) : currentTheme);
+        applyEditorTheme(themeEdit.theme, themeEdit.colors);
+        themeUnsaved = true;        // drawThemeSettings écrira le fichier comme un grand 
+    }
+    if (engineTheme) {
+        ImGui::TextDisabled("%s", Lang::tr("Change a setting to make your own copy."));
+        return;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(Lang::tr("Rename theme"))) {
+        themeNewName = currentTheme;
+        ImGui::OpenPopup("renametheme");
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(Lang::tr("Delete theme"))) ImGui::OpenPopup("deletetheme");
+    ImGui::TextDisabled(Lang::tr("Saved in themes/%s.txt"), currentTheme.c_str());
+
+    if (ImGui::BeginPopup("renametheme")) {
+        ImGui::InputText(Lang::tr("Name"), &themeNewName);
+        // pourquoi ton nom il va pas ou nullptr si il est good
+        const char* problem = nullptr;
+        if (!validThemeName(themeNewName)) problem = Lang::tr("This name cannot be used.");
+        else if (themeNewName != currentTheme && (isEngineTheme(themeNewName) || freeThemeName(themeNewName) != themeNewName))
+                 problem = Lang::tr("This name is already taken.");
+
+        if (problem) {
+            ImGui::TextColored(asVec4(palette().textWarning), "%s", problem);
+        } else if (ImGui::Button(Lang::tr("Confirm"))) {
+            if (themeNewName == currentTheme || renameThemeFile(currentTheme, themeNewName)) {
+                currentTheme = themeNewName;
+                savePrefs();
+            } else {
+                sceneMessage = Lang::fmt("Cannot save: %s", themeNewName.c_str());
+            }
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
+    }
+
+    if (ImGui::BeginPopup("deletetheme")) {
+        ImGui::Text(Lang::tr("Delete \"%s\"?"), currentTheme.c_str());
+        ImGui::TextDisabled("%s", Lang::tr("Ctrl+Z cannot undo this."));
+        if (ImGui::Button(Lang::tr("Confirm"))) {
+            deleteThemeFile(currentTheme);
+            themeUnsaved = false;       // sinon on réécrirait le fichier juste après et c'est pas ce qu'on veut
+            applyTheme("Classic");
+            savePrefs();
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(Lang::tr("Cancel"))) ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+    }
+}
+
 void Application::drawSettingsAppearance() {
     if (ImGui::BeginCombo(Lang::tr("Theme"), Lang::tr(currentTheme.c_str()))) {
         // relu à chaque ouverture comme ça ton fichier il apprait tout seul comme par magie sauf que la c'est du code (dingue je sais)
@@ -446,6 +506,7 @@ void Application::drawSettingsAppearance() {
         }
         ImGui::EndCombo();
     }
+    drawThemeButtons();
     drawThemeSettings();
     ImGui::Separator();
     

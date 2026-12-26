@@ -20,3 +20,9 @@ std::vector<std::string> listThemeFiles();
 bool saveThemeFile(const std::string& name, const ThemeFile& file);
 // «wanted» si il est libre, sinon «wanted 2» , «wanted 3», ...
 std::string freeThemeName(const std::string& wanted);
+
+// un nom qui peut servir de nom de fichier, sous windows aussi 
+bool validThemeName(const std::string& name);
+// false si impossible 
+bool renameThemeFile(const std::string& from, const std::string& to);
+bool deleteThemeFile(const std::string& name);

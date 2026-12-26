@@ -133,3 +133,23 @@ std::string freeThemeName(const std::string& wanted) {
     }
     return name;
 }
+
+bool validThemeName(const std::string& name) {
+    if (name.empty()) return false;
+    if (name.find_first_of("/\\:*?\"<>|") != std::string::npos) return false;    // tout les signes qui ne sont pas autorisé dans un nom de fichier
+    // un espace ou un point au bout : Windows les enlève, on ne trouverait plus le fichier 
+    return name.front() != ' ' && name.front() != '.' && name.back() != ' ' && name.back() != '.';
+}
+
+bool renameThemeFile(const std::string& from, const std::string& to) {
+    std::error_code ec;     
+    // pourquoi un ec par fonction et pas un général ? 
+    // parce que sinon on ne serait de quel fonction vient l'erreur 
+    std::filesystem::rename(themePath(from), themePath(to), ec);
+    return !ec;
+}
+
+bool deleteThemeFile(const std::string& name) {
+    std::error_code ec;
+    return std::filesystem::remove(themePath(name), ec);
+}

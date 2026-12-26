@@ -348,6 +348,8 @@ private:
     bool themeUnsaved = false;                  // modifié mais pas encore écrit dasn son fichier
     void drawThemeSettings();                   // les 4 couleurs et les 3 curseurs 
     void themeChanged();                        // applique themeEdit ; un thème du moteur devient « personnalisé »
+    std::string themeNewName;                   // son nouveaux nom écrit dans la fenêtre Renommer
+    void drawThemeButtons();                    // duppliquer, renommer, supprimer tout ça tout ça
 
     // couleurs des repères de l'éditeur (gizmo, collisions, portée du son) : Standard ou Daltonien
     PaletteKind paletteKind = PaletteKind::Standard;
