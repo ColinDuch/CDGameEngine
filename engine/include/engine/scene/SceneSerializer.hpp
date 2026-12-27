@@ -75,7 +75,7 @@ struct EnvironmentData {
     float exposure = 1.0f;
     float envIntensity = 1.0f;                 // ubo.shininess
     bool  showSky = true;
-    glm::vec3 lightDirection{0.0f, 0.0f, -1.0f};
+    glm::vec3 lightDirection{-0.5f, -1.0f, -0.3f};    // la même qu'au lacment du moteur
     glm::vec3 lightColor{1.0f};
     float lightIntensity = 1.0f;
     float ambientStrength = 0.2f;

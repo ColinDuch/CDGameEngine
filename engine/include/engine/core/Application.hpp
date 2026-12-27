@@ -572,6 +572,9 @@ private:
     void openProject(const std::string& dir);   // ferme le projet actuelle et charge celui sélectionné
     std::string pendingOpenDir;                 // le projet chosi, en attendant la réponse de l'utilisateur
     void saveProjectAs(const std::string& dir); // copie le projet dans un nouveau dossier et continue dedans 
+    void createProject(const std::string& dir); // écrit un projet tout neuf puis l'ouvre 
+    void askNewProject();                       // ouvre le choix du dossier pour un nouveau projet
+    bool creatingProject = false;               // la fenêtre du nom sert à créer (true) ou à Enregistrer sous (false)
     std::string saveAsError;                    // affiché dans la fenêtre du nom, vide si tout va bien 
     static constexpr size_t MAX_RECENT_PROJECTS = 10;
     std::vector<std::string> recentProjects;    // les derniers projets ouverts, le plus récent en 1er

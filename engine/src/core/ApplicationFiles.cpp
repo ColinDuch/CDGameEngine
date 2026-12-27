@@ -1,6 +1,7 @@
 #include <engine/core/Application.hpp>
 #include <engine/core/Localization.hpp>
 #include <engine/core/UiHelpers.hpp>
+#include <engine/core/FileUtils.hpp>
 
 #include <engine/renderer/Model.hpp>
 
@@ -66,6 +67,10 @@ void Application::openSoundDialog(bool newObject) {
 
 void Application::drawFileMenu() {
     if (ImGui::BeginMenu(Lang::tr("File"))) {
+        if (ImGui::MenuItem(Lang::tr("New project..."))) {
+            pendingOpenDir.clear();     // vide : un nouveau projet pas de dossier à ouvrir
+            requestOpenConfirm = true;  // on demande d'abord 
+        }
         if (ImGui::MenuItem(Lang::tr("Save"))) {
             if (currentProjectDir.empty()) {
                 IGFD::FileDialogConfig config; config.path = ".";
@@ -76,6 +81,7 @@ void Application::drawFileMenu() {
             }
         }
         if (ImGui::MenuItem(Lang::tr("Save as..."))) {
+            creatingProject = false;
             IGFD::FileDialogConfig config; config.path = ".";
             ImGuiFileDialog::Instance()->OpenDialog("SaveProjectDlg",
                 Lang::tr("Choose the project location"), nullptr, config);
@@ -243,7 +249,9 @@ void Application::drawFileDialogs() {
         if (ImGui::Button(Lang::tr("Create"))) {
             std::string name = projectNameBuf;
             if (!name.empty()) {
-                saveProjectAs((std::filesystem::path(pendingProjectParent) / name).string());
+                const std::string dir = (std::filesystem::path(pendingProjectParent) / name).string();
+                if (creatingProject) createProject(dir);
+                else                 saveProjectAs(dir);
                 if (saveAsError.empty()) {      // refusé : la fenêtre reste ouverte pour changer le nom
                     projectFlowBusy = false;
                     ImGui::CloseCurrentPopup();
@@ -419,9 +427,7 @@ void Application::drawStartupPanel() {
         }
 
         if (ImGui::Button(Lang::tr("New project..."), ImVec2(190, 0))) {
-            IGFD::FileDialogConfig config; config.path = ".";
-            ImGuiFileDialog::Instance()->OpenDialog("SaveProjectDlg",
-                Lang::tr("Choose the project location"), nullptr, config);
+            askNewProject();
             projectFlowBusy = true;
             ImGui::CloseCurrentPopup();       // libère le sélecteur
         }
@@ -530,6 +536,60 @@ void Application::openProject(const std::string& dir) {
     currentProjectDir = dir;
     loadScene();
     refreshScriptFiles();   // la liste du nouveau projet
+}
+
+void Application::askNewProject() {
+    creatingProject = true;
+    IGFD::FileDialogConfig config; config.path = ".";
+    ImGuiFileDialog::Instance()->OpenDialog("SaveProjectDlg", 
+        Lang::tr("Choose the project location"), nullptr, config);
+}
+
+// Un projet tout neuf : on écrit ses fichiers, puis on l'ouvre comme les autres 
+// c'est le chargement qui remt tout à zéro, rien de l'ancien ne doit rester 
+void Application::createProject(const std::string& dir) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    saveAsError.clear();
+
+    if (fs::exists(dir, ec) && !fs::is_empty(dir, ec)) {
+        saveAsError = Lang::tr("This folder is not empty: choose another name.");
+        return;
+    }
+    if (!currentProjectDir.empty() && !projectRelativePath(dir).empty()) {
+        saveAsError = Lang::tr("Choose a folder outside the current project.");
+        return;
+    }
+
+    try {
+        createProjectHierarchy(dir);    // avant scene.json : c'est ce qui lui fait créer main.lua
+
+        // un cube pour ne pas démarrer sur une scène vide (c'est la moindre des choses voyons)
+        std::vector<std::shared_ptr<SceneObject>> objects;
+        if (!availableMeshes.empty()) {
+            auto cube = std::make_shared<SceneObject>(availableMeshes[0]);
+            cube->meshIndex = 0;
+            cube->id = 1;
+            cube->name = Lang::tr(meshNames[0].c_str());
+            cube->boxUvScale = 1.0f;    // le damier projeté, comme avec le menu Ajouter 
+            objects.push_back(cube);
+        }
+
+        // un terrain plat : toutes les hauteurs à 0
+        TerrainData terrainData;
+        terrainData.hasTerrain = true;
+        const size_t points = static_cast<size_t>(terrainData.resX) * terrainData.resY;
+        writeFileSafely((fs::path(dir) / terrainData.heightmapFile).string(), std::string(points * sizeof(float), '\0'));
+
+        // les {} : pas de matériaux, d'anims, de notifies ni de clips retirés ou sur place bref rien du tout 
+        SceneSerializer::save((fs::path(dir) / "scene.json").string(), objects, availableMeshes,
+                              Camera(glm::vec3(2.0f, 2.0f, 2.0f)), terrainData, EnvironmentData{},
+                              {}, {}, {}, {}, {}, GameCamera{}, GameAudio{});
+    } catch (const std::exception& e) {
+        saveAsError = e.what();
+        return;
+    }
+    openProject(dir);
 }
 
 // Enregistrer sous : copie tout le projet dans un nouveau dossier, et continue dans la copie

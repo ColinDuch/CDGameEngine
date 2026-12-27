@@ -134,14 +134,20 @@ void Application::drawMenuBar() {
         if (!unsaved.empty()) ImGui::TextColored(asVec4(palette().textWarning), Lang::tr("Unsaved scripts: %s"), unsaved.c_str());
         ImGui::Separator();
 
+        // pendingOpenDir vide : c'est donc un nouveau projet qu'on veut 
+        const auto replaceProject = [&] {
+            if (pendingOpenDir.empty()) askNewProject();
+            else                        openProject(pendingOpenDir);
+        };
+
         if (ImGui::Button(Lang::tr("Save then open"))) {
             // l'enregistrement à raté : on reste sur le projet
-            if (saveProject()) openProject(pendingOpenDir);
+            if (saveProject()) replaceProject();
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
         if (ImGui::Button(Lang::tr("Open without saving"))) {
-            openProject(pendingOpenDir);
+            replaceProject();
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
