@@ -442,6 +442,7 @@ void Application::loadScene() {
                 try {
                     materials[idx]->setMap(i, resolve(md.mapPaths[i]));
                 } catch (const std::exception&) {
+                    materials[idx]->keepMissingMap(i, md.mapPaths[i]);
                     sceneMessage += " | " + Lang::fmt("Map not found: %s", md.mapPaths[i].c_str());
                 }
             }
@@ -616,10 +617,13 @@ void Application::loadScene() {
 
             commandBuffer->setSky(skyRenderer.get(), showSky);
 
-            if (!ed.envPath.empty()) {
+            if (ed.envPath.empty()) {
+                environment->setDefault();  // sinon le ciel du projet d'avant resterait
+            } else {
                 try {
                     environment->setTexture(resolve(ed.envPath));
                 } catch (const std::exception&) {
+                    environment->keepMissing(ed.envPath);
                     sceneMessage += " | " + std::string(Lang::tr("Environment not found"));
                 }
             }

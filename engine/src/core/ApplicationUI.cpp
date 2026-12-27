@@ -420,10 +420,12 @@ void Application::drawMaterialPanel() {
             ImGuiFileDialog::Instance()->OpenDialog("LoadMapDlg",
                 Lang::tr("Choose a texture"), ".png,.jpg,.jpeg,.tga,.bmp", config);
         }
-        if (m.hasMap(i)) {
+        const bool missing = m.isMapMissing(i);
+        if (m.hasMap(i) || missing) {
             ImGui::SameLine();
             if (ImGui::Button(Lang::tr("Clear"))) m.clearMap(i);
-            ImGui::TextDisabled("   %s", m.getMapPath(i).c_str());
+            if (missing) ImGui::TextColored(asVec4(palette().textError), "   ! %s", m.getMapPath(i).c_str());
+            else         ImGui::TextDisabled("   %s", m.getMapPath(i).c_str());
         }
         ImGui::PopID();
     }
@@ -668,8 +670,13 @@ void Application::drawLightPanel() {
 
     ImGui::Separator();
     ImGui::Text("%s", Lang::tr("Environment"));
-    if (environment->getPath().empty()) ImGui::TextDisabled("%s", Lang::tr("(default sky)"));
-    else                                ImGui::TextWrapped("%s", environment->getPath().c_str());
+    if (environment->getPath().empty()) {
+        ImGui::TextDisabled("%s", Lang::tr("(default sky)"));
+    } else {
+        if (environment->isMissing()) ImGui::TextColored(asVec4(palette().textError), "! %s", environment->getPath().c_str());
+        else                          ImGui::TextWrapped("%s", environment->getPath().c_str());
+        if (ImGui::Button(Lang::tr("Default sky"))) environment->setDefault();
+    }
     if (ImGui::Button(Lang::tr("Load an environment..."))) {
         IGFD::FileDialogConfig config; config.path = "assets/textures";
         ImGuiFileDialog::Instance()->OpenDialog("LoadEnvDlg",

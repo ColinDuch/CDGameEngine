@@ -67,12 +67,15 @@ public:
 
     void setMap(int slot, const std::string& path);   // charge une carte
     void clearMap(int slot);                          // revient à la valeur par défaut
+    void keepMissingMap(int slot, const std::string& path);     // fichier introuvable : on garde juste le chemin 
     void uploadParams();                              // après avoir modifié params()
 
     MaterialParams&       params()       { return paramData; }
     const MaterialParams& params() const { return paramData; }
 
     bool hasMap(int slot) const { return (paramData.mapFlags & (1 << slot)) != 0; }
+    // un chemin mais pas de texture : le fichier n'a pas pu se charger 
+    bool isMapMissing(int slot) const { return !hasMap(slot) && !mapPaths[slot].empty(); }
 
     // Opacité en dessous de laquelle le matériau devient transparent.
     // 0.999 et pas 1.0 : marge pour les arrondis (le slider peut laisser 0.99999).

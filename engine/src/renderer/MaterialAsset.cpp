@@ -169,3 +169,9 @@ void MaterialAsset::clearMap(int slot) {
     writeSet();
     uploadParams();
 }
+
+void MaterialAsset::keepMissingMap(int slot, const std::string& path) {
+    if (slot < 0 || slot >= MAP_COUNT) return;
+    clearMap(slot);         // apparence par défaut
+    mapPaths[slot] = path;  // mais la save réécrira le chemin
+}

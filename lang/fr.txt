@@ -235,6 +235,7 @@ Shadow strength=Intensité des ombres
 Environment intensity=Intensité de l'environnement
 Environment=Environnement
 (default sky)=(ciel par défaut)
+Default sky=Ciel par défaut
 Load an environment...=Charger un environnement...
 Choose an environment image (equirectangular)=Choisir une image d'environnement (équirectangulaire)
 Show sky=Afficher le ciel

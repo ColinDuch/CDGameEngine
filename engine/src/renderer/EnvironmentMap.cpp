@@ -66,9 +66,7 @@ EnvironmentMap::EnvironmentMap(const VulkanContext& ctx, VkDescriptorPool pool)
         throw std::runtime_error("EnvironmentMap : echec de l'allocation du descriptor set");
     }
 
-    auto sky = generateDefaultSky(DEFAULT_SKY_WIDTH, DEFAULT_SKY_HEIGHT);
-    texture = std::make_unique<Texture>(ctx, sky.data(), DEFAULT_SKY_WIDTH, DEFAULT_SKY_HEIGHT);
-    writeSet();
+    setDefault();
 }
 
 EnvironmentMap::~EnvironmentMap() {
@@ -113,5 +111,21 @@ void EnvironmentMap::setTexture(const std::string& p) {
     vkDeviceWaitIdle(ctx.device);   // le set peut être en cours d'utilisation
     texture = std::make_unique<Texture>(ctx, p);
     path = p;
+    missing = false;
     writeSet();                     // même set, nouvelle image : le handle ne change pas
+}
+
+void EnvironmentMap::setDefault() {
+    vkDeviceWaitIdle(ctx.device);
+    auto sky = generateDefaultSky(DEFAULT_SKY_WIDTH, DEFAULT_SKY_HEIGHT);
+    texture = std::make_unique<Texture>(ctx, sky.data(), DEFAULT_SKY_WIDTH, DEFAULT_SKY_HEIGHT);
+    path.clear();
+    missing = false;
+    writeSet();
+}
+
+void EnvironmentMap::keepMissing(const std::string& p) {
+    setDefault();
+    path = p;
+    missing = true;
 }

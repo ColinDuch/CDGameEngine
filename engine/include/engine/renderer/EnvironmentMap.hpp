@@ -20,6 +20,8 @@ public:
     EnvironmentMap& operator=(const EnvironmentMap&) = delete;
 
     void setTexture(const std::string& path);
+    void setDefault();          // le ciel dégradé, sans fichier 
+    void keepMissing(const std::string& path);  // fichier introuvable : ciel par défaut, mais on garde le chemin
     void setShadowMap(VkImageView view, VkSampler samp) {
         shadowView = view; shadowSampler = samp; writeSet();
     }
@@ -27,6 +29,7 @@ public:
     VkDescriptorSetLayout getLayout() const { return layout; }
     VkDescriptorSet       getSet()    const { return set; }
     const std::string&    getPath()   const { return path; }
+    bool                  isMissing() const { return missing; }
 
 private:
     void writeSet();
@@ -36,6 +39,7 @@ private:
     VkDescriptorSetLayout layout = VK_NULL_HANDLE;
     VkDescriptorSet       set    = VK_NULL_HANDLE;
     std::unique_ptr<Texture> texture;
+    bool missing = false;       // le fichier de path n'a pas pu se charger 
     std::string path;
     VkImageView shadowView = VK_NULL_HANDLE;
     VkSampler   shadowSampler = VK_NULL_HANDLE;
