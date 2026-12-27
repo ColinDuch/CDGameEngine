@@ -1,3 +1,5 @@
+#include <engine/core/FileUtils.hpp>
+
 #include <engine/scene/SceneSerializer.hpp>
 #include <engine/scene/JsonWriter.hpp>
 #include <engine/scene/JsonParser.hpp>
@@ -239,11 +241,7 @@ void SceneSerializer::save(const std::string& path,
 
     w.endObject();   // ferme la RACINE
 
-    std::ofstream file(path);
-    if (!file.is_open()) {
-        throw std::runtime_error("Impossible d'ouvrir le fichier pour ecriture : " + path);
-    }
-    file << w.toString();
+    writeFileSafely(path, w.toString());
 }
 
 SceneData SceneSerializer::load(const std::string& path) {
@@ -489,9 +487,7 @@ void SceneSerializer::savePrefab(const std::string& path, const SceneObject& obj
     writeObject(w, obj, availableMeshes);
     w.endObject();
 
-    std::ofstream file(path);
-    if (!file.is_open()) throw std::runtime_error("Impossible d'ecrire : " + path);
-    file << w.toString();
+    writeFileSafely(path, w.toString());
 }
 
 SceneObjectData SceneSerializer::loadPrefab(const std::string& path) {

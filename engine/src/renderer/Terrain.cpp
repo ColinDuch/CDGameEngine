@@ -3,6 +3,7 @@
 #include <engine/renderer/CommandUtils.hpp>
 
 #include <engine/core/MathUtils.hpp>
+#include <engine/core/FileUtils.hpp>
 
 #include <stb_image.h>
 #include <cstdint>
@@ -518,10 +519,9 @@ void Terrain::setEulerDegrees(const glm::vec3& deg) {
 }
 
 void Terrain::saveHeightmap(const std::string& path) const {
-    std::ofstream f(path, std::ios::binary);
-    if (!f) throw std::runtime_error("Impossible d'ecrire le relief : " + path);
-    f.write(reinterpret_cast<const char*>(heightData.data()),
-            static_cast<std::streamsize>(heightData.size() * sizeof(float)));
+    // les hauteurs telles qu'elles sont en mémoires, vues comme une suite d'octets 
+    const std::string bytes(reinterpret_cast<const char*>(heightData.data()), heightData.size() * sizeof(float));
+    writeFileSafely(path, bytes);
 }
 
 void Terrain::loadHeightmap(const std::string& path) {
