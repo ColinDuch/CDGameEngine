@@ -202,6 +202,7 @@ void Application::drawSettingsGeneral() {
     if (ImGui::IsItemHovered()) {
         ImGui::SetTooltip("%s", Lang::tr("In Play, hides the editor panels, the grid and the collisions: only the game and its HUD remain."));
     }
+    if (ImGui::Checkbox(Lang::tr("Reopen the last project at launch"), &reopenLastProject)) savePrefs();
 }
 
 void Application::drawSettingsNavigation() {

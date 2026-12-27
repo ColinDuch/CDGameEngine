@@ -52,6 +52,8 @@ Application::~Application() {
 
 void Application::run() {
     loadPrefs();
+    // pas de projet demandé : on rouvre le dernier, si l'option est cochée
+    if (startupProject.empty() && reopenLastProject && !recentProjects.empty()) startupProject = recentProjects.front();
     // Projet passé en argument : on l'ouvre directement.
     if (!startupProject.empty()) {
         namespace fs = std::filesystem;

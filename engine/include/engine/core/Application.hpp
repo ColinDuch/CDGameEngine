@@ -572,7 +572,14 @@ private:
     void openProject(const std::string& dir);   // ferme le projet actuelle et charge celui sélectionné
     std::string pendingOpenDir;                 // le projet chosi, en attendant la réponse de l'utilisateur
     void saveProjectAs(const std::string& dir); // copie le projet dans un nouveau dossier et continue dedans 
-    std::string saveAsError;                    // affiché dans la fenêtre du nom, vide si tout va bien  
+    std::string saveAsError;                    // affiché dans la fenêtre du nom, vide si tout va bien 
+    static constexpr size_t MAX_RECENT_PROJECTS = 10;
+    std::vector<std::string> recentProjects;    // les derniers projets ouverts, le plus récent en 1er
+    std::vector<bool> recentFound;              // même ordre : false si le dossier est introuvable 
+    bool reopenLastProject = false;             // au lancement, rouvre le premier projet de la liste 
+    void rememberProject(const std::string& dir);   // le met en tête de liste 
+    void refreshRecentProjects();               // regarde lesquels existent encore 
+    std::string drawRecentProjects();           // dessine la liste et renvoie le dossier cliqué (text vide si on a pas cliqué)
     void updateScripts();                       // à chaque image l'* et l'enregistrement auto
     void checkScript(ScriptTab& tab);           // charche les erreurs de synatxe et met la ligen en rouge
     void markScriptError(ScriptTab& tab);       // met la ligne d'erreur en rouge

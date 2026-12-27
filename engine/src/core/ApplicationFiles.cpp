@@ -19,6 +19,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include <system_error>
 
 namespace {
     // affiche la fenêtre de fichiers key si elle ouverte : toujpurs au milieu, assez grande 
@@ -83,6 +84,22 @@ void Application::drawFileMenu() {
             IGFD::FileDialogConfig config; config.path = ".";
             ImGuiFileDialog::Instance()->OpenDialog("OpenProjectDlg",
                 Lang::tr("Choose the project folder"), nullptr, config);
+        }
+
+        if (ImGui::BeginMenu(Lang::tr("Recent projects"), !recentProjects.empty())) {
+            if (ImGui::IsWindowAppearing()) refreshRecentProjects();
+            for (int i = 0; i < static_cast<int>(recentProjects.size()); ++i) {
+                const std::string& dir = recentProjects[i];
+                ImGui::PushID(i);       // 2 projets peuvent avoir le même nom
+                const std::string name = std::filesystem::path(dir).filename().string();
+                if (ImGui::MenuItem(name.c_str(), nullptr, dir == currentProjectDir, recentFound[i]) && dir != currentProjectDir) {
+                    pendingOpenDir = dir;       // on demande d'abord 
+                    requestOpenConfirm = true;
+                }
+                if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", dir.c_str());
+                ImGui::PopID();
+            }
+            ImGui::EndMenu();
         }
 
         ImGui::Separator();
@@ -389,6 +406,18 @@ void Application::drawStartupPanel() {
         if (!sceneMessage.empty()) ImGui::TextColored(asVec4(palette().textWarning), "%s", sceneMessage.c_str());
         ImGui::Separator();
 
+        if (ImGui::IsWindowAppearing()) refreshRecentProjects();
+        if (!recentProjects.empty()) {
+            ImGui::TextUnformatted(Lang::tr("Recent projects"));
+            const std::string chosen = drawRecentProjects();
+            if (!chosen.empty()) {
+                openProject(chosen);
+                if (!currentProjectDir.empty()) ImGui::CloseCurrentPopup();     //raté : on reste ici, avec l'erreur
+            }
+            ImGui::Separator();
+            if (ImGui::Checkbox(Lang::tr("Reopen the last project at launch"), &reopenLastProject)) savePrefs();
+        }
+
         if (ImGui::Button(Lang::tr("New project..."), ImVec2(190, 0))) {
             IGFD::FileDialogConfig config; config.path = ".";
             ImGuiFileDialog::Instance()->OpenDialog("SaveProjectDlg",
@@ -412,8 +441,73 @@ void Application::drawStartupPanel() {
     }
 }
 
+void Application::rememberProject(const std::string& dir) {
+    // toujours écrit pareil : sinon le même projet serait deux fois dans la liste 
+    std::filesystem::path p = std::filesystem::absolute(dir).lexically_normal();
+    if (!p.has_filename()) p = p.parent_path();     // un « / » au bout 
+    const std::string path = p.string();
+
+    std::erase(recentProjects, path);
+    recentProjects.insert(recentProjects.begin(), path);
+    if (recentProjects.size() > MAX_RECENT_PROJECTS) recentProjects.resize(MAX_RECENT_PROJECTS);
+    refreshRecentProjects();
+    savePrefs();
+}
+
+void Application::refreshRecentProjects() {
+    recentFound.clear();
+    std::error_code ec;         // une couille ? ça ne plante pas ça n'affiche rien
+    for (const std::string& dir : recentProjects) {
+        recentFound.push_back(std::filesystem::exists(std::filesystem:: path(dir) / "scene.json", ec));
+    }
+}
+
+std::string Application::drawRecentProjects() {
+    constexpr float LIST_WIDTH = 500.0f;    // px 
+    const char* removeLabel = Lang::tr("Remove from the list");
+    const ImGuiStyle& style = ImGui::GetStyle();
+    const float removeWidth = ImGui::CalcTextSize(removeLabel).x + style.FramePadding.x * 2.0f + style.ItemSpacing.x;
+    const float line = ImGui::GetTextLineHeightWithSpacing();
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    std::string chosen;
+    int toRemove = -1;      // on retire après la boucle , pas pendant le parcourt de la liste
+
+    for (int i = 0; i < static_cast<int>(recentProjects.size()); ++i) {
+        const std::string& dir = recentProjects[i];
+        const bool found = recentFound[i];
+        ImGui::PushID(i);
+
+        // une case cliquable de deux lignes, avec le nom et le chemin écrits dessus 
+        const ImVec2 pos = ImGui::GetCursorScreenPos();
+        const ImVec2 size(found ? LIST_WIDTH : LIST_WIDTH - removeWidth, line * 2.0f);
+        ImGui::BeginDisabled(!found);
+        // NoAutoClosePopups : si le projet est abîmé, la fenêtre reste ouverte pour le dire 
+        if (ImGui::Selectable("##project", false, ImGuiSelectableFlags_NoAutoClosePopups, size)) chosen = dir;
+        dl->PushClipRect(pos, ImVec2(pos.x + size.x, pos.y + size.y), true);    // une chemin trop long est coupé 
+        dl->AddText(pos, ImGui::GetColorU32(ImGuiCol_Text), std::filesystem::path(dir).filename().string().c_str());
+        dl->AddText(ImVec2(pos.x, pos.y + line), ImGui::GetColorU32(ImGuiCol_TextDisabled), dir.c_str());
+        dl->PopClipRect();
+        ImGui::EndDisabled();
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", dir.c_str());
+
+        if (!found) {
+            ImGui::SameLine();
+            if (ImGui::Button(removeLabel)) toRemove = i;
+        }
+        ImGui::PopID();
+    }
+
+    if (toRemove >= 0) {
+        recentProjects.erase(recentProjects.begin() + toRemove);
+        refreshRecentProjects();
+        savePrefs();
+    }
+    return chosen;
+}
+
 // fichier enregistrer tout le travail, la scène et les scripts 
 bool Application::saveProject() {
+    if (isPlaying) stopPlay();  // la scène d'avant le play revient, pas celle en plein jeu
     const bool sceneSaved = saveScene();
     saveAllScripts();
     const std::string unsaved = modifiedScriptNames();      // un script encore modifié = raté 
@@ -423,6 +517,7 @@ bool Application::saveProject() {
 
 // remplace le projet actuel par celui sélectionné
 void Application::openProject(const std::string& dir) {
+    if (isPlaying) stopPlay();  // la scène d'avant le play revient, pas celle en plein jeu
     // on lit d'abord : si le fichier est abîmé, on garde le projet ouvert
     try {
         SceneSerializer::load((std::filesystem::path(dir) / "scene.json").string());
@@ -473,5 +568,6 @@ void Application::saveProjectAs(const std::string& dir) {
     const bool saved = saveProject();
     // on recharge pour le ne plus dépendre des fichier de l'ancien projet
     if (saved && !oldDir.empty()) loadScene();
+    else if (saved) rememberProject(dir);       // nouveau projet : rien à recharger, mais on le retient 
     refreshScriptFiles();   // la liste des scripts nouveau projet 
 }

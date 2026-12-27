@@ -634,6 +634,7 @@ void Application::loadScene() {
 
         // les erreurs du chargement restent affichées derrière 
         sceneMessage = Lang::fmt("Scene loaded: %d object(s)", static_cast<int>(sceneObjects.size())) + sceneMessage;
+        rememberProject(currentProjectDir);     // bien ouvert : il passe en tête des projets récents
     } catch (const std::exception& e) {
         sceneMessage = Lang::fmt("Load error: %s", e.what());
         // Scène à moitié chargée : plus de projet ouvert, sinon Ctrl+S l'écraserait 

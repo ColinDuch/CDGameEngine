@@ -7,6 +7,7 @@
 #include <ostream>
 #include <string>
 #include <string_view>
+#include <vector>
 
 /// ---- Préférences (preferences.txt) ----
 // visitPrefs liste CHAQUE préférence une seule fois : sa clé dans le fichier et sa variable.
@@ -28,6 +29,8 @@ namespace {
         void item(std::string_view key, int& v)         { if (auto s = valueOf(key)) try { v = std::stoi(s); } catch (...) {} }
         void item(std::string_view key, float& v)       { if (auto s = valueOf(key)) try { v = std::stof(s); } catch (...) {} }
         void item(std::string_view key, std::string& v) { if (auto s = valueOf(key)) v = s; }
+        // une liste : la même clé sur plusieurs lignes, chacune ajoute un élément
+        void item(std::string_view key, std::vector<std::string>& v) { if (auto s = valueOf(key)) v.push_back(s); }
     };
 
     // Ecriture : écrire "clé=valeur" pour chaque préférence. Un bool s'écrit 0 ou 1.
@@ -37,6 +40,7 @@ namespace {
         void item(std::string_view key, int& v)         { out << key << '=' << v << '\n'; }
         void item(std::string_view key, float& v)       { out << key << '=' << v << '\n'; }
         void item(std::string_view key, std::string& v) { out << key << '=' << v << '\n'; }
+        void item(std::string_view key, std::vector<std::string>& v) { for (const auto& s : v) out << key << '=' << s << '\n'; }
     };
 }
 
@@ -46,6 +50,8 @@ void Application::visitPrefs(IO& io) {
     // ---- Général ----
     io.item("language",             languageIndex);
     io.item("maximizeplay",         maximizeOnPlay);
+    io.item("reopen_last",          reopenLastProject);
+    io.item("recent_project",       recentProjects);    // une ligne par projet
 
     // ---- Navigation ----
     io.item("orbit_selection",      orbitAroundSelection);
