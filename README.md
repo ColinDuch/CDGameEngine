@@ -95,7 +95,8 @@ Moteur de jeu vidéo 3D en **C++ / Vulkan** avec éditeur intégré, développé
 - Plans de coupe (near/far), vitesse de vol et rayon d'ombre réglables
 - Gizmos de manipulation (translation / rotation / échelle) avec alignement et repère **Global / Local** ; rotation interne en quaternions
 - Gizmo du soleil orientable, widget d'axes du monde, grille de repère paramétrable
-- Trois thèmes de couleurs, **couleurs de l'éditeur adaptées aux daltoniens** (axes, collisions, sons, sélection) et verrouillage de la disposition des panneaux
+- **Thèmes personnalisables** : sept fournis (dont Blender, Unity, Unreal Engine et Contraste élevé), réglables en direct, et les siens dans un simple fichier texte à partager (voir [Thèmes](#thèmes))
+- **Couleurs de l'éditeur adaptées aux daltoniens** (axes, collisions, sons, sélection) et verrouillage de la disposition des panneaux
 - **Interface modifiable** : une disposition par défaut est fournie (`assets/editor_layout.ini`), chaque panneau se déplace par son onglet une fois l'interface déverrouillée (Paramètres → Apparence)
 - Compteur FPS, profileur et axes du monde placés **dans la vue 3D**, jamais sous un panneau
 - **Annuler / Rétablir** global (ajouts et suppressions d'objets, leurs réglages d'animation, terrain, relief, matériaux, éclairage, machines à états, contrôles du jeu)
@@ -155,6 +156,10 @@ Moteur de jeu vidéo 3D en **C++ / Vulkan** avec éditeur intégré, développé
 - Machines à états dans `assets/anims/*.animsm`, prefabs dans `assets/prefabs/*.prefab` et actions de jeu dans `input.json`, en JSON lisible
 - Enregistrement atomique (fichier temporaire puis renommage) : un plantage pendant la sauvegarde ne laisse jamais de fichier à moitié écrit
 - Ouverture directe d'un projet en argument de ligne de commande
+- **Projets récents** dans la fenêtre de démarrage et dans le menu Fichier, avec une option pour rouvrir le dernier au lancement
+- **Un fichier manquant ne fait rien perdre** : un objet dont le modèle est introuvable reste dans la scène, signalé en rouge, et une texture ou un ciel absent garde son chemin ; tout revient quand le fichier est remis à sa place
+- Un `scene.json` illisible laisse le projet en cours ouvert, avec un message
+- Enregistrer ou ouvrir un projet pendant le Play arrête d'abord le jeu : c'est la scène d'origine qui est enregistrée
 - Ouvrir un autre projet demande d'abord s'il faut enregistrer ; **Enregistrer sous** copie tout le projet, scripts et sons compris
 
 ## Prérequis
@@ -256,7 +261,7 @@ Clang repère des choses que GCC ignore, comme les membres de classe jamais util
 
 ## Premiers pas
 
-Au lancement, une fenêtre demande de **créer ou ouvrir un projet** : les scripts et la sauvegarde en dépendent. Un nouveau projet crée l'arborescence suivante :
+Au lancement, une fenêtre demande de **créer ou ouvrir un projet** : les scripts et la sauvegarde en dépendent. Les dix derniers projets ouverts y sont listés, un clic suffit ; un projet dont le dossier est introuvable reste en gris, et peut être retiré de la liste. Un nouveau projet crée l'arborescence suivante :
 
 ```
 MonNiveau/
@@ -349,15 +354,38 @@ Le bouton **Paramètres**, à droite de la barre de menus, ouvre une page qui re
 
 | Rubrique | Contenu |
 |---|---|
-| Général | Langue, Agrandir en Play |
+| Général | Langue, Agrandir en Play, rouvrir le dernier projet au lancement |
 | Navigation | Orbite autour de la sélection, mode pavé tactile, préréglage, gestes de souris (tourner, déplacer, zoomer, voler), souris à trois boutons émulée, vitesses de la caméra, plans de coupe, vitesse de vol |
 | Contrôles | Préréglage, touches et boutons de manette de l'éditeur |
 | Affichage | Grille de repère, axes du monde, gizmo du soleil, compteur FPS, profileur, collisions |
 | Graphismes | Carte graphique (avec redémarrage), VSync et plafond d'images, filtrage anisotrope, rayon de la zone d'ombre |
 | Édition | Pas d'alignement en translation, rotation et échelle, enregistrement automatique des scripts |
-| Apparence | Thème, couleurs de l'éditeur (standard ou adaptées aux daltoniens), verrouillage des panneaux, couleurs avancées |
+| Apparence | Thème et ses réglages (voir [Thèmes](#thèmes)), couleurs de l'éditeur (standard ou adaptées aux daltoniens), verrouillage des panneaux |
 
 Tout est enregistré dans `preferences.txt`, dans le dossier d'où le moteur est lancé, quand on referme la page et quand on quitte. Le fichier garde aussi la liste des panneaux ouverts (menu **Fenêtres**). C'est un fichier texte lisible, une ligne `clé=valeur` par réglage ; une valeur absente ou illisible reprend sa valeur par défaut. Les réglages qui appartiennent à la scène (exposition, lumière, caméra de jeu) restent enregistrés avec le projet, dans `scene.json`.
+
+### Thèmes
+
+**Paramètres → Apparence** propose sept thèmes : Sombre, Clair, Classique, Blender, Unity, Unreal Engine et Contraste élevé. Ceux qui portent le nom d'un logiciel s'en inspirent, sans en être une copie exacte.
+
+Quatre couleurs (fond, panneaux, texte, accent) et trois curseurs (opacité, arrondi, espacement) suffisent à régler un thème : toutes les autres couleurs en sont calculées, et le résultat se voit tout de suite. **Couleurs détaillées** permet d'en choisir une à la main (boutons, onglets, champs, bordures…) ; les autres restent en **auto**.
+
+Un thème fourni ne change jamais : modifier un réglage crée une copie, **Personnalisé**. Un thème à soi peut être dupliqué, renommé ou supprimé.
+
+Chaque thème personnel est un fichier texte dans `themes/`, enregistré dès que la souris est relâchée. Pour en partager un, il suffit de donner le fichier ; pour en installer un, de le poser dans ce dossier.
+
+```
+background=08080d
+panel=12121a
+text=8ff4ff
+accent=c4002f
+opacity=0.8
+rounding=0
+spacing=8
+color.CheckMark=fcee0a
+```
+
+Les lignes `color.` sont les couleurs choisies à la main, sous leur nom dans ImGui. Une ligne incomprise est ignorée, et une valeur absente est remplacée par celle du thème Blender.
 
 ## Matériaux
 
@@ -701,7 +729,7 @@ Les icônes de l'éditeur (`assets/icons/kenney_game-icons/`) viennent du pack �
 
 ## Notes
 
-- `build/`, `build-release/`, `build-clang/`, les `.spv`, `logs/`, `imgui.ini` et `preferences.txt` sont régénérables ou personnels : ils ne sont pas versionnés (voir `.gitignore`).
+- `build/`, `build-release/`, `build-clang/`, les `.spv`, `logs/`, `imgui.ini`, `preferences.txt` et `themes/` sont régénérables ou personnels : ils ne sont pas versionnés (voir `.gitignore`).
 - GLFW, GLM, Jolt Physics et miniaudio étant récupérés par CMake, une connexion Internet est nécessaire à la première configuration.
 - Les assets fournis avec un moteur doivent être librement redistribuables. Le contenu créé par Epic (mannequin d'Unreal, MetaHumans, Megascans) est licencié pour un usage avec Unreal Engine uniquement et n'a donc pas sa place ici.
 - Le personnage de test venait de Mixamo et appartient à Adobe : il a été retiré du dépôt et remplacé par la **capsule** des primitives. On peut toujours importer un personnage Mixamo dans un projet, pour un usage personnel.
