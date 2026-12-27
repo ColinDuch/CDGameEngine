@@ -157,9 +157,9 @@ void Application::importObjModel(const std::string& path) {
 
         availableMeshes.push_back(newMesh);
 
-        // Nom lisible = nom du fichier sans le chemin.
-        size_t slash = path.find_last_of("/\\");
-        std::string name = (slash == std::string::npos) ? path : path.substr(slash + 1);
+        // Nom lisible = nom du fichier sans le chemin ni l'extension 
+        // le même qu'à la réouverture : les anims et les notifies retrouvent leurs modèles par ce nom
+        const std::string name = std::filesystem::path(path).stem().string();
         meshNames.push_back(name);
 
         int newMeshIndex = static_cast<int>(availableMeshes.size() - 1);

@@ -212,6 +212,12 @@ void Application::clearScene() {
 
     selectedObjectIndex = -1;
     selectedObjects.clear();
+    // les animations de l'ancien projet ne doivent pas passer dans le suivant 
+    loadAnimations.clear();
+    removedClips.clear();
+    missingAnimations.clear();
+    missingInPlace.clear();
+    missingNotifies.clear();
 
     commandBuffer->setSceneObjects(sceneObjects);
 }
@@ -392,7 +398,13 @@ bool Application::saveScene() {
             std::cerr << "[save] " << e.what() << std::endl;
         }
 
-        SceneSerializer::save(scenePath.string(), sceneObjects, availableMeshes, *camera, td, ed, mats, loadAnimations, notifiesData, removedClips, inPlaceClips, gameCamera, gameAudio);
+        // ce qui manque au chargement est réécrit avec le reste 
+        std::vector<AnimationRefData> animationsData = loadAnimations;
+        animationsData.insert(animationsData.end(), missingAnimations.begin(), missingAnimations.end());
+        inPlaceClips.insert(inPlaceClips.end(), missingInPlace.begin(), missingInPlace.end());
+        notifiesData.insert(notifiesData.end(), missingNotifies.begin(), missingNotifies.end());
+        
+        SceneSerializer::save(scenePath.string(), sceneObjects, availableMeshes, *camera, td, ed, mats, animationsData, notifiesData, removedClips, inPlaceClips, gameCamera, gameAudio);
         std::cout << "[save] " << sceneObjects.size() << " objets -> "
                   << scenePath.string() << std::endl;
         sceneMessage = Lang::fmt("Project saved: %s", currentProjectDir.c_str());
@@ -481,9 +493,9 @@ void Application::loadScene() {
         timer.mark("modeles");
 
         // animations du projet : d'abord les clips, ensuite l'état de lecture
-        loadAnimations.clear();
         for (const auto& ref : scene.animations) {
             std::string full = resolve(ref.file);
+            bool loaded = false;
             for (size_t m = 0; m < availableMeshes.size(); ++m) {
                 if (m >= meshNames.size() || meshNames[m] != ref.meshName) continue;
                 if (!availableMeshes[m]->isSkinned()) continue;
@@ -491,11 +503,13 @@ void Application::loadScene() {
                     auto varNewClips = Model::loadAnimations(full, availableMeshes[m]->getSkeleton());
                     availableMeshes[m]->addClips(varNewClips);
                     loadAnimations.push_back({ ref.meshName, full });
+                    loaded = true;
                 } catch (const std::exception& e) {
                     sceneMessage += " | " + Lang::fmt("Animation skipped: %s", e.what());
                 }
                 break;
             }
+            if (!loaded) missingAnimations.push_back(ref);
         }
 
         // clips supprimés dans l'éditeur : retirés une fois tout chargé 
@@ -510,22 +524,26 @@ void Application::loadScene() {
         }
 
         for (const auto& ip : scene.inPlaceClips) {
+            bool found = false;
             for (size_t m = 0; m < availableMeshes.size() && m < meshNames.size(); ++m) {
                 if (meshNames[m] != ip.meshName) continue;
                 for (auto& cl : availableMeshes[m]->getClipsMutable()) {
-                    if (cl.name == ip.clipName) cl.inPlace = true;
+                    if (cl.name == ip.clipName) { cl.inPlace = true; found = true; }
                 }
             }
+            if (!found) missingInPlace.push_back(ip);
         }
 
         for (const auto& nd : scene.notifies) {
+            bool found = false;
             for (size_t m = 0; m < availableMeshes.size(); ++m) {
                 if (m >= meshNames.size() || meshNames[m] != nd.meshName) continue;
-                for (auto& cl :availableMeshes[m]->getClipsMutable()) {
-                    if (cl.name == nd.clipName) cl.notifies.push_back({ nd.time, nd.name });
+                for (auto& cl : availableMeshes[m]->getClipsMutable()) {
+                    if (cl.name == nd.clipName) { cl.notifies.push_back({ nd.time, nd.name }); found = true; }
                 }
                 break;
             }
+            if (!found) missingNotifies.push_back(nd);
         }
 
         // les clips existent maintenant : on peut les trouver par nom
@@ -544,6 +562,8 @@ void Application::loadScene() {
                 for (size_t c = 0; c < varClip.size(); ++c) {
                     if (varClip[c].name == varData.animClipName) { varObj->animClip = static_cast<int>(c); break; }
                 }
+                // clip introuvable : on garde son nom pour la save 
+                if (varObj->animClip < 0) varObj->missing.animClip = varData.animClipName;
             }
         }
 

@@ -653,6 +653,10 @@ private:
     void updateAnimations(float dt);
     std::vector<AnimationRefData> loadAnimations;
     std::vector<RemovedClipData> removedClips;   // clips supprimés, retirés à chaque chargement
+    // au chargement, ce qui n'a pas trouvé son modèle ou son clip : la save le réécrit tel quel
+    std::vector<AnimationRefData> missingAnimations;
+    std::vector<RemovedClipData> missingInPlace;    // les clips sur place 
+    std::vector<NotifyData> missingNotifies;
     void deleteClip(int meshIdx, int clipIdx);
     void setModelYUp(int meshIdx, bool on);     // recharge un modèle, redressé ou non 
 
