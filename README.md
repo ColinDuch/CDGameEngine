@@ -250,6 +250,16 @@ cmake --build build-debug
 
 Sur un PC portable hybride, choisir le GPU dédié dans les Paramètres (ou `prime-run ./build/bin/game` pour une carte NVIDIA). Le GPU intégré fonctionne, mais l'image doit alors être recopiée vers l'écran relié à l'autre carte, ce qui peut la ralentir fortement et provoquer des défauts d'affichage.
 
+### Tests automatiques
+
+```bash
+./run.sh --test
+```
+
+Le moteur s'ouvre, joue une série de scénarios dans un dossier temporaire (enregistrer et rouvrir un projet, fichiers manquants, annuler, prefabs, thèmes, projets récents…), affiche ce qui a réussi ou raté, puis se ferme. Ni les projets ni les préférences ne sont touchés. À lancer avant un commit qui touche aux projets ou au chargement. L'interface, elle, se vérifie toujours à la main.
+
+Les scénarios sont dans `engine/src/core/ApplicationTests.cpp`, et les fichiers dont ils ont besoin dans `tests/`.
+
 ### Analyse avec Clang
 
 ```bash
@@ -704,6 +714,7 @@ CDGameEngine/
 ├── templates/        # scripts modèles
 ├── lang/             # fichiers de traduction
 ├── docs/             # API_LUA.md, généré par le moteur
+├── tests/            # fichiers utilisés par ./run.sh --test
 ├── assets/           # primitives, textures de base et icônes de l'éditeur (pack Kenney)
 ├── run.sh
 ├── clang-warning.sh

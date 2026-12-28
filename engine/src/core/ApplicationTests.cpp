@@ -1,4 +1,5 @@
 #include <engine/core/Application.hpp>
+#include <engine/core/FileUtils.hpp>
 #include <engine/core/TestReport.hpp>
 
 #include <glm/glm.hpp>
@@ -7,6 +8,7 @@
 #include <exception>
 #include <filesystem>
 #include <string>
+#include <vector>
 
 /*
 Les tests auto : ./run.sh --test (sur linux)
@@ -17,6 +19,13 @@ namespace {
     // Les nb passent par du text dans scene.json : on accepte  un écart minuscule
     bool isClose(float a, float b) { return std::abs(a - b) < 0.001f; }
     bool isClose(const glm::vec3& a, const glm::vec3& b) { return glm::length(a - b) < 0.001f; }
+
+    // cache un fichier en le renommant, comme s'il avait disparu ; renvoie où il est passé
+    std::filesystem::path hideFile(const std::filesystem::path& file) {
+        const std::filesystem::path hidden = file.string() + ".cache";
+        std::filesystem::rename(file, hidden);
+        return hidden;
+    }
 }
 
 int Application::runTests() {
@@ -41,6 +50,15 @@ int Application::runTests() {
     run(&Application::testNewProject,       "nouveau");
     run(&Application::testSaveAndOpen,      "rouvrir");
     run(&Application::testMissingModel,     "modele");
+    run(&Application::testRelinkModel,      "choisir");
+    run(&Application::testAnimations,       "animations");
+    run(&Application::testMissingImages,    "images");
+    run(&Application::testDamagedProject,   "abime");
+    run(&Application::testSaveInPlay,       "play");
+    run(&Application::testUndo,             "annuler");
+    run(&Application::testPrefabs,          "prefabs");
+    run(&Application::testThemes,           "themes");
+    run(&Application::testRecentProjects,   "recents");
 
     fs::remove_all(root, ec);
     return report.print();
@@ -109,4 +127,259 @@ void Application::testMissingModel(TestReport& report, const std::string& dir) {
     if (!report.check(sceneObjects.size() == 2, "il a survécu à la sauvegarde")) return;
     report.check(!sceneObjects.back()->isMissing(), "il est revenu avec son fichier");
     report.check(isClose(sceneObjects.back()->position, glm::vec3(3.0f, 4.0f, 5.0f)), "il est à sa place");
+}
+
+void Application::testRelinkModel(TestReport& report, const std::string& dir) {
+    namespace fs = std::filesystem;
+    report.scenario("Choisir le fichier d'un modèle introuvable");
+    createProject(dir);
+    const fs::path source = fs::path(dir) / "cone_test.fbx";
+    fs::copy_file("assets/models/Primitive_Cone.fbx", source);
+    importObjModel(source.string());
+    if (!report.check(sceneObjects.size() == 2, "le modèle est importé")) return;
+    selectObject(1, false, false);
+    duplicateSelection();
+    saveProject();
+
+    // le fichier est toujours là, mais sous un autre nom
+    const fs::path model = sceneObjects[1]->getMesh()->getModelPath();
+    const fs::path renamed = model.parent_path() / "autre_nom.emesh";
+    fs::rename(model, renamed);
+    openProject(dir);
+    if (!report.check(sceneObjects.size() == 3, "les deux objets sont toujours là")) return;
+    report.check(sceneObjects[1]->isMissing() && sceneObjects[2]->isMissing(), "ils sont signalés tous les deux");
+
+    relinkModel(sceneObjects[1]->missing.modelPath, "pas_un_modele.fbx");
+    report.check(sceneObjects[1]->isMissing(), "un mauvais fichier ne change rien");
+
+    const std::string wanted = sceneObjects[1]->missing.modelPath;
+    relinkModel(wanted, renamed.string());
+    report.check(!sceneObjects[1]->isMissing() && !sceneObjects[2]->isMissing(), "les deux reviennent d'un coup");
+    saveProject();
+    openProject(dir);
+    if (!report.check(sceneObjects.size() == 3, "ils sont encore là à la réouverture")) return;
+    report.check(!sceneObjects[1]->isMissing() && !sceneObjects[2]->isMissing(), "avec leur modèle");
+}
+
+void Application::testAnimations(TestReport& report, const std::string& dir) {
+    namespace fs = std::filesystem;
+    report.scenario("Animations et notifies");
+    createProject(dir);
+    // un tout petit personnage : un triangle, deux os et une animation, « Marche »
+    importObjModel("tests/personnage.gltf");
+    if (!report.check(sceneObjects.size() == 2, "le personnage est importé")) return;
+
+    // vrai si le personnage de l'objet 1 a encore tout ce qu'on lui a donné
+    const auto complete = [&] {
+        if (sceneObjects.size() != 2 || sceneObjects[1]->isMissing()) return false;
+        const auto& clips = sceneObjects[1]->getMesh()->getClips();
+        if (clips.size() != 1 || clips[0].notifies.size() != 1) return false;
+        return clips[0].inPlace && clips[0].notifies[0].name == "pas"
+            && isClose(clips[0].notifies[0].time, 0.5f) && sceneObjects[1]->animClip == 0;
+    };
+    auto& clips = sceneObjects[1]->getMesh()->getClipsMutable();
+    if (!report.check(clips.size() == 1, "il a une animation")) return;
+    clips[0].notifies.push_back({ 0.5f, "pas" });
+    clips[0].inPlace = true;
+    sceneObjects[1]->animClip = 0;
+    report.check(complete(), "un notify, « sur place » et l'animation jouée");
+    saveProject();
+    openProject(dir);
+    report.check(complete(), "tout est là à la réouverture");
+
+    const fs::path model = fs::path(dir) / "assets" / "models" / "personnage.gltf";
+    const fs::path hidden = hideFile(model);
+    openProject(dir);
+    saveProject();              // c'est ici qu'on perdait tout
+    fs::rename(hidden, model);
+    openProject(dir);
+    report.check(complete(), "tout revient avec le fichier");
+
+    const fs::path renamed = model.parent_path() / "heros.gltf";
+    fs::rename(model, renamed);
+    openProject(dir);
+    if (!report.check(sceneObjects.size() == 2 && sceneObjects[1]->isMissing(), "le personnage est signalé")) return;
+    const std::string wanted = sceneObjects[1]->missing.modelPath;
+    relinkModel(wanted, renamed.string());
+    report.check(complete(), "tout revient avec « Choisir le fichier », même sous un autre nom");
+    saveProject();
+    openProject(dir);
+    report.check(complete(), "et c'est encore là à la réouverture");
+}
+
+void Application::testMissingImages(TestReport& report, const std::string& dir) {
+    namespace fs = std::filesystem;
+    report.scenario("Texture et ciel introuvables");
+    createProject(dir);
+    const int m = createMaterial("Herbe");
+    materials[m]->setMap(MAP_ALBEDO, "assets/Materiaux/herbe.jpg");
+    environment->setTexture("assets/Materiaux/sable.jpg");
+    saveProject();
+    openProject(dir);
+    if (!report.check(materials.size() == 1, "le matériau est gardé")) return;
+    report.check(materials[0]->hasMap(MAP_ALBEDO), "sa texture aussi");
+    report.check(!environment->isMissing() && !environment->getPath().empty(), "le ciel aussi");
+
+    // les copies du projet, pas les fichiers du moteur
+    const fs::path folder = fs::path(dir) / "assets" / "materiaux";
+    const fs::path hiddenMap = hideFile(folder / "herbe.jpg");
+    const fs::path hiddenSky = hideFile(folder / "sable.jpg");
+    openProject(dir);
+    if (!report.check(materials.size() == 1, "le matériau reste sans sa texture")) return;
+    report.check(materials[0]->isMapMissing(MAP_ALBEDO), "la texture est signalée");
+    report.check(environment->isMissing(), "le ciel est signalé");
+    saveProject();
+
+    fs::rename(hiddenMap, folder / "herbe.jpg");
+    fs::rename(hiddenSky, folder / "sable.jpg");
+    openProject(dir);
+    if (!report.check(materials.size() == 1, "le matériau a survécu à la sauvegarde")) return;
+    report.check(materials[0]->hasMap(MAP_ALBEDO), "la texture revient avec son fichier");
+    report.check(!environment->isMissing() && !environment->getPath().empty(), "le ciel aussi");
+
+    createProject(dir + "_suivant");
+    report.check(environment->getPath().empty(), "le ciel ne passe pas dans le projet suivant");
+}
+
+void Application::testDamagedProject(TestReport& report, const std::string& dir) {
+    namespace fs = std::filesystem;
+    report.scenario("Projet abîmé");
+    createProject(dir);
+    sceneObjects[0]->name = "Témoin";
+    saveProject();
+
+    // un scene.json coupé au milieu, comme après un plantage
+    const fs::path damaged = dir + "_coupe";
+    fs::create_directories(damaged);
+    std::string scene;
+    report.check(readTextFile(fs::path(dir) / "scene.json", scene), "scene.json se lit");
+    const std::string half = scene.substr(0, scene.size() / 2);
+    writeFileSafely((damaged / "scene.json").string(), half);
+    openProject(damaged.string());
+    report.check(currentProjectDir == dir, "on reste sur le projet ouvert");
+    report.check(sceneObjects.size() == 1 && sceneObjects[0]->name == "Témoin", "avec sa scène");
+    std::string after;
+    readTextFile(damaged / "scene.json", after);
+    report.check(after == half, "le fichier abîmé n'est pas touché");
+
+    // sans le relief, le reste doit s'ouvrir quand même
+    fs::remove(fs::path(dir) / "terrain.bin");
+    openProject(dir);
+    report.check(currentProjectDir == dir && sceneObjects.size() == 1, "un projet sans terrain.bin s'ouvre");
+}
+
+void Application::testSaveInPlay(TestReport& report, const std::string& dir) {
+    report.scenario("Enregistrer pendant le Play");
+    createProject(dir);
+    const glm::vec3 before(1.0f, 2.0f, 3.0f);
+    sceneObjects[0]->position = before;
+    startPlay();
+    report.check(isPlaying, "le jeu est lancé");
+    sceneObjects[0]->position = glm::vec3(0.0f, 0.0f, -50.0f);      // il est tombé
+
+    saveProject();
+    report.check(!isPlaying, "enregistrer arrête le jeu");
+    report.check(isClose(sceneObjects[0]->position, before), "l'objet est revenu à sa place");
+    openProject(dir);
+    report.check(sceneObjects.size() == 1 && isClose(sceneObjects[0]->position, before),
+                 "c'est la scène d'avant le Play qui est écrite");
+}
+
+void Application::testUndo(TestReport& report, const std::string& dir) {
+    namespace fs = std::filesystem;
+    report.scenario("Dupliquer et annuler");
+    createProject(dir);
+    selectObject(0, false, false);
+    duplicateSelection();
+    if (!report.check(sceneObjects.size() == 2, "l'objet est dupliqué")) return;
+    report.check(sceneObjects[0]->id != sceneObjects[1]->id, "la copie a son propre identifiant");
+    undo();
+    report.check(sceneObjects.size() == 1, "annuler retire la copie");
+    redo();
+    report.check(sceneObjects.size() == 2, "rétablir la remet");
+    selectObject(1, false, false);
+    deleteSelection();
+    report.check(sceneObjects.size() == 1, "supprimer l'enlève");
+    undo();
+    report.check(sceneObjects.size() == 2, "annuler la rend");
+
+    // un objet introuvable doit survivre à tout ça aussi
+    const fs::path source = fs::path(dir) / "cone_test.fbx";
+    fs::copy_file("assets/models/Primitive_Cone.fbx", source);
+    importObjModel(source.string());
+    if (!report.check(sceneObjects.size() == 3, "le modèle est importé")) return;
+    saveProject();
+    hideFile(sceneObjects[2]->getMesh()->getModelPath());
+    openProject(dir);
+    if (!report.check(sceneObjects.size() == 3, "il est introuvable, mais toujours là")) return;
+    const std::string wanted = sceneObjects[2]->missing.modelPath;
+    selectObject(2, false, false);
+    duplicateSelection();
+    if (!report.check(sceneObjects.size() == 4, "il est dupliqué")) return;
+    report.check(sceneObjects[3]->missing.modelPath == wanted, "la copie sait ce qui lui manque");
+    undo();
+    report.check(sceneObjects.size() == 3 && sceneObjects[2]->missing.modelPath == wanted, "l'original aussi, après avoir annulé");
+}
+
+void Application::testPrefabs(TestReport& report, const std::string& dir) {
+    namespace fs = std::filesystem;
+    report.scenario("Prefabs");
+    createProject(dir);
+    sceneObjects[0]->bodyType = SceneObject::BodyType::Dynamic;
+    report.check(createPrefab(0, "Caisse"), "le prefab est créé");
+    const int index = instantiatePrefab("Caisse", glm::vec3(4.0f, 0.0f, 1.0f));
+    if (!report.check(index == 1 && sceneObjects.size() == 2, "il se pose dans la scène")) return;
+    report.check(isClose(sceneObjects[1]->position, glm::vec3(4.0f, 0.0f, 1.0f)), "au bon endroit");
+    report.check(sceneObjects[1]->bodyType == SceneObject::BodyType::Dynamic, "avec sa physique");
+
+    const fs::path source = fs::path(dir) / "cone_test.fbx";
+    fs::copy_file("assets/models/Primitive_Cone.fbx", source);
+    importObjModel(source.string());
+    if (!report.check(sceneObjects.size() == 3, "le modèle est importé")) return;
+    report.check(createPrefab(2, "Cone"), "un prefab avec ce modèle est créé");
+    hideFile(sceneObjects[2]->getMesh()->getModelPath());
+    openProject(dir);
+    const size_t count = sceneObjects.size();
+    report.check(instantiatePrefab("Cone", glm::vec3(0.0f)) == -1, "il est refusé si son modèle manque");
+    report.check(sceneObjects.size() == count, "et rien n'est ajouté à la scène");
+}
+
+void Application::testThemes(TestReport& report, const std::string&) {
+    report.scenario("Thèmes");
+    // les thèmes sont dans le dossier du moteur : un nom libre pour ne pas toucher à ceux de l'utilisateur
+    const std::string name = freeThemeName("test_automatique");
+    ThemeFile written;
+    written.theme = Themes::UNITY;
+    written.theme.accent = IM_COL32(252, 238, 10, 255);
+    written.theme.opacity = 0.75f;
+    written.colors.push_back({ ImGuiCol_Button, IM_COL32(1, 2, 3, 255) });
+    report.check(saveThemeFile(name, written), "le thème est écrit");
+
+    ThemeFile read;
+    const bool loaded = loadThemeFile(name, read);
+    report.check(deleteThemeFile(name), "son fichier est supprimé");
+    if (!report.check(loaded, "il est relu")) return;
+    report.check(read.theme.panel == written.theme.panel && read.theme.accent == written.theme.accent, "avec les mêmes couleurs");
+    report.check(isClose(read.theme.opacity, 0.75f), "la même opacité");
+    report.check(read.colors.size() == 1 && read.colors[0].index == ImGuiCol_Button
+                 && read.colors[0].color == written.colors[0].color, "et la couleur choisie à la main");
+
+    applyTheme("un thème qui n'existe pas");
+    report.check(currentTheme == "Classic", "un thème introuvable revient à Classique");
+    report.check(!validThemeName("a/b") && !validThemeName("") && validThemeName("Mon thème"), "les mauvais noms sont refusés");
+}
+
+void Application::testRecentProjects(TestReport& report, const std::string& dir) {
+    report.scenario("Projets récents");
+    recentProjects.clear();
+    createProject(dir + "_1");
+    createProject(dir + "_2");
+    openProject(dir + "_1");
+    report.check(recentProjects.size() == 2, "un projet rouvert n'est pas en double");
+    report.check(!recentProjects.empty() && recentProjects[0] == dir + "_1", "le dernier ouvert est en premier");
+    rememberProject(dir + "_1/");
+    report.check(recentProjects.size() == 2, "un « / » au bout ne fait pas de doublon");
+    for (int i = 0; i < 20; ++i) rememberProject(dir + "_" + std::to_string(100 + i));
+    report.check(recentProjects.size() == MAX_RECENT_PROJECTS, "la liste ne dépasse pas sa limite");
+    report.check(!recentFound[0], "un projet qui n'existe pas est signalé");
 }

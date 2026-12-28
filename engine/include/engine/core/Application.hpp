@@ -84,6 +84,15 @@ private:
     void testNewProject(TestReport& report, const std::string& dir);
     void testSaveAndOpen(TestReport& report, const std::string& dir);
     void testMissingModel(TestReport& report, const std::string& dir);
+    void testRelinkModel(TestReport& report, const std::string& dir);
+    void testAnimations(TestReport& report, const std::string& dir);
+    void testMissingImages(TestReport& report, const std::string& dir);
+    void testDamagedProject(TestReport& report, const std::string& dir);
+    void testSaveInPlay(TestReport& report, const std::string& dir);
+    void testUndo(TestReport& report, const std::string& dir);
+    void testPrefabs(TestReport& report, const std::string& dir);
+    void testThemes(TestReport& report, const std::string& dir);
+    void testRecentProjects(TestReport& report, const std::string& dir);
     void drawFrame();
     void recreateSwapchain();
 

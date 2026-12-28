@@ -778,31 +778,40 @@ void Application::relinkModel(const std::string& oldPath, const std::string& fil
     if (oldPath.empty() || waiting == sceneObjects.end()) return;
     const MissingModel wanted = (*waiting)->missing;
 
-    std::shared_ptr<Mesh> mesh;
-    try {
-        mesh = std::make_shared<Mesh>(vulkanContext, file, projectPath(wanted.texturePath), 
+    const auto load = [&](const std::string& path) {
+        return std::make_shared<Mesh>(vulkanContext, path, projectPath(wanted.texturePath),
                                       descriptorPool->getHandle(), descriptorSetLayout->getHandle(),
                                       uniformBuffer->getHandle(), wanted.yUpToZUp);
+    };
+
+    std::shared_ptr<Mesh> mesh;
+    std::filesystem::path source = file;    // le fichier chargé pour de bon
+    try {
+        mesh = load(file);      // on essaie d'abord : si jamais il est illisible, on ne touche à rien
+
+        // les animations d'un personnage portent le nom de son fichier : si le fichier a changé de nom,
+        // on en fait une copie avec l'ancien nom, sinon plus rien ne les retrouve
+        const std::filesystem::path old = oldPath;
+        if (mesh->isSkinned() && source.stem() != old.stem()) {
+            const std::filesystem::path folder = std::filesystem::path(currentProjectDir) / "assets" / "models";
+            source = folder / (old.stem().string() + source.extension().string());
+            std::filesystem::create_directories(folder);
+            std::filesystem::copy_file(file, source);   // refuse d'écraser un fichier qui existe déjà
+            mesh = load(source.string());
+        }
     } catch (const std::exception& e) {
         sceneMessage = Lang::fmt("Import error: %s", e.what());
         return;     // rien n'a changé : les objs attendent toujours
     }
 
-    const std::string oldName = std::filesystem::path(oldPath).stem().string();
-    const std::string newName = std::filesystem::path(file).stem().string();
     availableMeshes.push_back(mesh);
-    meshNames.push_back(newName);
+    meshNames.push_back(source.stem().string());
     const int meshIndex = static_cast<int>(availableMeshes.size()) -1;
 
     // exchange : prend la liste et laisse une liste vide à la place 
     auto animations = std::exchange(missingAnimations, {});
     auto inPlace    = std::exchange(missingInPlace, {});
     auto notifies   = std::exchange(missingNotifies, {});
-    // tout retrouve son modèle par son nom : on met le nouveau
-    for (auto& a : animations)      if (a.meshName == oldName) a.meshName = newName;
-    for (auto& c : inPlace)         if (c.meshName == oldName) c.meshName = newName;
-    for (auto& n : notifies)        if (n.meshName == oldName) n.meshName = newName;
-    for (auto& c : removedClips)    if (c.meshName == oldName) c.meshName = newName;
     restoreClips(animations, inPlace, notifies);
 
     int count = 0;
