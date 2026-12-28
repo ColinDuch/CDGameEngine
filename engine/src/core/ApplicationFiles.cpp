@@ -188,6 +188,13 @@ void Application::drawFileDialogs() {
         ImGuiFileDialog::Instance()->Close();
     }
 
+    if (showFileDialog("RelinkModelDlg")) {
+        if (ImGuiFileDialog::Instance()->IsOk()) {
+            relinkModel(relinkPath, ImGuiFileDialog::Instance()->GetFilePathName());
+        }
+        ImGuiFileDialog::Instance()->Close();
+    }
+
     if (showFileDialog("ExportGltfDlg")) {
         if (ImGuiFileDialog::Instance()->IsOk()) {
             exportScene(ImGuiFileDialog::Instance()->GetFilePathName());

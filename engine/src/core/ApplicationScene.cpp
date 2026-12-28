@@ -19,6 +19,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include <utility>
 
 int Application::createMaterial(const std::string& name) {
     auto varMaterial = std::make_shared<MaterialAsset>(
@@ -493,58 +494,8 @@ void Application::loadScene() {
         timer.mark("modeles");
 
         // animations du projet : d'abord les clips, ensuite l'état de lecture
-        for (const auto& ref : scene.animations) {
-            std::string full = resolve(ref.file);
-            bool loaded = false;
-            for (size_t m = 0; m < availableMeshes.size(); ++m) {
-                if (m >= meshNames.size() || meshNames[m] != ref.meshName) continue;
-                if (!availableMeshes[m]->isSkinned()) continue;
-                try {
-                    auto varNewClips = Model::loadAnimations(full, availableMeshes[m]->getSkeleton());
-                    availableMeshes[m]->addClips(varNewClips);
-                    loadAnimations.push_back({ ref.meshName, full });
-                    loaded = true;
-                } catch (const std::exception& e) {
-                    sceneMessage += " | " + Lang::fmt("Animation skipped: %s", e.what());
-                }
-                break;
-            }
-            if (!loaded) missingAnimations.push_back(ref);
-        }
-
-        // clips supprimés dans l'éditeur : retirés une fois tout chargé 
         removedClips = scene.removedClips;
-        for (const auto& rc : removedClips) {
-            for (size_t m = 0; m < availableMeshes.size() && m < meshNames.size(); ++m) {
-                if (meshNames[m] != rc.meshName) continue;
-                auto& cl = availableMeshes[m]->getClipsMutable();
-                cl.erase(std::remove_if(cl.begin(), cl.end(),
-                [&](const AnimationClip& c) { return c.name == rc.clipName; }), cl.end());
-            }
-        }
-
-        for (const auto& ip : scene.inPlaceClips) {
-            bool found = false;
-            for (size_t m = 0; m < availableMeshes.size() && m < meshNames.size(); ++m) {
-                if (meshNames[m] != ip.meshName) continue;
-                for (auto& cl : availableMeshes[m]->getClipsMutable()) {
-                    if (cl.name == ip.clipName) { cl.inPlace = true; found = true; }
-                }
-            }
-            if (!found) missingInPlace.push_back(ip);
-        }
-
-        for (const auto& nd : scene.notifies) {
-            bool found = false;
-            for (size_t m = 0; m < availableMeshes.size(); ++m) {
-                if (m >= meshNames.size() || meshNames[m] != nd.meshName) continue;
-                for (auto& cl : availableMeshes[m]->getClipsMutable()) {
-                    if (cl.name == nd.clipName) { cl.notifies.push_back({ nd.time, nd.name }); found = true; }
-                }
-                break;
-            }
-            if (!found) missingNotifies.push_back(nd);
-        }
+        restoreClips(scene.animations, scene.inPlaceClips, scene.notifies);
 
         // les clips existent maintenant : on peut les trouver par nom
         for (size_t oi = 0; oi < scene.objects.size(); ++oi) {
@@ -763,6 +714,118 @@ void Application::setModelYUp(int meshIdx, bool on) {
         if (o->meshIndex == meshIdx) o->setMesh(fresh);
     }
     commandBuffer->setSceneObjects(sceneObjects);
+}
+
+void Application::restoreClips(const std::vector<AnimationRefData>& animations, const std::vector<RemovedClipData>& inPlace,
+                               const std::vector<NotifyData>& notifies) {
+    for (const auto& ref : animations) {
+        std::string full = projectPath(ref.file);
+        bool loaded = false;
+        for (size_t m = 0; m < availableMeshes.size(); ++m) {
+            if (m >= meshNames.size() || meshNames[m] != ref.meshName) continue;
+            if (!availableMeshes[m]->isSkinned()) continue;
+            try {
+                auto varNewClips = Model::loadAnimations(full, availableMeshes[m]->getSkeleton());
+                availableMeshes[m]->addClips(varNewClips);
+                loadAnimations.push_back({ ref.meshName, full });
+                loaded = true;
+            } catch (const std::exception& e) {
+                sceneMessage += " | " + Lang::fmt("Animation skipped: %s", e.what());
+            }
+            break;
+        }
+        if (!loaded) missingAnimations.push_back(ref);
+    }
+
+    // clips supprimés dans l'éditeur : retirés une fois tout chargé 
+    for (const auto& rc : removedClips) {
+        for (size_t m = 0; m < availableMeshes.size() && m < meshNames.size(); ++m) {
+            if (meshNames[m] != rc.meshName) continue;
+            auto& cl = availableMeshes[m]->getClipsMutable();
+            cl.erase(std::remove_if(cl.begin(), cl.end(),
+            [&](const AnimationClip& c) { return c.name == rc.clipName; }), cl.end());
+        }
+    }
+
+    for (const auto& ip : inPlace) {
+        bool found = false;
+        for (size_t m = 0; m < availableMeshes.size() && m < meshNames.size(); ++m) {
+            if (meshNames[m] != ip.meshName) continue;
+            for (auto& cl : availableMeshes[m]->getClipsMutable()) {
+                if (cl.name == ip.clipName) { cl.inPlace = true; found = true; }
+            }
+        }
+        if (!found) missingInPlace.push_back(ip);
+    }
+
+    for (const auto& nd : notifies) {
+        bool found = false;
+        for (size_t m = 0; m < availableMeshes.size(); ++m) {
+            if (m >= meshNames.size() || meshNames[m] != nd.meshName) continue;
+            for (auto& cl : availableMeshes[m]->getClipsMutable()) {
+                if (cl.name == nd.clipName) { cl.notifies.push_back({ nd.time, nd.name }); found = true; }
+            }
+            break;
+        }
+        if (!found) missingNotifies.push_back(nd);
+    }
+}
+
+void Application::relinkModel(const std::string& oldPath, const std::string& file) {
+    // un des objs qui attendent ce modèle : il sait avec quelle texture et redressement le charger
+    const auto waiting = std::find_if(sceneObjects.begin(), sceneObjects.end(),
+                                      [&](const auto& o) { return o->missing.modelPath == oldPath; }); 
+    if (oldPath.empty() || waiting == sceneObjects.end()) return;
+    const MissingModel wanted = (*waiting)->missing;
+
+    std::shared_ptr<Mesh> mesh;
+    try {
+        mesh = std::make_shared<Mesh>(vulkanContext, file, projectPath(wanted.texturePath), 
+                                      descriptorPool->getHandle(), descriptorSetLayout->getHandle(),
+                                      uniformBuffer->getHandle(), wanted.yUpToZUp);
+    } catch (const std::exception& e) {
+        sceneMessage = Lang::fmt("Import error: %s", e.what());
+        return;     // rien n'a changé : les objs attendent toujours
+    }
+
+    const std::string oldName = std::filesystem::path(oldPath).stem().string();
+    const std::string newName = std::filesystem::path(file).stem().string();
+    availableMeshes.push_back(mesh);
+    meshNames.push_back(newName);
+    const int meshIndex = static_cast<int>(availableMeshes.size()) -1;
+
+    // exchange : prend la liste et laisse une liste vide à la place 
+    auto animations = std::exchange(missingAnimations, {});
+    auto inPlace    = std::exchange(missingInPlace, {});
+    auto notifies   = std::exchange(missingNotifies, {});
+    // tout retrouve son modèle par son nom : on met le nouveau
+    for (auto& a : animations)      if (a.meshName == oldName) a.meshName = newName;
+    for (auto& c : inPlace)         if (c.meshName == oldName) c.meshName = newName;
+    for (auto& n : notifies)        if (n.meshName == oldName) n.meshName = newName;
+    for (auto& c : removedClips)    if (c.meshName == oldName) c.meshName = newName;
+    restoreClips(animations, inPlace, notifies);
+
+    int count = 0;
+    const auto& clips = mesh->getClips();
+    for (auto& o : sceneObjects) {
+        if (o->missing.modelPath != oldPath) continue;
+        const std::string clipName = o->missing.animClip;
+        o->missing = {};        // plus rien ne manque 
+        o->setMesh(mesh);
+        o->meshIndex = meshIndex;
+        for (size_t c = 0; c < clips.size(); ++c) {
+            if (clips[c].name == clipName) { o->animClip = static_cast<int>(c); break; }
+        }
+        // le nouveauu fichier n'a pas de clip : on garde son nom pour la save
+        if (o->animClip < 0) o->missing.animClip = clipName;
+        ++count;
+    }
+    commandBuffer->setSceneObjects(sceneObjects);
+
+    // l'historique du Ctrl+Z garde l'ancien état des objs, sans leur modèles : il ne serait plus juste
+    undoStack.clear();
+    redoStack.clear();
+    sceneMessage = Lang::fmt("Model found for %d object(s)", count);
 }
 
 std::string Application::projectPath(const std::string& rel) const {

@@ -660,6 +660,11 @@ private:
     std::vector<AnimationRefData> missingAnimations;
     std::vector<RemovedClipData> missingInPlace;    // les clips sur place 
     std::vector<NotifyData> missingNotifies;
+    // remet sur le modèle leurs anims, clips et notifies ; ce qui n'a pas de place va dans missing
+    void restoreClips(const std::vector<AnimationRefData>& animations, const std::vector<RemovedClipData>& inPlace,
+                      const std::vector<NotifyData>& notifies);
+    std::string relinkPath;     // le modèle introuvable dont on choisit le fichier
+    void relinkModel(const std::string& oldPath, const std::string& file);  // donne ce fichier à tous les objs qui l'attendaient
     void deleteClip(int meshIdx, int clipIdx);
     void setModelYUp(int meshIdx, bool on);     // recharge un modèle, redressé ou non 
 

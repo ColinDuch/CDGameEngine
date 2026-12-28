@@ -186,8 +186,15 @@ void Application::drawInspectorMissing(const std::shared_ptr<SceneObject>& selec
     ImGui::TextWrapped("%s", selected->missing.modelPath.c_str());
     ImGui::PopStyleColor();
     ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-    ImGui::TextWrapped("%s", Lang::tr("The object is kept as is. Put the file back, then reopen the project."));
+    ImGui::TextWrapped("%s", Lang::tr("The object is kept as is. Choose the file, or put it back and reopen the project."));
     ImGui::PopStyleColor();
+    if (!isPlaying && ImGui::Button(Lang::tr("Choose the file..."))) {
+        relinkPath = selected->missing.modelPath;   // la selection peut changer pendant qu'on cherche le fichier 
+        IGFD::FileDialogConfig config;
+        config.path = currentProjectDir.empty() ? "." : currentProjectDir;
+        ImGuiFileDialog::Instance()->OpenDialog("RelinkModelDlg", Lang::tr("Choose a 3D model"),
+                                                ".obj,.fbx,.gltf,.glb,.dae,.stl,.emesh", config);
+    }
 }
 
 void Application::drawInspectorIcon(const std::shared_ptr<SceneObject>& selected) {
