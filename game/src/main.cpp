@@ -13,6 +13,7 @@ int main(int argc, char** argv) {
     std::string project = (argc > 1) ? argv[1] : "";
     try {
         Application app;
+        if (project == "--test") return app.runTests() == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
         if (!project.empty()) app.setStartupProject(project);
         app.run();
         restart = app.wantsRestart();

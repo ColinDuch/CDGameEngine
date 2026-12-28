@@ -158,6 +158,7 @@ void Application::loadPrefs() {
 }
 
 void Application::savePrefs() {
+    if (testing) return;        // les tests ne touchent pas aux réglages de l'user 
     std::ofstream f("preferences.txt");
     if (!f) return;
     PrefWriter writer{ f };

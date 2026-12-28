@@ -60,6 +60,7 @@
 #include <unordered_map>
 
 struct ScriptTab;       // un fichier ouvert dans l'éditeurde scripts, décrit dans ScriptTab.hpp
+class TestReport;       // les résultats des tests, décrit dans TestReport.hpp
 
 class Application {
 public:
@@ -67,6 +68,7 @@ public:
     ~Application();
 
     void run();
+    int runTests();     // ./run.sh --test : renvoie le nb de vérifs ratées 
     void setStartupProject(const std::string& path) { startupProject = path; }
 
     Application(const Application&) = delete;
@@ -77,6 +79,11 @@ public:
     
 
 private:
+    // les tests auto (ApplicationTests.cpp), chacun dans son dossier
+    bool testing = false;   // vrai : lres pref ne sont pas écrites 
+    void testNewProject(TestReport& report, const std::string& dir);
+    void testSaveAndOpen(TestReport& report, const std::string& dir);
+    void testMissingModel(TestReport& report, const std::string& dir);
     void drawFrame();
     void recreateSwapchain();
 
