@@ -157,10 +157,10 @@ Moteur de jeu vidéo 3D en **C++ / Vulkan** avec éditeur intégré, développé
 - Enregistrement atomique (fichier temporaire puis renommage) : un plantage pendant la sauvegarde ne laisse jamais de fichier à moitié écrit
 - Ouverture directe d'un projet en argument de ligne de commande
 - **Projets récents** dans la fenêtre de démarrage et dans le menu Fichier, avec une option pour rouvrir le dernier au lancement
-- **Un fichier manquant ne fait rien perdre** : un objet dont le modèle est introuvable reste dans la scène, signalé en rouge, et une texture ou un ciel absent garde son chemin ; tout revient quand le fichier est remis à sa place
+- **Un fichier manquant ne fait rien perdre** : un objet dont le modèle est introuvable reste dans la scène, signalé en rouge, et une texture, un ciel, une animation ou ses notifies absents sont gardés aussi ; tout revient quand le fichier est remis à sa place, ou avec le bouton **Choisir le fichier…** de l'Inspecteur s'il a été déplacé ou renommé
 - Un `scene.json` illisible laisse le projet en cours ouvert, avec un message
 - Enregistrer ou ouvrir un projet pendant le Play arrête d'abord le jeu : c'est la scène d'origine qui est enregistrée
-- Ouvrir un autre projet demande d'abord s'il faut enregistrer ; **Enregistrer sous** copie tout le projet, scripts et sons compris
+- Ouvrir ou créer un autre projet demande d'abord s'il faut enregistrer ; **Enregistrer sous** copie tout le projet, scripts et sons compris
 
 ## Prérequis
 
