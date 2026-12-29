@@ -74,6 +74,16 @@ public:
     bool isYUpToZUp() const { return yUpToZUp; }    // modèle redressé à l'import 
 
     void setModelPath(const std::string& p) { modelPath = p; }
+    void setTexturePath(const std::string& p) { texturePath = p; }
+    // les imgs qu'il utilise, pour les copier avec lui
+    std::vector<std::string> getImagePaths() const {
+        std::vector<std::string> images;
+        for (const auto& s : subMeshes) {
+            images.push_back(s.diffusePath);
+            images.push_back(s.normalPath);
+        }
+        return images;
+    }
 
     const std::string& getBuiltinName() const { return builtinName; }
     void setBuiltinName(const std::string& n) { builtinName = n; }

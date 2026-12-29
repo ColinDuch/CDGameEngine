@@ -30,6 +30,7 @@ public:
     VkDescriptorSet       getSet()    const { return set; }
     const std::string&    getPath()   const { return path; }
     bool                  isMissing() const { return missing; }
+    void setPath(const std::string& p) { path = p; }    // change juste le chemin, sans recharger l'image
 
 private:
     void writeSet();

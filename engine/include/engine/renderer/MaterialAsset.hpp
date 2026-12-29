@@ -88,6 +88,8 @@ public:
     }
 
     const std::string& getMapPath(int slot) const { return mapPaths[slot]; }
+    // change juste le chemin, sans recharger l'image (elle vient d'être copiée dans projet)
+    void setMapPath(int slot, const std::string& p) { mapPaths[slot] = p; }
 
     const std::string& getName() const { return name; }
     void setName(const std::string& n) { name = n; }

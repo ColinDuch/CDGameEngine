@@ -165,7 +165,12 @@ void Application::importObjModel(const std::string& path) {
 
         // Nom lisible = nom du fichier sans le chemin ni l'extension 
         // le même qu'à la réouverture : les anims et les notifies retrouvent leurs modèles par ce nom
-        const std::string name = std::filesystem::path(path).stem().string();
+        // deux modèles du même nom : le deuxième devient nom_1, sinon leurs animations se mélangent 
+        const std::string stem = std::filesystem::path(path).stem().string();
+        std::string name = stem;
+        for (int n = 1; std::find(meshNames.begin(), meshNames.end(), name) != meshNames.end(); ++n) {
+            name = stem + "_" + std::to_string(n);
+        }
         meshNames.push_back(name);
 
         int newMeshIndex = static_cast<int>(availableMeshes.size() - 1);

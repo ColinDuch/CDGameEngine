@@ -28,11 +28,16 @@ namespace {
         );
     }
 
-    // Chemin d'asset relatif au projet : assets/<sub>/<nom de fichier>
+    // Chemin d'asset relatif au projet : assets/<sub>/<nom de fichier>, sous-dossiers compris
     std::string assetRelPath(const std::string& src, const char* sub) {
         if (src.empty()) return "";
-        return std::string("assets/") + sub + "/" + std::filesystem::path(src).filename().string();
+        const std::string folder = std::string("assets/") + sub + "/";
+        const std::string path = std::filesystem::path(src).generic_string();
+        const size_t at = path.rfind(folder);       // le dernier : le projet peut lui-même être dans un dossier assets
+        if (at != std::string::npos) return path.substr(at);
+        return folder + std::filesystem::path(src).filename().string();
     }
+    
 
     void writeVec4(JsonWriter& w, const std::string& key, const glm::vec4& v) {
         w.key(key);

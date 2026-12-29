@@ -65,6 +65,9 @@ int Application::runTests() {
     run(&Application::testSpecialNames,     "noms");
     run(&Application::testSpawnOnNotify,    "apparition");
     run(&Application::testManyMaterials,    "beaucoup");
+    run(&Application::testSameFileNames,    "memes_noms");
+    run(&Application::testModelWithFiles,   "avec_bin");
+    run(&Application::testSameAnimationNames, "memes_anims");
     run(&Application::testThemes,           "themes");
     run(&Application::testRecentProjects,   "recents");
 
@@ -424,6 +427,138 @@ void Application::testManyMaterials(TestReport& report, const std::string& dir) 
     createProject(dir);
     for (int i = 0; i < 500; ++i) createMaterial("Matériau " + std::to_string(i));
     report.check(materials.size() == 500, "500 matériaux tiennent en mémoire");
+}
+
+void Application::testSameFileNames(TestReport& report, const std::string& dir) {
+    namespace fs = std::filesystem;
+    report.scenario("Fichiers différents du même nom");
+    createProject(dir);
+    // hors du projet : deux dossiers, avec les mêmes noms dedans
+    const fs::path mur = dir + "_mur";
+    const fs::path sol = dir + "_sol";
+    fs::create_directories(mur);
+    fs::create_directories(sol);
+    fs::copy_file("assets/Materiaux/herbe.jpg", mur / "couleur.jpg");
+    fs::copy_file("assets/Materiaux/sable.jpg", sol / "couleur.jpg");
+    fs::copy_file("assets/models/Primitive_Cone.fbx", mur / "piece.fbx");
+    fs::copy_file("assets/models/Primitive_Cube.fbx", sol / "piece.fbx");
+
+    materials[createMaterial("Mur")]->setMap(MAP_ALBEDO, (mur / "couleur.jpg").string());
+    materials[createMaterial("Sol")]->setMap(MAP_ALBEDO, (sol / "couleur.jpg").string());
+    materials[createMaterial("Mur 2")]->setMap(MAP_ALBEDO, (mur / "couleur.jpg").string());
+    saveProject();
+    openProject(dir);
+    if (!report.check(materials.size() == 3, "les trois matériaux sont là")) return;
+
+    std::string herbe, sable, first, second;
+    readTextFile("assets/Materiaux/herbe.jpg", herbe);
+    readTextFile("assets/Materiaux/sable.jpg", sable);
+    readTextFile(materials[0]->getMapPath(MAP_ALBEDO), first);
+    readTextFile(materials[1]->getMapPath(MAP_ALBEDO), second);
+    report.check(first == herbe && second == sable, "chacun a gardé son image");
+    report.check(materials[2]->getMapPath(MAP_ALBEDO) == materials[0]->getMapPath(MAP_ALBEDO), "la même image n'est copiée qu'une fois");
+
+    // enregistrer encore ne doit pas refaire des copies
+    const auto countFiles = [&] {
+        int count = 0;
+        for (const auto& entry : fs::recursive_directory_iterator(fs::path(dir) / "assets")) count += entry.is_regular_file();
+        return count;
+    };
+    const int before = countFiles();
+    saveProject();
+    saveProject();
+    report.check(countFiles() == before, "enregistrer encore ne crée pas de copie");
+
+    // deux modèles du même nom, le premier écrit dans une séance d'avant avec le numéro du suivant
+    importObjModel((mur / "piece.fbx").string());
+    if (!report.check(sceneObjects.size() == 2, "le premier modèle est importé")) return;
+    const size_t cone = sceneObjects[1]->getMesh()->getIndexCount();
+    saveProject();
+    const fs::path model = sceneObjects[1]->getMesh()->getModelPath();
+    const fs::path next = model.parent_path() / ("piece_" + std::to_string(availableMeshes.size()) + ".emesh");
+    fs::rename(model, next);
+    openProject(dir);
+    relinkModel(sceneObjects[1]->missing.modelPath, next.string());
+    importObjModel((sol / "piece.fbx").string());
+    if (!report.check(sceneObjects.size() == 3 && !sceneObjects[1]->isMissing(), "le deuxième aussi")) return;
+    const size_t cube = sceneObjects[2]->getMesh()->getIndexCount();
+    saveProject();
+    openProject(dir);
+    if (!report.check(sceneObjects.size() == 3 && !sceneObjects[1]->isMissing() && !sceneObjects[2]->isMissing(), "les deux se rouvrent")) return;
+    report.check(cone != cube && sceneObjects[1]->getMesh()->getIndexCount() == cone
+                 && sceneObjects[2]->getMesh()->getIndexCount() == cube, "chacun avec sa forme");
+}
+
+void Application::testSameAnimationNames(TestReport& report, const std::string& dir) {
+    namespace fs = std::filesystem;
+    report.scenario("Deux animations du même nom");
+    createProject(dir);
+    importObjModel("tests/personnage.gltf");
+    if (!report.check(sceneObjects.size() == 2, "le personnage est importé")) return;
+
+    // deux « repos.gltf » différents, dans deux dossiers
+    std::string text;
+    readTextFile("tests/personnage.gltf", text);
+    for (const char* folder : { "_a", "_b" }) {
+        const fs::path file = fs::path(dir + folder) / "repos.gltf";
+        fs::create_directories(file.parent_path());
+        writeFileSafely(file.string(), text + (folder[1] == 'b' ? "\n" : ""));
+        restoreClips({ { meshNames.back(), file.string() } }, {}, {});
+    }
+    const auto count = [&] { return sceneObjects[1]->getMesh()->getClips().size(); };
+    if (!report.check(count() == 3, "ses deux animations sont chargées")) return;
+    const std::string name = sceneObjects[1]->getMesh()->getClips()[2].name;
+    saveProject();
+    fs::remove_all(dir + "_a");
+    fs::remove_all(dir + "_b");
+    openProject(dir);
+    if (!report.check(sceneObjects.size() == 2 && count() == 3, "elles sont là toutes les deux à la réouverture")) return;
+    report.check(sceneObjects[1]->getMesh()->getClips()[2].name == name, "et la deuxième a gardé son nom");
+}
+
+void Application::testModelWithFiles(TestReport& report, const std::string& dir) {
+    namespace fs = std::filesystem;
+    report.scenario("Personnage avec des fichiers à côté");
+    createProject(dir);
+    // le même personnage, avec sa géométrie dans un .bin et une image dans un sous-dossier
+    const fs::path source = dir + "_source";
+    fs::copy("tests/avec_bin", source, fs::copy_options::recursive);
+    importObjModel((source / "perso.gltf").string());
+    if (!report.check(sceneObjects.size() == 2 && sceneObjects[1]->getMesh()->isSkinned(), "le personnage est importé")) return;
+    sceneObjects[1]->getMesh()->getClipsMutable()[0].notifies.push_back({ 0.25f, "premier" });
+
+    // un autre personnage du même nom, avec un .bin du même nom mais différent
+    const fs::path other = dir + "_autre";
+    fs::copy("tests/avec_bin", other, fs::copy_options::recursive);
+    std::ofstream(other / "geometrie perso.bin", std::ios::binary | std::ios::app) << "autre";
+    importObjModel((other / "perso.gltf").string());
+    if (!report.check(sceneObjects.size() == 3, "l'autre du même nom aussi")) return;
+    sceneObjects[2]->getMesh()->getClipsMutable()[0].notifies.push_back({ 0.75f, "second" });
+    saveProject();
+
+    // les originaux disparaissent : le projet doit se suffire à lui-même
+    fs::remove_all(source);
+    fs::remove_all(other);
+    const auto complete = [&] {
+        if (sceneObjects.size() != 3) return false;
+        const char* names[] = { "premier", "second" };
+        for (int i = 0; i < 2; ++i) {
+            const auto& o = sceneObjects[i + 1];
+            if (o->isMissing() || o->getMesh()->getSubMeshes()[0].diffusePath.empty()) return false;
+            const auto& clips = o->getMesh()->getClips();
+            if (clips.size() != 1 || clips[0].notifies.size() != 1 || clips[0].notifies[0].name != names[i]) return false;
+        }
+        return true;
+    };
+    openProject(dir);
+    report.check(complete(), "les deux se rouvrent avec leur image et leurs notifies");
+    report.check(createPrefab(1, "Perso") && instantiatePrefab("Perso", glm::vec3(0.0f)) == 3, "un prefab le retrouve");
+    sceneObjects.pop_back();
+
+    saveProjectAs(dir + "_copie");
+    fs::remove_all(dir);
+    openProject(dir + "_copie");
+    report.check(complete(), "« Enregistrer sous » emmène tout");
 }
 
 void Application::testThemes(TestReport& report, const std::string&) {

@@ -1,6 +1,7 @@
 #include <engine/core/Application.hpp>
 #include <engine/core/Localization.hpp>
 #include <engine/core/LoadTimer.hpp>
+#include <engine/core/ProjectFiles.hpp>
 
 #include <engine/renderer/BoneBuffer.hpp>
 #include <engine/renderer/MeshCache.hpp>
@@ -20,6 +21,7 @@
 #include <string>
 #include <vector>
 #include <utility>
+#include <map>
 
 int Application::createMaterial(const std::string& name) {
     auto varMaterial = std::make_shared<MaterialAsset>(
@@ -235,28 +237,28 @@ bool Application::saveScene() {
         namespace fs = std::filesystem;
         createProjectHierarchy(currentProjectDir);
 
-        auto copyAsset = [&](const std::string& src, const char* sub) {
-            if (src.empty()) return;
-            fs::path s(src);
-            std::error_code ec;
-            if (!fs::exists(s, ec)) return;
-
-            fs::path d = fs::path(currentProjectDir) / "assets" / sub / s.filename();
-
-            if (fs::exists(d, ec) && fs::equivalent(s, d, ec)) return;
-
-            fs::copy_file(s, d, fs::copy_options::overwrite_existing, ec);
-            if (ec) sceneMessage = Lang::fmt("Copy failed: %s (%s)",
-                                             s.filename().string().c_str(), ec.message().c_str());
-
-            if (s.extension() == ".obj") {
-                fs::path mtl = s; mtl.replace_extension(".mtl");
-                if (fs::exists(mtl, ec)) {
-                    fs::path dm = fs::path(currentProjectDir) / "assets" / sub / mtl.filename();
-                    if (!(fs::exists(dm, ec) && fs::equivalent(mtl, dm, ec)))
-                        fs::copy_file(mtl, dm, fs::copy_options::overwrite_existing, ec);
-                }
+        // copie un fichier dans assets/sub si il n'es pas déjà présent, et rend le chemin de la copie 
+        const auto copyAsset = [&](const std::string& src, const char* sub, bool isModel = false,
+                                   const std::vector<std::string>& images = {}) {
+            std::error_code ec; 
+            if (src.empty() || !fs::exists(src, ec)) return src;
+            const fs::path folder = fs::path(currentProjectDir) / "assets" / sub;
+            try { 
+                return isModel ? copyModel(src, folder, images) : copyImage(src, folder);
+            } catch (const std::exception& e) {
+                sceneMessage = Lang::fmt("Copy failed: %s (%s)", src.c_str(), e.what());
+                return src;     // raté ? on garde l'ancien chemin d'accès 
             }
+        };
+        // imaginons que le chemin à écrire soit par hasard hors du projet,
+        // et bien on le garde tel quel dans scene.json, et si t'es pas content tu fais avec 
+        const auto inProject = [&](const std::string& path) {
+            const std::string rel = path.empty() ? path : projectRelativePath(path);
+            return rel.empty() ? path : rel;
+        };
+        const auto isUsed = [&](size_t mesh) {
+            return std::any_of(sceneObjects.begin(), sceneObjects.end(),
+                               [&](const auto& o) { return o->meshIndex == static_cast<int>(mesh); });
         };
 
         TerrainData td;
@@ -293,26 +295,22 @@ bool Application::saveScene() {
             md.uvTiling = p.uvTiling;
 
             for (int i = 0; i < 8; ++i) {
-                const std::string& src = mp->getMapPath(i);
-                copyAsset(src, "materiaux");
-                md.mapPaths[i] = src.empty() ? std::string("")
-                    : "assets/materiaux/" + fs::path(src).filename().string();
+                mp->setMapPath(i, copyAsset(mp->getMapPath(i), "materiaux"));
+                md.mapPaths[i] = inProject(mp->getMapPath(i));
             }
             mats.push_back(md);
         }
 
-        const std::string& envSrc = environment->getPath();
-        copyAsset(envSrc, "materiaux");
-        ed.envPath = envSrc.empty() ? std::string("")
-            : "assets/materiaux/" + fs::path(envSrc).filename().string();
+        environment->setPath(copyAsset(environment->getPath(), "materiaux"));
+        ed.envPath = inProject(environment->getPath());
 
         auto bakeTexture = [&](const std::string& src) -> std::string {
             if (src.empty()) return std::string();
-            fs::path s(src);
             std::error_code ec;
-            if (!fs::exists(s, ec)) return std::string();
-            copyAsset(src, "textures");
-            return "../textures/" + s.filename().string();
+            if (!fs::exists(src, ec)) return std::string();
+            // écrit par rapport au .emesh, qui est dans assets/models : /texture/exemple.jpg
+            const fs::path copy = copyAsset(src, "textures");
+            return copy.lexically_relative(fs::path(currentProjectDir) / "assets" / "models").generic_string();
         };
 
         for (size_t i = 0; i < availableMeshes.size(); ++i) {
@@ -321,11 +319,7 @@ bool Application::saveScene() {
             if (MeshCache::isCacheFile(src)) continue;   // déjà cuit
             if (availableMeshes[i]->isSkinned()) continue; // idem : pas de cuisson
 
-            bool used = false;
-            for (const auto& o : sceneObjects) {
-                if (o->meshIndex == static_cast<int>(i)) { used = true; break; }
-            }
-            if (!used) continue;
+            if (!isUsed(i)) continue;
 
             std::string base = !src.empty()
                              ? fs::path(src).stem().string()
@@ -336,8 +330,13 @@ bool Application::saveScene() {
             }
             if (base.empty()) base = "mesh";
 
-            fs::path dst = fs::path(currentProjectDir) / "assets" / "models"
-                         / (base + "_" + std::to_string(i) + ".emesh");
+            // un num libre : cet .emesh êut servir à un autre obj, ou à un prefab par exemple 
+            size_t number = i;
+            fs::path dst;
+            do {
+                dst = fs::path(currentProjectDir) / "assets" / "models"
+                    / (base + "_" + std::to_string(number++) + ".emesh");
+            } while (fs::exists(dst));
 
             MeshCacheData data = availableMeshes[i]->toCacheData();
             for (auto& sm : data.subMeshes) {
@@ -357,11 +356,22 @@ bool Application::saveScene() {
         }
 
         // Copie des assets des objets
-        for (const auto& mesh : availableMeshes) {
-            if (!mesh->getBuiltinName().empty()) continue;
-            copyAsset(mesh->getModelPath(),   "models");
-            copyAsset(mesh->getTexturePath(), "textures");
+        std::map<std::string, std::string> newNames;    // ancien nom du perso -> nouveau
+        for (size_t i = 0; i < availableMeshes.size() && i < meshNames.size(); ++i) {
+            Mesh& mesh = *availableMeshes[i];
+            if (!mesh.getBuiltinName().empty()) continue;
+            if (!mesh.isSkinned() && !isUsed(i)) continue;      // plus aucun obj ne s'en sert
+            mesh.setModelPath(copyAsset(mesh.getModelPath(), "models", true, mesh.getImagePaths()));
+            mesh.setTexturePath(copyAsset(mesh.getTexturePath(), "textures"));
+            if (!mesh.isSkinned()) continue;
+
+            // le nom qu'il aura à la réouverture : ses anims et ses notifies le retrouve avec ce nom
+            const std::string name = modelName(mesh.getModelPath());
+            newNames[meshNames[i]] = name;
+            meshNames[i] = name;
         }
+        for (auto& a : loadAnimations) if (newNames.count(a.meshName)) a.meshName = newNames[a.meshName];
+        for (auto& rc : removedClips)  if (newNames.count(rc.meshName)) rc.meshName = newNames[rc.meshName];
 
         // Copie des 4 matériaux du terrain
         for (int i = 0; i < 4; ++i) {
@@ -373,7 +383,7 @@ bool Application::saveScene() {
 
         fs::path scenePath = fs::path(currentProjectDir) / "scene.json";
         for (auto& a : loadAnimations) {
-            copyAsset(a.file, "anims");
+            a.file = copyAsset(a.file, "anims", true);
         }
 
         // les clips "sur place"
@@ -797,9 +807,7 @@ void Application::relinkModel(const std::string& oldPath, const std::string& fil
         const std::filesystem::path old = oldPath;
         if (mesh->isSkinned() && source.stem() != old.stem()) {
             const std::filesystem::path folder = std::filesystem::path(currentProjectDir) / "assets" / "models";
-            source = folder / (old.stem().string() + source.extension().string());
-            std::filesystem::create_directories(folder);
-            std::filesystem::copy_file(file, source);   // refuse d'écraser un fichier qui existe déjà
+            source = copyModel(file, folder, mesh->getImagePaths(), old.stem().string());
             mesh = load(source.string());
         }
     } catch (const std::exception& e) {
@@ -808,7 +816,8 @@ void Application::relinkModel(const std::string& oldPath, const std::string& fil
     }
 
     availableMeshes.push_back(mesh);
-    meshNames.push_back(source.stem().string());
+    // un personnage garde son nom, c'est lui qui retrouvre ses anims 
+    meshNames.push_back(mesh->isSkinned() ? modelName(oldPath) : source.stem().string());
     const int meshIndex = static_cast<int>(availableMeshes.size()) -1;
 
     // exchange : prend la liste et laisse une liste vide à la place 
@@ -891,7 +900,7 @@ std::shared_ptr<SceneObject> Application::createObject(const SceneObjectData& d,
                                                   descriptorPool->getHandle(), descriptorSetLayout->getHandle(),
                                                   uniformBuffer->getHandle(), d.yUpToZUp);
             availableMeshes.push_back(newMesh);
-            meshNames.push_back(std::filesystem::path(modelPath).stem().string());
+            meshNames.push_back(modelName(modelPath));
             meshIndex = static_cast<int>(availableMeshes.size()) -1;
         } catch (const std::exception& e) {
             sceneMessage += " | " + Lang::fmt("Model not loaded: %s (%s)", d.modelPath.c_str(), e.what());
