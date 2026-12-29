@@ -3,6 +3,7 @@
 #include <engine/renderer/DefaultNormal.hpp>
 
 #include <unordered_map>
+#include <filesystem>
 
 namespace {
     // weak_ptr : la table n'empêche jamais la libération.
@@ -37,7 +38,12 @@ std::shared_ptr<Texture> TextureCache::get(const VulkanContext& ctx,
                                            const std::string& filepath, bool srgb) {
     if (filepath == BLOCKOUT) return getBlockout(ctx);  // texture générée, pas un fichier
 
-    const std::string key = srgb ? filepath : filepath + kLinearSuffix;
+    //la date du fichier dait partie de la clé : une image modifiée dans un autre logiciels est relue
+    std::error_code ec;     // fichier introuvable : pas d'erreurs ici, c'est Texture qui la lance (donc damier)
+    const auto date = static_cast<long long>(
+        std::filesystem::last_write_time(filepath,ec).time_since_epoch().count());
+    std::string key =filepath + "|" + std::to_string(date);
+    if (!srgb) key += kLinearSuffix;
     auto it = entries.find(key);
     if (it != entries.end()) {
         if (auto existing = it->second.lock()) return existing;

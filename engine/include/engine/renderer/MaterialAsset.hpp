@@ -107,7 +107,7 @@ private:
     std::string name;
     MaterialParams paramData;
 
-    std::unique_ptr<Texture> maps[MAP_COUNT];       // toujours valides (défauts si absent)
+    std::shared_ptr<Texture> maps[MAP_COUNT];       // on partage avec TextureCache si vide on prends defaults
     std::unique_ptr<Texture> defaults[MAP_COUNT];   // gardés pour pouvoir revenir en arrière
     std::string mapPaths[MAP_COUNT];
 

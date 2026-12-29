@@ -87,6 +87,7 @@ private:
     void testRelinkModel(TestReport& report, const std::string& dir);
     void testAnimations(TestReport& report, const std::string& dir);
     void testMissingImages(TestReport& report, const std::string& dir);
+    void testSharedTextures(TestReport& report, const std::string& dir);
     void testDamagedProject(TestReport& report, const std::string& dir);
     void testSaveInPlay(TestReport& report, const std::string& dir);
     void testUndo(TestReport& report, const std::string& dir);

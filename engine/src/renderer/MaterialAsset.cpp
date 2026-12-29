@@ -1,5 +1,6 @@
 #include <engine/renderer/MaterialAsset.hpp>
 #include <engine/renderer/BufferUtils.hpp>
+#include <engine/renderer/TextureCache.hpp>
 
 #include <array>
 #include <cstring>
@@ -150,7 +151,7 @@ void MaterialAsset::setMap(int slot, const std::string& path) {
     if (slot < 0 || slot >= MAP_COUNT) return;
 
     vkDeviceWaitIdle(ctx.device);          // le set peut être en cours d'utilisation
-    maps[slot] = std::make_unique<Texture>(ctx, path, isColorMap(slot));
+    maps[slot] = TextureCache::get(ctx, path, isColorMap(slot));
     mapPaths[slot] = path;
     paramData.mapFlags |= (1 << slot);
 

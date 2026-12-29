@@ -2,8 +2,11 @@
 #include <engine/core/FileUtils.hpp>
 #include <engine/core/TestReport.hpp>
 
+#include <engine/renderer/TextureCache.hpp>
+
 #include <glm/glm.hpp>
 
+#include <chrono>
 #include <cmath>
 #include <exception>
 #include <filesystem>
@@ -53,6 +56,7 @@ int Application::runTests() {
     run(&Application::testRelinkModel,      "choisir");
     run(&Application::testAnimations,       "animations");
     run(&Application::testMissingImages,    "images");
+    run(&Application::testSharedTextures,   "partage");
     run(&Application::testDamagedProject,   "abime");
     run(&Application::testSaveInPlay,       "play");
     run(&Application::testUndo,             "annuler");
@@ -239,6 +243,34 @@ void Application::testMissingImages(TestReport& report, const std::string& dir) 
 
     createProject(dir + "_suivant");
     report.check(environment->getPath().empty(), "le ciel ne passe pas dans le projet suivant");
+}
+
+void Application::testSharedTextures(TestReport& report, const std::string& dir) {
+    namespace fs = std::filesystem;
+    report.scenario("Textures partagées");
+    createProject(dir);
+    const std::string image = (fs::path(dir) / "image.jpg").string();
+    fs::copy_file("assets/Materiaux/herbe.jpg", image);
+    const int a = createMaterial("A");
+    const int b = createMaterial("B");
+
+    const std::size_t before = TextureCache::liveCount();
+    materials[a]->setMap(MAP_ALBEDO, image);
+    materials[b]->setMap(MAP_ALBEDO, image);
+    report.check(TextureCache::liveCount() == before + 1, "deux matériaux avec la même image la chargent une fois");
+    materials[b]->setMap(MAP_ROUGHNESS, image);
+    report.check(TextureCache::liveCount() == before + 2, "en couleur et en donnée, ce sont deux textures");
+    materials[b]->clearMap(MAP_ROUGHNESS);
+    materials[a]->clearMap(MAP_ALBEDO);
+    report.check(TextureCache::liveCount() == before + 1, "effacée d'un matériau, elle reste pour l'autre");
+
+    // l'image est modifiée dans un autre logiciel, puis choisie à nouveau
+    fs::last_write_time(image, fs::last_write_time(image) + std::chrono::seconds(5));
+    materials[a]->setMap(MAP_ALBEDO, image);
+    report.check(TextureCache::liveCount() == before + 2, "une image modifiée est relue");
+    materials[a]->clearMap(MAP_ALBEDO);
+    materials[b]->clearMap(MAP_ALBEDO);
+    report.check(TextureCache::liveCount() == before, "plus personne ne s'en sert : elle est libérée");
 }
 
 void Application::testDamagedProject(TestReport& report, const std::string& dir) {
