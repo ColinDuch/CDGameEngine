@@ -30,8 +30,8 @@ void Application::drawMenuBar() {
         drawFileMenu();
         
         if (ImGui::BeginMenu(Lang::tr("Edit"))) {
-            if (ImGui::MenuItem(Lang::tr("Undo"), InputMap::shortcutName(input.binding(ACTION_UNDO)).c_str(), false, !undoStack.empty())) undo();
-            if (ImGui::MenuItem(Lang::tr("Redo"), InputMap::shortcutName(input.binding(ACTION_REDO)).c_str(), false, !redoStack.empty())) redo();
+            if (ImGui::MenuItem(Lang::tr("Undo"), InputMap::shortcutName(input.binding(ACTION_UNDO)).c_str(), false, !isPlaying && !undoStack.empty())) undo();
+            if (ImGui::MenuItem(Lang::tr("Redo"), InputMap::shortcutName(input.binding(ACTION_REDO)).c_str(), false, !isPlaying && !redoStack.empty())) redo();
             ImGui::EndMenu();
         }
 

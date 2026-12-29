@@ -10,6 +10,7 @@
 #include <cmath>
 #include <exception>
 #include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -61,6 +62,9 @@ int Application::runTests() {
     run(&Application::testSaveInPlay,       "play");
     run(&Application::testUndo,             "annuler");
     run(&Application::testPrefabs,          "prefabs");
+    run(&Application::testSpecialNames,     "noms");
+    run(&Application::testSpawnOnNotify,    "apparition");
+    run(&Application::testManyMaterials,    "beaucoup");
     run(&Application::testThemes,           "themes");
     run(&Application::testRecentProjects,   "recents");
 
@@ -374,6 +378,52 @@ void Application::testPrefabs(TestReport& report, const std::string& dir) {
     const size_t count = sceneObjects.size();
     report.check(instantiatePrefab("Cone", glm::vec3(0.0f)) == -1, "il est refusé si son modèle manque");
     report.check(sceneObjects.size() == count, "et rien n'est ajouté à la scène");
+}
+
+void Application::testSpecialNames(TestReport& report, const std::string& dir) {
+    report.scenario("Noms avec des guillemets");
+    createProject(dir);
+    const std::string name = "Porte\t\"rouge\" \\";
+    sceneObjects[0]->name = name;
+    createMaterial(name);
+    saveProject();
+    createProject(dir + "_autre");
+    openProject(dir);
+    if (!report.check(currentProjectDir == dir, "le projet se rouvre")) return;
+    report.check(sceneObjects.size() == 1 && sceneObjects[0]->name == name, "l'objet a gardé son nom");
+    report.check(materials.size() == 1 && materials[0]->getName() == name, "le matériau aussi");
+}
+
+void Application::testSpawnOnNotify(TestReport& report, const std::string& dir) {
+    namespace fs = std::filesystem;
+    report.scenario("Faire apparaître un objet pendant un notify");
+    createProject(dir);
+    importObjModel("tests/personnage.gltf");
+    if (!report.check(sceneObjects.size() == 2, "le personnage est importé")) return;
+    sceneObjects[1]->getMesh()->getClipsMutable()[0].notifies.push_back({ 0.5f, "tir" });
+    sceneObjects[1]->animClip = 0;
+    saveProject();
+    createPrefab(0, "Balle");
+    std::ofstream script(fs::path(dir) / "code" / "main.lua");
+    script << "function onNotify(name, i) Engine.spawn('Balle', 0, 0, 5) end\n";
+    script.close();
+
+    const std::size_t undoBefore = undoStack.size();
+    startPlay();
+    for (int i = 0; i < 12; ++i) updateAnimations(0.2f);    // l'animation dure 1 s : elle passe plusieurs fois
+    report.check(sceneObjects.size() > 2, "les objets apparaissent");
+    sceneObjects[0]->position.z = -50.0f;
+    pushUndo();     // comme un réglage touché dans l'inspecteur pendant le jeu
+    stopPlay();
+    report.check(sceneObjects.size() == 2, "ils disparaissent à l'arrêt");
+    report.check(undoStack.size() == undoBefore, "le jeu ne laisse rien dans l'historique");
+}
+
+void Application::testManyMaterials(TestReport& report, const std::string& dir) {
+    report.scenario("Beaucoup de matériaux");
+    createProject(dir);
+    for (int i = 0; i < 500; ++i) createMaterial("Matériau " + std::to_string(i));
+    report.check(materials.size() == 500, "500 matériaux tiennent en mémoire");
 }
 
 void Application::testThemes(TestReport& report, const std::string&) {

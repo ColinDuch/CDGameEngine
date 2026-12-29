@@ -431,6 +431,7 @@ void Application::pushUndo() {
 }
 
 void Application::pushUndo(Snapshot s) {
+    if (isPlaying) return;      // les positions du jeu ne vont pas dans l'historique
     undoStack.push_back(std::move(s));
     if (undoStack.size() > UNDO_LIMIT) undoStack.erase(undoStack.begin());
     redoStack.clear();

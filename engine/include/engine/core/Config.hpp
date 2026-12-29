@@ -12,7 +12,7 @@ namespace Config {
 
     // Nombre max de tirroirs (descriptor sets) dans la réserve du moteur :
     // un pas matériau, plus le terrain, la grille, l'environnement, ...
-    inline constexpr uint32_t DescriptorPoolCapacity = 256;
+    inline constexpr uint32_t DescriptorPoolCapacity = 4096;
     // Nombre max de textures qu'ImGui peut afficher en même temps
     // (police, images du HUD, ...). ImGui crée lui-même sa réserve de cette taille.
     inline constexpr uint32_t ImGuiTextureCapacity = 1000;

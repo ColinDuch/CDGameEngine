@@ -147,7 +147,8 @@ void Application::drawTimelinePanel() {
     if (!showTimelinePanel) return;
     ImGui::Begin(trWin("Timeline", "timeline").c_str(), &showTimelinePanel, panelFlags);
 
-    if (animTargetIndex < 0 || animTargetIndex >= static_cast<int>(sceneObjects.size())) {
+    if (animTargetIndex < 0 || animTargetIndex >= static_cast<int>(sceneObjects.size())
+        || sceneObjects[animTargetIndex]->isEmpty()) {
         ImGui::TextDisabled("%s", Lang::tr("No animated object."));
         ImGui::End();
         return;

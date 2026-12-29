@@ -92,6 +92,9 @@ private:
     void testSaveInPlay(TestReport& report, const std::string& dir);
     void testUndo(TestReport& report, const std::string& dir);
     void testPrefabs(TestReport& report, const std::string& dir);
+    void testSpecialNames(TestReport& report, const std::string& dir);
+    void testSpawnOnNotify(TestReport& report, const std::string& dir);
+    void testManyMaterials(TestReport& report, const std::string& dir);
     void testThemes(TestReport& report, const std::string& dir);
     void testRecentProjects(TestReport& report, const std::string& dir);
     void drawFrame();

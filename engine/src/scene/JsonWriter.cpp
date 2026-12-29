@@ -63,8 +63,20 @@ void JsonWriter::key(const std::string& name) {
 
 void JsonWriter::value(const std::string& str) {
     beforeValue();
-    oss << "\"" << str << "\"";
+    oss << '"';
+    for (char c : str) {
+        switch (c) {
+            case '"':   oss << "\\\"";  break;  // sans la barre devant, le texte s'arrêterait la 
+            case '\\':  oss << "\\\\";  break;
+            case '\n':  oss << "\\n";   break;
+            case '\r':  oss << "\\r";   break;
+            case '\t':  oss << "\\t";   break;
+            default:    oss << c;       break;
+        }
+    }
+    oss << '"';
 }
+
 
 void JsonWriter::value(double number) {
     beforeValue();

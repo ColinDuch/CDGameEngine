@@ -118,6 +118,7 @@ std::shared_ptr<AnimStateMachineAsset> Application::findAnimMachine(const std::s
 void Application::updateAnimations(float dt) {
     std::vector<VkDescriptorSet> objBoneSets(sceneObjects.size(), VK_NULL_HANDLE);
     size_t slot = 0;
+    std::vector<std::pair<int, std::string>> crossedNotifies;   // un numéro de l'objet, nom du notify
 
     for (size_t i = 0; i < sceneObjects.size(); ++i) {
         auto& obj = sceneObjects[i];
@@ -162,7 +163,7 @@ void Application::updateAnimations(float dt) {
                     } else {
                         crossed = (note.time > from) || (note.time <= to);
                     }
-                    if (crossed) scripts->callNotify(static_cast<int>(i), note.name);
+                    if (crossed) crossedNotifies.push_back({ static_cast<int>(i), note.name });
                 }
             }
             obj->animLastTime = obj->animTime;
@@ -198,6 +199,8 @@ void Application::updateAnimations(float dt) {
         
     }
     commandBuffer->setBoneSets(objBoneSets);
+    // une fois la boucle finie : un script peut faire apparaître un objet, et donc agrandir la liste
+    for (const auto& [index, name] : crossedNotifies) scripts->callNotify(index, name);
 }
 
 void Application::clearScene() {
