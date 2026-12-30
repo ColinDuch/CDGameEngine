@@ -100,6 +100,14 @@ void Application::selectObject(int i, bool additive, bool range) {
     selectedObjectIndex = isSelected(i) ? i
                         : (selectedObjects.empty() ? -1 : selectedObjects.back());
     terrainSelected = false;
+    sunSelected = false;        // sinon le gizmo reste sur le soleil
+}
+
+void Application::clearSelection() {
+    selectedObjectIndex = -1;
+    selectedObjects.clear();        // sinon suppr éfface encore les objs
+    terrainSelected = false;
+    sunSelected = false;
 }
 
 uint32_t Application::claimObjectId(uint32_t wanted) {

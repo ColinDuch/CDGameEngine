@@ -213,7 +213,7 @@ void Application::drawSunGizmo() {
         return clipToScreen(vp * glm::vec4(w, 1.0f), io.DisplaySize.x, io.DisplaySize.y, out);
     };
 
-    glm::vec3 d = glm::normalize(lightDirection);
+    glm::vec3 d = Math::safeNormalize(lightDirection, Math::DOWN);
     glm::vec3 upRef = Math::upReference(d);
     glm::vec3 varRight = glm::normalize(glm::cross(upRef, d));
 

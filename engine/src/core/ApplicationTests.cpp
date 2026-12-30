@@ -69,6 +69,9 @@ int Application::runTests() {
     run(&Application::testModelWithFiles,   "avec_bin");
     run(&Application::testImagesNextDoor,   "voisin");
     run(&Application::testSameAnimationNames, "memes_anims");
+    run(&Application::testAfterStop,        "stop");
+    run(&Application::testSaveMessages,     "messages");
+    run(&Application::testSelection,        "selection");
     run(&Application::testThemes,           "themes");
     run(&Application::testRecentProjects,   "recents");
 
@@ -588,6 +591,69 @@ void Application::testModelWithFiles(TestReport& report, const std::string& dir)
     fs::remove_all(dir);
     openProject(dir + "_copie");
     report.check(complete(), "« Enregistrer sous » emmène tout");
+}
+
+void Application::testAfterStop(TestReport& report, const std::string& dir) {
+    report.scenario("Le personnage après Stop");
+    createProject(dir);
+    importObjModel("tests/personnage.gltf");
+    if (!report.check(sceneObjects.size() == 2, "le personnage est importé")) return;
+    // une machine à états qui joue son clip deux fois plus vite, une seule fois
+    auto machine = std::make_shared<AnimStateMachineAsset>();
+    machine->name = "Machine";
+    AnimState state;
+    state.name = "Attaque";
+    state.clipName = sceneObjects[1]->getMesh()->getClips()[0].name;
+    state.speed = 2.0f;
+    state.loop = false;
+    machine->states.push_back(state);
+    machine->touch();
+    animMachines.push_back(machine);
+    SceneObject& perso = *sceneObjects[1];
+    perso.stateMachine.asset = machine;
+    perso.animClip = -1;
+
+    startPlay();
+    updateAnimations(0.1f);
+    report.check(perso.animClip == 0 && isClose(perso.animSpeed, 2.0f), "pendant le jeu, la machine choisit le clip");
+    stopPlay();
+    report.check(perso.animClip == -1, "à l'arrêt, il retrouve son clip d'avant");
+    report.check(isClose(perso.animSpeed, 1.0f) && perso.animLoop, "sa vitesse et sa boucle aussi");
+}
+
+void Application::testSaveMessages(TestReport& report, const std::string& dir) {
+    namespace fs = std::filesystem;
+    report.scenario("Une copie ratée est signalée");
+    createProject(dir);
+    fs::create_directories(dir + "_source");
+    fs::copy_file("assets/Materiaux/herbe.jpg", dir + "_source/image.jpg");
+    fs::copy_file("assets/Materiaux/herbe.jpg", dir + "_source/autre.jpg");
+    fs::create_directories(fs::path(dir) / "assets" / "materiaux" / "image.jpg");   // un dossier prend la place
+    fs::create_directories(fs::path(dir) / "assets" / "materiaux" / "autre.jpg");
+    materials[createMaterial("A")]->setMap(MAP_ALBEDO, dir + "_source/image.jpg");
+    materials.back()->setMap(MAP_ROUGHNESS, dir + "_source/autre.jpg");
+    report.check(saveProject(), "le projet est enregistré quand même");
+    report.check(sceneMessage.find("image.jpg") != std::string::npos, "le message parle de l'image");
+    report.check(sceneMessage.find("autre.jpg") != std::string::npos, "et de la deuxième aussi");
+    materials.back()->clearMap(MAP_ALBEDO);
+    materials.back()->clearMap(MAP_ROUGHNESS);
+    saveProject();
+    report.check(sceneMessage.find("image.jpg") == std::string::npos, "et il disparaît une fois réglé");
+}
+
+void Application::testSelection(TestReport& report, const std::string& dir) {
+    report.scenario("Sélection");
+    createProject(dir);
+    addEmptyObject();
+    selectObject(0, false, false);
+    selectObject(1, true, false);
+    report.check(selectedObjects.size() == 2, "deux objets sélectionnés");
+    clearSelection();
+    deleteSelection();
+    report.check(sceneObjects.size() == 2, "désélectionner puis supprimer n'efface rien");
+    sunSelected = true;
+    selectObject(0, false, false);
+    report.check(!sunSelected, "choisir un objet lâche le soleil");
 }
 
 void Application::testThemes(TestReport& report, const std::string&) {

@@ -41,7 +41,8 @@ void Application::startPlay() {
     playNextObjectId = nextObjectId;
     playSnapshot.clear();
     for (const auto& obj : sceneObjects) {
-        playSnapshot.push_back({ obj->position, obj->orientation, obj->scale });
+        playSnapshot.push_back({ obj->position, obj->orientation, obj->scale,
+                                 obj->animClip, obj->animTime, obj->animSpeed, obj->animLoop, obj->animPlaying });
     }
     terrainSnapshot = { terrain->position, terrain->orientation, terrain->scale };
 
@@ -50,8 +51,7 @@ void Application::startPlay() {
     playCameraPitch = camera->getPitch();
 
     sculptEnabled = false;      // pas d'outils d'édition pendant le jeu
-    terrainSelected = false;
-    selectedObjectIndex = -1;
+    clearSelection();
 
     isPlaying = true;
     showEditorInPlay = false;   // chaque Play commence en vue jeu
@@ -123,6 +123,11 @@ void Application::stopPlay() {
         sceneObjects[i]->position    = playSnapshot[i].position;
         sceneObjects[i]->orientation = playSnapshot[i].orientation;
         sceneObjects[i]->scale       = playSnapshot[i].scale;
+        sceneObjects[i]->playClip(playSnapshot[i].animClip, 0.0f);
+        sceneObjects[i]->animTime    = playSnapshot[i].animTime;
+        sceneObjects[i]->animSpeed   = playSnapshot[i].animSpeed;
+        sceneObjects[i]->animLoop    = playSnapshot[i].animLoop;
+        sceneObjects[i]->animPlaying = playSnapshot[i].animPlaying;
     }
     terrain->position    = terrainSnapshot.position;
     terrain->orientation = terrainSnapshot.orientation;

@@ -235,24 +235,19 @@ void Application::drawHierarchyPanel() {
     ImGui::Begin(trWin("Hierarchy", "hierarchy").c_str(), &showHierarchyPanel, panelFlags);
 
     if (ImGui::Selectable(Lang::tr("Terrain (ground)"), terrainSelected)) {
+        clearSelection();
         terrainSelected = true;
-        selectedObjectIndex = -1;
-        selectedObjects.clear();
     }
 
     if (ImGui::Selectable(Lang::tr("Sun (light)"), sunSelected)) {
+        clearSelection();
         sunSelected = true;
-        terrainSelected = false;
-        selectedObjectIndex = -1;
-        selectedObjects.clear();
     }
 
     ImGui::Separator();
 
     if (ImGui::Button(Lang::tr("Deselect"))) {
-        selectedObjectIndex = -1;
-        terrainSelected = false;
-        sunSelected = false;
+        clearSelection();
     }
     ImGui::Separator();
 

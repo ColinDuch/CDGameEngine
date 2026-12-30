@@ -233,6 +233,7 @@ bool Application::saveScene() {
         sceneMessage = Lang::tr("Pick a folder first with 'Save as...'");
         return false;
     }
+    sceneMessage.clear();       // chaque erreur s'ajoute à la suite, sans arrêter le reste  
     try {
         namespace fs = std::filesystem;
         createProjectHierarchy(currentProjectDir);
@@ -246,7 +247,7 @@ bool Application::saveScene() {
             try { 
                 return isModel ? copyModel(src, folder, images) : copyImage(src, folder);
             } catch (const std::exception& e) {
-                sceneMessage = Lang::fmt("Copy failed: %s (%s)", src.c_str(), e.what());
+                sceneMessage += " | " + Lang::fmt("Copy failed: %s (%s)", src.c_str(), e.what());
                 return src;     // raté ? on garde l'ancien chemin d'accès 
             }
         };
@@ -410,6 +411,7 @@ bool Application::saveScene() {
             gameInput.save((fs::path(currentProjectDir) / "input.json").string());
         } catch (const std::exception& e) {
             std::cerr << "[save] " << e.what() << std::endl;
+            sceneMessage += " | " + Lang::fmt("Save error: %s", e.what());
         }
 
         // ce qui manque au chargement est réécrit avec le reste 
@@ -421,7 +423,7 @@ bool Application::saveScene() {
         SceneSerializer::save(scenePath.string(), sceneObjects, availableMeshes, *camera, td, ed, mats, animationsData, notifiesData, removedClips, inPlaceClips, gameCamera, gameAudio);
         std::cout << "[save] " << sceneObjects.size() << " objets -> "
                   << scenePath.string() << std::endl;
-        sceneMessage = Lang::fmt("Project saved: %s", currentProjectDir.c_str());
+        sceneMessage = Lang::fmt("Project saved: %s", currentProjectDir.c_str()) + sceneMessage;
         return true;
     } catch (const std::exception& e) {
         sceneMessage = Lang::fmt("Save error: %s", e.what());

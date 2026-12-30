@@ -99,6 +99,9 @@ private:
     void testModelWithFiles(TestReport& report, const std::string& dir);
     void testImagesNextDoor(TestReport& report, const std::string& dir);
     void testSameAnimationNames(TestReport& report, const std::string& dir);
+    void testAfterStop(TestReport& report, const std::string& dir);
+    void testSaveMessages(TestReport& report, const std::string& dir);
+    void testSelection(TestReport& report, const std::string& dir);
     void testThemes(TestReport& report, const std::string& dir);
     void testRecentProjects(TestReport& report, const std::string& dir);
     void drawFrame();
@@ -302,6 +305,7 @@ private:
 
     bool isSelected(int i) const;
     void selectObject(int i, bool additive, bool range);
+    void clearSelection();      // plus rien de selectionné : ni obj, ni terrain, ni soleil
     // --- sélection dans la scène ---
     bool mouseRay(glm::vec3& origin, glm::vec3& dir) const;     // rayon caméra -> curseur
     int pickObject(const glm::vec3& origin, const glm::vec3& dir) const;    // -1 si rien
@@ -443,6 +447,12 @@ private:
         glm::vec3 position;
         glm::quat orientation;
         glm::vec3 scale;
+        // la machine à états les change pendant le play
+        int animClip = -1;
+        float animTime = 0.0f;
+        float animSpeed = 1.0f;
+        bool animLoop = true;
+        bool animPlaying = true;
     };
 
     bool isPlaying = false;

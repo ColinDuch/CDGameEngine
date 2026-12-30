@@ -12,9 +12,7 @@ void Application::updateCamera(float deltaTime) {
     // sinon les gardes (souris sur un panneau, mode jeu, caméra libre) le bloqueraient.
     if (input.wasPressed(ACTION_DESELECT) && !ImGui::GetIO().WantTextInput && ! settingsOpen && !capturingKey()
         && editorMode != EditorMode::Script) {
-        selectedObjectIndex = -1;
-        terrainSelected = false;
-        sunSelected = false;
+        clearSelection();
     }
 
     // On lit les deltas une seule fois (les getters les remettent à zéro).

@@ -3,6 +3,7 @@
 #include <engine/core/Localization.hpp>
 #include <engine/core/UiHelpers.hpp>
 #include <engine/core/ScriptTab.hpp>
+#include <engine/core/MathUtils.hpp>
 
 #include <engine/renderer/UniformBufferObject.hpp>
 #include <engine/renderer/GridGeometry.hpp>
@@ -391,7 +392,7 @@ void Application::updateUniformBuffer() {
 
     projectionMatrix = ubo.proj;
 
-    ubo.lightDirection = glm::normalize(lightDirection);
+    ubo.lightDirection = Math::safeNormalize(lightDirection, Math::DOWN);
     ubo.lightColor = lightColor;
     ubo.lightIntensity = lightIntensity;
     ubo.ambientStrength = ambientStrength;
