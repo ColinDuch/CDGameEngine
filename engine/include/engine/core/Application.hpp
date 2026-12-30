@@ -97,6 +97,7 @@ private:
     void testManyMaterials(TestReport& report, const std::string& dir);
     void testSameFileNames(TestReport& report, const std::string& dir);
     void testModelWithFiles(TestReport& report, const std::string& dir);
+    void testImagesNextDoor(TestReport& report, const std::string& dir);
     void testSameAnimationNames(TestReport& report, const std::string& dir);
     void testThemes(TestReport& report, const std::string& dir);
     void testRecentProjects(TestReport& report, const std::string& dir);

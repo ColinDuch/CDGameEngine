@@ -67,6 +67,7 @@ int Application::runTests() {
     run(&Application::testManyMaterials,    "beaucoup");
     run(&Application::testSameFileNames,    "memes_noms");
     run(&Application::testModelWithFiles,   "avec_bin");
+    run(&Application::testImagesNextDoor,   "voisin");
     run(&Application::testSameAnimationNames, "memes_anims");
     run(&Application::testThemes,           "themes");
     run(&Application::testRecentProjects,   "recents");
@@ -487,6 +488,34 @@ void Application::testSameFileNames(TestReport& report, const std::string& dir) 
     if (!report.check(sceneObjects.size() == 3 && !sceneObjects[1]->isMissing() && !sceneObjects[2]->isMissing(), "les deux se rouvrent")) return;
     report.check(cone != cube && sceneObjects[1]->getMesh()->getIndexCount() == cone
                  && sceneObjects[2]->getMesh()->getIndexCount() == cube, "chacun avec sa forme");
+}
+
+void Application::testImagesNextDoor(TestReport& report, const std::string& dir) {
+    namespace fs = std::filesystem;
+    report.scenario("Personnage dont les images sont dans un dossier voisin");
+    createProject(dir);
+    // rangé comme beaucoup de packs : source/perso.gltf et textures/peau.png
+    const fs::path pack = dir + "_pack";
+    fs::create_directories(pack);
+    fs::copy("tests/avec_bin", pack / "source", fs::copy_options::recursive);
+    fs::rename(pack / "source" / "images", pack / "textures");
+    std::string text;
+    readTextFile(pack / "source" / "perso.gltf", text);
+    text.replace(text.find("images/peau.png"), std::string("images/peau.png").size(), "../textures/peau.png");
+    std::ofstream(pack / "source" / "perso.gltf", std::ios::binary) << text;
+
+    const auto hasImage = [&] {
+        return sceneObjects.size() == 2 && !sceneObjects[1]->isMissing()
+            && !sceneObjects[1]->getMesh()->getSubMeshes()[0].diffusePath.empty();
+    };
+    importObjModel((pack / "source" / "perso.gltf").string());
+    if (!report.check(hasImage(), "il est importé avec son image")) return;
+    saveProject();
+    fs::remove_all(pack);
+    openProject(dir);
+    report.check(hasImage(), "il a encore son image à la réouverture");
+    saveProjectAs(dir + "_copie");
+    report.check(hasImage(), "et dans une copie du projet");
 }
 
 void Application::testSameAnimationNames(TestReport& report, const std::string& dir) {

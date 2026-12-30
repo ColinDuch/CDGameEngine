@@ -43,18 +43,25 @@ namespace {
         return out;
     }
 
-    // les fichiers à emmener avec le modèle, relatifs à son dossier 
-    std::vector<fs::path> sideFiles(const fs::path& model, const std::vector<std::string>& images) {
+    // les fichiers à emmener avec le modèle : ou il est, puis sa place à coté de la copie
+    std::vector<std::pair<fs::path, fs::path>> sideFiles(const fs::path& model, const std::vector<std::string>& images) {
         const fs::path dir = model.parent_path();
-        std::vector<fs::path> files;
+        std::vector<std::pair<fs::path, fs::path>> files;
+        const auto addTo = [&](const fs::path& from, const fs::path& to) {
+            const bool known = std::any_of(files.begin(), files.end(), [&](const auto& f) { return f.second == to; });
+            if (!known && fs::exists(from)) files.push_back({ from, to });
+        };
         const auto add = [&](const fs::path& rel) {
-            // plus haut que le modèle (..) : on ne le prends pas, il sortirait du projet 
+            // plus haut que le modèle (..) : on le prends pas car il sortirait du projet
             if (rel.empty() || rel.is_absolute() || *rel.begin() == "..") return;
-            if (!fs::exists(dir / rel) || std::find(files.begin(), files.end(), rel) != files.end()) return;
-            files.push_back(rel);
+            addTo(dir / rel, rel);
         };
         for (const auto& image : images) {
-            if (!image.empty()) add(fs::path(image).lexically_normal().lexically_relative(dir.lexically_normal()));
+            if (image.empty()) continue;
+            const fs::path rel = fs::path(image).lexically_normal().lexically_relative(dir.lexically_normal());
+            // rangée ailleurs (../textures) : on la met juste à coté du modèle car il la cherchera là 
+            if (rel.empty() || *rel.begin() == "..") addTo(image, fs::path(image).filename());
+            else                                     add(rel);
         }
 
         // les textures d'un .obj sont décrites dans le .mtl
@@ -114,7 +121,7 @@ std::string copyModel(const std::string& src, const fs::path& folder,
     const std::string stem = newName.empty() ? file.stem().string() : newName;
     if (isInside(file, folder) && file.stem() == stem) return src;
 
-    const std::vector<fs::path> sides = sideFiles(file, images);
+    const auto sides = sideFiles(file, images);
     for (int n = 0; ; ++n) {        // ce n'est pas dangereux mais faites attention au boucles sans condition de sorties écrites
         const std::string name = numbered(stem, n);
         // un fichier seul va directement dans folder, sinon ils vont tous dans un dossier à eux
@@ -124,7 +131,7 @@ std::string copyModel(const std::string& src, const fs::path& folder,
         if (nameTaken(folder, name, alone ? target : place)) continue;
 
         std::vector<std::pair<fs::path, fs::path>> copies = { { file, target } };   // de -> vers
-        for (const auto& side : sides) copies.push_back({ file.parent_path() / side, place / side });
+        for (const auto& [from, to]: sides) copies.push_back({ from, place / to });
 
         // un de ces fichiers existe déjà et il est différent : on esssaie le numéro suivant 
         const bool different = std::any_of(copies.begin(), copies.end(), [](const auto& c) {

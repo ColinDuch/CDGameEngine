@@ -97,7 +97,12 @@ namespace {
             s.weights[minSlot] = w;
         }
     }
-
+    // ou est l'image deamndé par le model ? sinon, une image du même nom juste à coté de lui
+    // (certains fichiers gardent le chemin de la machine ou ils ont été faits, par exemple C:\images\truc.png)
+    std::string findTexture(const std::string& baseDir, const std::string& wanted) {
+        if (std::filesystem::exists(baseDir + wanted)) return baseDir + wanted;
+        return baseDir + wanted.substr(wanted.find_last_of("/\\") + 1);
+    }
 } // namespace
 
 Model::Model(const std::string& filepath, bool yUpToZUp) {
@@ -150,7 +155,7 @@ void Model::loadModel(const std::string& filepath, bool yUpToZUp) {
         // Texture diffuse (map_Kd).
         if (mat->GetTexture(aiTextureType_DIFFUSE, 0, &texPath) == AI_SUCCESS) {
             material.referencesTexture = true;   // le .mtl VEUT une texture (fichier présent ou non)
-            std::string candidate = baseDir + texPath.C_Str();
+            std::string candidate = findTexture(baseDir, texPath.C_Str());
             if (std::filesystem::exists(candidate)) {
                 material.diffuseTexturePath = candidate;
             } else {
@@ -164,7 +169,7 @@ void Model::loadModel(const std::string& filepath, bool yUpToZUp) {
             r = mat->GetTexture(aiTextureType_HEIGHT, 0, &texPath);
         }
         if (r == AI_SUCCESS) {
-            std::string candidate = baseDir + texPath.C_Str();
+            std::string candidate = findTexture(baseDir, texPath.C_Str());
             if (std::filesystem::exists(candidate)) {
                 material.normalTexturePath = candidate;
             } else {
