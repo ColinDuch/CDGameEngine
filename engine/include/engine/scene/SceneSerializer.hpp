@@ -68,6 +68,8 @@ struct TerrainData {
     glm::vec3 scale{1.0f};
     std::string heightmapFile = "terrain.bin";
     int layerMaterial[4] = { -1, -1, -1, -1 };
+    bool visible = true;
+    float blendWidth = 0.85f;       // largeur du mélange entre deux couches 
 };
 
 struct EnvironmentData {
@@ -79,6 +81,7 @@ struct EnvironmentData {
     glm::vec3 lightColor{1.0f};
     float lightIntensity = 1.0f;
     float ambientStrength = 0.2f;
+    float shadowStrength = 0.6f;
 };
 
 struct MaterialData {

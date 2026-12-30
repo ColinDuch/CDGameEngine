@@ -81,6 +81,7 @@ void Application::drawTerrainPanel() {
 
     ImGui::Spacing();
     if (ImGui::Button(Lang::tr("Regenerate terrain"))) {
+        pushUndo();
         terrain->rebuild(terrainResX, terrainResY, terrainSizeX, terrainSizeY);
         commandBuffer->setTerrain(
         terrain->getVertexBufferHandle(), terrain->getIndexBufferHandle(),
@@ -100,6 +101,7 @@ void Application::drawTerrainPanel() {
     ImGui::DragInt  ("Seed",                  &noiseParams.seed);
 
     if (ImGui::Button(Lang::tr("Random seed"))) {
+        pushUndo();
         noiseParams.seed = rand();
         bool prevAdd = noiseParams.add;
         noiseParams.add = false;
@@ -108,6 +110,7 @@ void Application::drawTerrainPanel() {
     }
 
     if (ImGui::Button(Lang::tr("Randomize all"))) {
+        pushUndo();
         // Helper : réel aléatoire entre a et b.
         auto rnd = [](float a, float b) {
             return a + (b - a) * (rand() / (float)RAND_MAX);
@@ -128,6 +131,7 @@ void Application::drawTerrainPanel() {
     ImGui::Checkbox (Lang::tr("Add to the current terrain"), &noiseParams.add);
 
     if (ImGui::Button(Lang::tr("Generate terrain (noise)"))) {
+        pushUndo();
         terrain->generateNoise(noiseParams);
     }
 

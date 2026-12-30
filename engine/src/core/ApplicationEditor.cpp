@@ -320,6 +320,7 @@ Application::Snapshot Application::captureState() {
     s.uvTiling = terrain->getUvTiling();
     s.terrainRenderMode = commandBuffer->getTerrainRenderMode();
     s.layers = terrainLayers;
+    s.blendWidth = terrainRoughness;
     s.tPos = terrain->position; s.tOri = terrain->orientation; s.tScale = terrain->scale;
     s.materials = materials;
     std::copy(std::begin(terrain->layerMaterial), std::end(terrain->layerMaterial), s.layerMaterial);
@@ -410,10 +411,12 @@ void Application::applySnapshot(const Snapshot& s) {
     commandBuffer->setTerrainLayers(s.layers);
 
     // --- Réglages reflétés dans l'UI ---
-    terrainLayers = s.layers;
-    terrainResX = s.resX;   terrainResY = s.resY;
-    terrainSizeX = s.sizeX; terrainSizeY = s.sizeY;
-    terrainUvTiling = s.uvTiling;
+    terrainLayers       = s.layers;
+    terrainRoughness    = s.blendWidth;
+    commandBuffer->setTerrainMaterial(terrainMetallic, terrainRoughness);
+    terrainResX         = s.resX;   terrainResY = s.resY;
+    terrainSizeX        = s.sizeX; terrainSizeY = s.sizeY;
+    terrainUvTiling     = s.uvTiling;
 
     lightDirection = s.lightDirection; lightColor = s.lightColor;
     lightIntensity = s.lightIntensity; ambientStrength = s.ambientStrength;

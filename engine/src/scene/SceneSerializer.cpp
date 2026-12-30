@@ -141,6 +141,8 @@ void SceneSerializer::save(const std::string& path,
     w.value(static_cast<double>(terrainData.layers.w));
     w.endArray();
     w.key("heightmapFile"); w.value(terrainData.heightmapFile);
+    w.key("visible");       w.value(static_cast<double>(terrainData.visible ? 1 : 0));
+    w.key("blendWidth");    w.value(static_cast<double>(terrainData.blendWidth));
     w.key("layerMaterial");
     w.beginArray();
     for (int i = 0; i < 4; ++i) w.value(static_cast<double>(terrainData.layerMaterial[i]));
@@ -158,6 +160,7 @@ void SceneSerializer::save(const std::string& path,
     writeVec3(w, "lightColor",     envData.lightColor);
     w.key("lightIntensity");  w.value(static_cast<double>(envData.lightIntensity));
     w.key("ambientStrength"); w.value(static_cast<double>(envData.ambientStrength));
+    w.key("shadowStrength");  w.value(static_cast<double>(envData.shadowStrength));
     w.endObject();
 
     // --- Matériaux partagés ---
@@ -293,6 +296,8 @@ SceneData SceneSerializer::load(const std::string& path) {
             static_cast<float>(L[0].asDouble()), static_cast<float>(L[1].asDouble()),
             static_cast<float>(L[2].asDouble()), static_cast<float>(L[3].asDouble()));
         scene.terrain.heightmapFile =   t["heightmapFile"].asString();
+        if (t.has("visible"))       scene.terrain.visible = t["visible"].asDouble() != 0.0;
+        if (t.has("blendWidth"))    scene.terrain.blendWidth = static_cast<float>(t["blendWidth"].asDouble());
         if (t.has("layerMaterial")) {
             const JsonValue& lm = t["layerMaterial"];
             for (int i = 0; i < 4 && i < static_cast<int>(lm.size()); ++i)
@@ -310,6 +315,7 @@ SceneData SceneSerializer::load(const std::string& path) {
         scene.environment.lightColor =      readVec3(e["lightColor"]);
         scene.environment.lightIntensity =  static_cast<float>(e["lightIntensity"].asDouble());
         scene.environment.ambientStrength = static_cast<float>(e["ambientStrength"].asDouble());
+        if (e.has("shadowStrength")) scene.environment.shadowStrength = static_cast<float>(e["shadowStrength"].asDouble());
     }
 
     if (root.has("materials")) {

@@ -1,5 +1,6 @@
 #include <engine/core/Application.hpp>
 #include <engine/core/FileUtils.hpp>
+#include <engine/core/ScriptTab.hpp>
 #include <engine/core/TestReport.hpp>
 
 #include <engine/renderer/TextureCache.hpp>
@@ -72,6 +73,8 @@ int Application::runTests() {
     run(&Application::testAfterStop,        "stop");
     run(&Application::testSaveMessages,     "messages");
     run(&Application::testSelection,        "selection");
+    run(&Application::testTerrain,          "terrain");
+    run(&Application::testScripts,          "scripts");
     run(&Application::testThemes,           "themes");
     run(&Application::testRecentProjects,   "recents");
 
@@ -654,6 +657,53 @@ void Application::testSelection(TestReport& report, const std::string& dir) {
     sunSelected = true;
     selectObject(0, false, false);
     report.check(!sunSelected, "choisir un objet lâche le soleil");
+}
+
+void Application::testTerrain(TestReport& report, const std::string& dir) {
+    report.scenario("Terrain et ombres");
+    createProject(dir);
+    shadowStrength = 0.2f;
+    terrainVisible = false;
+    terrainRoughness = 3.0f;    // le curseur « Largeur du mélange »
+    saveProject();
+    createProject(dir + "_autre");
+    report.check(terrainVisible && isClose(shadowStrength, 0.6f) && isClose(terrainRoughness, 0.85f),
+                 "un nouveau projet a les réglages par défaut");
+    openProject(dir);
+    report.check(isClose(shadowStrength, 0.2f), "la force de l'ombre est enregistrée");
+    report.check(!terrainVisible, "le sol caché aussi");
+    report.check(isClose(terrainRoughness, 3.0f), "et la largeur du mélange");
+
+    const std::vector<float> before = terrain->heights();
+    pushUndo();
+    terrainRoughness = 5.0f;
+    terrain->generateNoise(noiseParams);
+    report.check(terrain->heights() != before, "le bruit change le relief");
+    undo();
+    report.check(terrain->heights() == before, "Annuler rend le relief d'avant");
+    report.check(isClose(terrainRoughness, 3.0f), "et la largeur du mélange");
+}
+
+void Application::testScripts(TestReport& report, const std::string& dir) {
+    namespace fs = std::filesystem;
+    report.scenario("Enregistrer un script");
+    createProject(dir);
+    const fs::path file = fs::path(dir) / "code" / "main.lua";
+    openScript("code/main.lua");
+    if (!report.check(scriptTabs.size() == 1, "le script s'ouvre")) return;
+    ScriptTab& tab = *scriptTabs[0];
+    std::string text;
+    tab.editor.SetText("-- un");
+    report.check(saveScript(tab) && readTextFile(file, text) && text == tab.editor.GetText(), "il est enregistré");
+
+    // un dossier prend la place du fichier temporaire : l'écriture rate, comme avec un disque plein
+    const std::string saved = text;
+    fs::create_directories(file.string() + ".tmp");
+    tab.editor.SetText("-- deux");
+    report.check(!saveScript(tab), "une écriture ratée est signalée");
+    report.check(readTextFile(file, text) && text == saved, "et l'ancien script n'a pas bougé");
+    fs::remove(file.string() + ".tmp");
+    report.check(saveScript(tab), "une fois réglé, il s'enregistre");
 }
 
 void Application::testThemes(TestReport& report, const std::string&) {

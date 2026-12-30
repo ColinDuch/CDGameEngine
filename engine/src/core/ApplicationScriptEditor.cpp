@@ -22,6 +22,7 @@
 #include <cstdlib>
 #include <system_error>
 #include <vector>
+#include <exception>
 
 namespace {
     // temps sans taper avant l'enregistrement auto en s
@@ -390,10 +391,9 @@ bool Application::saveScript(ScriptTab& tab) {
 
     // binary : les fins de lignes restent "\n"
     const std::string text = tab.editor.GetText();
-    std::ofstream f(std::filesystem::path(currentProjectDir) / tab.path, std::ios::binary);
-    f << text;
-    f.close();                              // écrit vraiment, après on sait si ça a marché
-    if (!f) {
+    try {
+        writeFileSafely((std::filesystem::path(currentProjectDir) / tab.path).string(), text);
+    } catch (const std::exception&) {       // une couille ? bah l'ancien fichier bouge pas on va pas tout cassé 
         scriptStatus = Lang::fmt("Cannot save: %s", tab.path.c_str());
         return false;
     }

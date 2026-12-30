@@ -273,6 +273,8 @@ bool Application::saveScene() {
         td.rotation   = terrain->getEulerDegrees();
         td.scale      = terrain->scale;
         td.heightmapFile = "terrain.bin";
+        td.visible    = terrainVisible;
+        td.blendWidth = terrainRoughness;   // le curseur « Largeur du mélange »
 
         EnvironmentData ed;
         ed.exposure        = exposure;
@@ -282,6 +284,7 @@ bool Application::saveScene() {
         ed.lightColor      = lightColor;
         ed.lightIntensity  = lightIntensity;
         ed.ambientStrength = ambientStrength;
+        ed.shadowStrength  = shadowStrength;
 
         std::vector<MaterialData> mats;
         for (const auto& mp : materials) {
@@ -579,9 +582,12 @@ void Application::loadScene() {
                 terrain->getIndexCount(), terrain->getUniformSet(),terrain->getShadowIndexBufferHandle(), terrain->getShadowIndexCount());
 
             // Reflété dans l'UI
-            terrainResX = td.resX;   terrainResY = td.resY;
-            terrainSizeX = td.sizeX; terrainSizeY = td.sizeY;
-            terrainUvTiling = td.uvTiling;
+            terrainResX         = td.resX;   terrainResY = td.resY;
+            terrainSizeX        = td.sizeX; terrainSizeY = td.sizeY;
+            terrainUvTiling     = td.uvTiling;
+            terrainVisible      = td.visible;
+            terrainRoughness    = td.blendWidth;
+            commandBuffer->setTerrainMaterial(terrainMetallic, terrainRoughness);
 
             for (int i = 0; i < 4; ++i) {
                 terrain->layerMaterial[i] = td.layerMaterial[i];
@@ -593,13 +599,14 @@ void Application::loadScene() {
         // --- Environnement / éclairage ---
         {
             const EnvironmentData& ed = scene.environment;
-            exposure = ed.exposure;
-            shininess = ed.envIntensity;
-            showSky = ed.showSky;
-            lightDirection = ed.lightDirection;
-            lightColor = ed.lightColor;
-            lightIntensity = ed.lightIntensity;
-            ambientStrength = ed.ambientStrength;
+            exposure            = ed.exposure;
+            shininess           = ed.envIntensity;
+            showSky             = ed.showSky;
+            lightDirection      = ed.lightDirection;
+            lightColor          = ed.lightColor;
+            lightIntensity      = ed.lightIntensity;
+            ambientStrength     = ed.ambientStrength;
+            shadowStrength      = ed.shadowStrength;
 
             commandBuffer->setSky(skyRenderer.get(), showSky);
 

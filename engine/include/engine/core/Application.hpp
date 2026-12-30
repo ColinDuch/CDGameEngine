@@ -102,6 +102,8 @@ private:
     void testAfterStop(TestReport& report, const std::string& dir);
     void testSaveMessages(TestReport& report, const std::string& dir);
     void testSelection(TestReport& report, const std::string& dir);
+    void testTerrain(TestReport& report, const std::string& dir);
+    void testScripts(TestReport& report, const std::string& dir);
     void testThemes(TestReport& report, const std::string& dir);
     void testRecentProjects(TestReport& report, const std::string& dir);
     void drawFrame();
@@ -548,6 +550,7 @@ private:
         glm::vec3 tPos{0.0f}, tScale{1.0f};
         glm::quat tOri{1.0f, 0.0f, 0.0f, 0.0f};
         std::shared_ptr<std::vector<float>> heights;
+        float blendWidth = 0.85f;
         uint64_t heightsVersion = 0;
         glm::vec3 lightDirection{0.0f}, lightColor{1.0f};
         float lightIntensity = 1.0f, ambientStrength = 0.2f, shininess = 32.0f;
