@@ -104,6 +104,7 @@ private:
     void testSelection(TestReport& report, const std::string& dir);
     void testTerrain(TestReport& report, const std::string& dir);
     void testScripts(TestReport& report, const std::string& dir);
+    void testCharacterBounds(TestReport& report, const std::string& dir);
     void testThemes(TestReport& report, const std::string& dir);
     void testRecentProjects(TestReport& report, const std::string& dir);
     void drawFrame();

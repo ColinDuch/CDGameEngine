@@ -97,6 +97,17 @@ public:
     const std::vector<uint32_t>& getIndices() const { return indicesCPU; }
     bool getHasUV() const { return hasUV; }
 
+    // En gros la j'ai un problème, certains modèles de personnages n'affichent pas box de physique comme il faut 
+    // (c'est parce que j'ai décidé de faire le moteur en Z-up et la plupart des modèles sont en Y-up)
+    // et c'est chiant donc on fait en sorte de l'affiché comme l'user la voit à l'écran,
+    // parce que les positions n'étaient pas bonnes, un perso en Y-up redresser pouvait 
+    // avoir sa box comme si il était couché bref des problèmes chiants.
+    // C'est caclulé une seul fois en pose repos pour pas que ça bouge à chaque images
+    // avec une anims ou autres choses, voilà le topo en gros.
+    const glm::vec3& shownPosition(uint32_t i) const {
+        return restPositions.empty() ? verticesCPU[i].position : restPositions[i];
+    }       // c'est toujours évident d'expliquer des trucs vous savez 
+
     // Boîte englobante en espace LOCAL du mesh.
     const glm::vec3& getBoundsMin() const { return boundsMin; }
     const glm::vec3& getBoundsMax() const { return boundsMax; }
@@ -150,6 +161,7 @@ private:
     bool hasUV = false;
 
     glm::vec3 boundsMin{0.0f};
+    std::vector<glm::vec3> restPositions;   // perso mais seulement ses points en pause de repos
     glm::vec3 boundsMax{0.0f};
 
     Skeleton skeleton;

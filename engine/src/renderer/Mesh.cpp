@@ -11,14 +11,31 @@ void Mesh::createGeometry(const VulkanContext& ctx,
     verticesCPU = verts;
     indicesCPU = inds;
 
+    // le dessin tourne le personnage avec ses os, la capsule ne le faisait pas donc on le fait ici 
+    // Y-up, Z-up tout ça c'est expliqué dans mesh.hpp
+    restPositions.clear();
+    if (isSkinned()) {
+        const std::vector<glm::mat4> bones = skeleton.skinMatrices();   // pose repos
+        restPositions.reserve(verticesCPU.size());
+        for (size_t i = 0; i < verticesCPU.size(); ++i) {
+            // le même calcul que skinned.vert 
+            const VertexSkin& s = skins[i];
+            glm::mat4 m(0.0f);
+            for (int k = 0; k < 4; ++k) m += s.weights[k] * bones[s.boneIds[k]];
+            const bool attached = s.weights.x + s.weights.y + s.weights.z + s.weights.w > 0.0001f;
+            const glm::vec3 p = verticesCPU[i].position;
+            restPositions.push_back(attached ? glm::vec3(m * glm::vec4(p, 1.0f)) : p);
+        }
+    }
+
     // Boîte englobante locale, pour le frustum culling.
     if (verticesCPU.empty()) {
         boundsMin = boundsMax = glm::vec3(0.0f);
     } else {
-        boundsMin = boundsMax = verticesCPU[0].position;
-        for (const auto& v : verticesCPU) {
-            boundsMin = glm::min(boundsMin, v.position);
-            boundsMax = glm::max(boundsMax, v.position);
+        boundsMin = boundsMax = shownPosition(0);
+        for (uint32_t i = 0; i < verticesCPU.size(); ++i) {
+            boundsMin = glm::min(boundsMin, shownPosition(i));
+            boundsMax = glm::max(boundsMax, shownPosition(i));
         }
     }
 

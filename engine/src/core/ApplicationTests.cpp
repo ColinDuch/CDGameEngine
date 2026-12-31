@@ -75,6 +75,7 @@ int Application::runTests() {
     run(&Application::testSelection,        "selection");
     run(&Application::testTerrain,          "terrain");
     run(&Application::testScripts,          "scripts");
+    run(&Application::testCharacterBounds,  "redresse");
     run(&Application::testThemes,           "themes");
     run(&Application::testRecentProjects,   "recents");
 
@@ -704,6 +705,33 @@ void Application::testScripts(TestReport& report, const std::string& dir) {
     report.check(readTextFile(file, text) && text == saved, "et l'ancien script n'a pas bougé");
     fs::remove(file.string() + ".tmp");
     report.check(saveScript(tab), "une fois réglé, il s'enregistre");
+}
+
+void Application::testCharacterBounds(TestReport& report, const std::string& dir) {
+    namespace fs = std::filesystem;
+    report.scenario("Personnage redressé par ses os");
+    createProject(dir);
+    // le même personnage, mais un os le tourne d'un quart de tour : ses points et son image ne sont plus au même endroit
+    std::string text;
+    readTextFile("tests/personnage.gltf", text);
+    const std::string bone = "\"name\":\"Os1\",";
+    const size_t place = text.find(bone);
+    if (!report.check(place != std::string::npos, "le fichier de test a son os")) return;
+    text.insert(place + bone.size(), "\"rotation\":[0.7071068,0,0,0.7071068],");
+    const std::string file = (fs::path(dir) / "tourne.gltf").string();
+    writeFileSafely(file, text);
+    importObjModel(file);
+    if (!report.check(sceneObjects.size() == 2, "le personnage est importé")) return;
+
+    // dans le fichier il va de z = 0 à 2, à l'écran de y = -2 à 0
+    const Mesh& mesh = *sceneObjects[1]->getMesh();
+    report.check(isClose(mesh.getBoundsMin(), glm::vec3(0.0f, -2.0f, 0.0f))
+                 && isClose(mesh.getBoundsMax(), glm::vec3(1.0f, 0.0f, 0.0f)), "sa boîte est là où on le voit");
+    sceneObjects[0]->position = glm::vec3(50.0f, 0.0f, 0.0f);   // le cube gênerait le clic
+    sceneObjects[1]->position = glm::vec3(0.0f);
+    updateWorldMatrices();
+    report.check(pickObject(glm::vec3(0.5f, -0.3f, 5.0f), glm::vec3(0.0f, 0.0f, -1.0f)) == 1, "un clic sur lui le sélectionne");
+    report.check(pickObject(glm::vec3(0.5f, -5.0f, 0.5f), glm::vec3(0.0f, 1.0f, 0.0f)) == -1, "un clic à côté ne touche rien");
 }
 
 void Application::testThemes(TestReport& report, const std::string&) {

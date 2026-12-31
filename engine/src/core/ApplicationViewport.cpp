@@ -187,7 +187,6 @@ int Application::pickObject(const glm::vec3& origin, const glm::vec3& dir) const
         if (!rayBox(localOrigin, localDir, mesh.getBoundsMin(), mesh.getBoundsMax(), t)) continue;
         if (t >= bestDist) continue;    // même sa boîte est derrière un objet déjà touché
         
-        const auto& verts = mesh.getVerticesCPU();
         const auto& idx = mesh.getIndicesCPU();
         if (idx.empty()) {      // pas de géométrie en mémoire : la boîte suffira
             bestDist = t;
@@ -198,7 +197,8 @@ int Application::pickObject(const glm::vec3& origin, const glm::vec3& dir) const
         // précision : le triangle touché le plus proche
         for (size_t k = 0; k + 2 < idx.size(); k += 3) {
             float tt;
-            if (rayTriangle(localOrigin, localDir, verts[idx[k]].position, verts[idx[k + 1]].position, verts[idx[k + 2]].position, tt) && tt < bestDist) {
+            if (rayTriangle(localOrigin, localDir, mesh.shownPosition(idx[k]), mesh.shownPosition(idx[k + 1]), 
+                            mesh.shownPosition(idx[k + 2]), tt) && tt < bestDist) {
                 bestDist = tt;
                 best = i;
             }
