@@ -142,7 +142,8 @@ private:
     void drawInspectorMissing(const std::shared_ptr<SceneObject>& selected);    // modèle introuvable : dit lequel
     void drawInspectorPhysics(const std::shared_ptr<SceneObject>&selected); 
     void drawInspectorScript(const std::shared_ptr<SceneObject>&selected); 
-    void drawInspectorSound(const std::shared_ptr<SceneObject>&selected); 
+    void drawInspectorSound(const std::shared_ptr<SceneObject>&selected);
+    void drawInspectorLight(const std::shared_ptr<SceneObject>& selected);
 
     // ---- Page Paramètres (plein écran, sous la barre des menus) ----
     // Une rubrique = une fonction de dessin. Count doit rester en dernier : c'est le nombr de rubriques.

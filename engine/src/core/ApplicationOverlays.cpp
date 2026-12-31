@@ -24,6 +24,7 @@ namespace{
     constexpr const char* EMPTY_ICON_FILE   = "assets/icons/kenney_game-icons/PNG/White/2x/plus.png";
     constexpr const char* SOUND_ICON_FILE   = "assets/icons/kenney_game-icons/PNG/White/2x/audioOn.png";
     constexpr const char* MISSING_ICON_FILE = "assets/icons/kenney_game-icons/PNG/White/2x/warning.png";
+    constexpr const char* LIGHT_ICON_FILE   = "assets/icons/kenney_game-icons/PNG/White/2x/star.png";
     constexpr const char* ENGINE_ICON_DIR   = "assets/icons/kenney_game-icons/PNG/White/2x";
 }
 
@@ -260,7 +261,8 @@ bool Application::emptyIconPos(const SceneObject& o, ImVec2& out) const {
 std::string Application::emptyIconFile(const SceneObject& o) const {
     if (o.isMissing()) return MISSING_ICON_FILE;    // l'erreur passe avant l'icône choisie 
     if (!o.iconPath.empty()) return o.iconPath;     // 1. choisie dans l'inspecteur
-    return o.sound.empty() ? EMPTY_ICON_FILE : SOUND_ICON_FILE; // 2. un son ou 3. +
+    if (!o.light.empty()) return LIGHT_ICON_FILE;   // 2. la lumière 
+    return o.sound.empty() ? EMPTY_ICON_FILE : SOUND_ICON_FILE; // 3. un son ou 4. +
 }
 
 void Application::refreshIconChoices() {
@@ -305,6 +307,10 @@ void Application::drawEmptyIcons() {
         if (i == selectedObjectIndex) color = basePalette().selectionActive;
         else if (isSelected(i))       color = basePalette().selectionOther;
         else if (o.isMissing())       color = basePalette().textError;
+        // une lampe allumée à la couleur choisie 
+        else if (!o.light.empty() && o.light.on) {
+            color = ImGui::ColorConvertFloat4ToU32(ImVec4(o.light.color.r, o.light.color.g, o.light.color.b, 1.0f));
+        }
         
         // icone choisie sinon haut parleur pour les sons ou +
         const UiImage& icon = loadUiImage(editorIcons, emptyIconFile(o));

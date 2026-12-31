@@ -54,6 +54,7 @@ void Application::drawInspectorPanel() {
 
         drawInspectorScript(selected);
         drawInspectorSound(selected);
+        drawInspectorLight(selected);
 
         // ---- Suppression (un seul bouton) ----
         ImGui::Separator();
@@ -385,6 +386,42 @@ void Application::drawInspectorSound(const std::shared_ptr<SceneObject>& selecte
         bool ui = snd.options.ui;
         if (ImGui::Checkbox(Lang::tr("Interface sound"), &ui)) { pushUndo(); snd.options.ui = ui; }
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("Ignores the game's pause and slow motion."));
+    }
+    ImGui::PopID();
+}
+
+void Application::drawInspectorLight(const std::shared_ptr<SceneObject>& selected) {
+    // ---- Lumières ---
+    // PushID : "Sipprimer" existe déjà pour les script et les sons, dans la même fenêtre 
+    ImGui::PushID("light");
+    ImGui::Separator();
+    ImGui::Text("%s", Lang::tr("Light source"));
+    LightSource& light = selected->light;
+
+    if (light.empty()) {
+        if (ImGui::Button(Lang::tr("Add a light"))) {
+            pushUndo();
+            light.type = LightSource::Type::Point;
+        }
+    } else {
+        // copie locale : pour que si on Ctrl+Z on ne se retrouve pas avec un mauvaise version 
+        bool on = light.on;
+        if (ImGui::Checkbox(Lang::tr("On"), &on)) { pushUndo(); light.on = on; }
+        ImGui::SameLine();
+        if (ImGui::Button(Lang::tr("Remove"))) { pushUndo(); light = LightSource{}; }
+
+        // la couleur change dès le 1er clic : elle passe aussi par une copie 
+        glm::vec3 color = light.color;
+        const bool changed = ImGui::ColorEdit3(Lang::tr("Color"), &color.x);
+        if (ImGui::IsItemActivated()) pushUndo();
+        if (changed) light.color = color;
+
+        // IsItemActivated : un seul ctrl+z pour tout un glissement 
+        ImGui::DragFloat(Lang::tr("Intensity"), &light.intensity, 0.1f, 0.0f, 1000.0f, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+        if (ImGui::IsItemActivated()) pushUndo();
+        ImGui::DragFloat(Lang::tr("Range"), &light.range, 0.1f, 0.1f, 1000.0f, "%.1f m", ImGuiSliderFlags_AlwaysClamp);
+        if (ImGui::IsItemActivated()) pushUndo();
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("Beyond this distance, it lights nothing."));
     }
     ImGui::PopID();
 }

@@ -26,7 +26,7 @@ struct LightSource {
     Type type = Type::None;
     glm::vec3 color{ 1.0f, 0.85f, 0.6f };   // orangée style ampoule
     float intensity = 5.0f;
-    float range = 10.0f;                    // en mètres, plus on est loin moins ça éclaire, puis à « range » distance ça s'arreête
+    float range = 10.0f;                    // en mètres, plus on est loin moins ça éclaire, puis à « range » distance ça s'arrête
     bool on = true;                         // allumée 
     bool empty() const { return type == Type::None; }
 
