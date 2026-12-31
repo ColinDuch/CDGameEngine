@@ -39,6 +39,7 @@ void Application::drawMenuBar() {
         if (ImGui::BeginMenu(Lang::tr("Add"), editorMode == EditorMode::Scene && !isPlaying)) {
             if (ImGui::MenuItem(Lang::tr("Empty object"))) addEmptyObject();
             if (ImGui::MenuItem(Lang::tr("Sound source..."))) openSoundDialog(true);
+            if (ImGui::MenuItem(Lang::tr("Lamp"))) addLamp();
             ImGui::Separator();
 
             // Les primitives : les premiers mesh de la liste

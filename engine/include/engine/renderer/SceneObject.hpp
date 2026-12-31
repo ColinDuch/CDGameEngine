@@ -20,6 +20,21 @@ struct SoundSource {
     bool empty() const { return path.empty(); }
 };
 
+// Lumière d'un obj : elle part de lui et le suit comme le son (exmples phares de voitures)
+struct LightSource {
+    enum class Type { None, Point };        // None = pas de lumière, Point = une ampoule, un torche, ...
+    Type type = Type::None;
+    glm::vec3 color{ 1.0f, 0.85f, 0.6f };   // orangée style ampoule
+    float intensity = 5.0f;
+    float range = 10.0f;                    // en mètres, plus on est loin moins ça éclaire, puis à « range » distance ça s'arreête
+    bool on = true;                         // allumée 
+    bool empty() const { return type == Type::None; }
+
+    // un nom du type dans scene.json
+    static const char* typeName(Type t) { return t == Type::Point ? "point" : "none"; }
+    static Type typeFromName(const std::string& n) { return n == "point" ? Type::Point : Type::None; }
+};
+
 // Ce qu'un objet devait charger, quand son modèle est introuvable 
 // on le réécrit tel quel dasn scene.json : si le fichier revient, l'objet revient aussi 
 struct MissingModel { 
@@ -68,6 +83,7 @@ public:
     std::string scriptPath;   // relatif au projet, ex "code/objet_0.lua" (vide = aucun)
     std::string prefab;     // prefab dont il vient (vide = aucun) ; simple information pour l'instant
     SoundSource sound;      // source sonore (sound.path vide = aucune)
+    LightSource light;      // lumière (type None = aucune)
     std::string iconPath;   // icone dans la vue 
     MissingModel missing;   // vide = tout va bien
 

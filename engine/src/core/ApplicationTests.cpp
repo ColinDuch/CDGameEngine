@@ -77,6 +77,7 @@ int Application::runTests() {
     run(&Application::testScripts,          "scripts");
     run(&Application::testCharacterBounds,  "redresse");
     run(&Application::testThemes,           "themes");
+    run(&Application::testLamps,            "lampes");
     run(&Application::testRecentProjects,   "recents");
 
     fs::remove_all(root, ec);
@@ -732,6 +733,32 @@ void Application::testCharacterBounds(TestReport& report, const std::string& dir
     updateWorldMatrices();
     report.check(pickObject(glm::vec3(0.5f, -0.3f, 5.0f), glm::vec3(0.0f, 0.0f, -1.0f)) == 1, "un clic sur lui le sélectionne");
     report.check(pickObject(glm::vec3(0.5f, -5.0f, 0.5f), glm::vec3(0.0f, 1.0f, 0.0f)) == -1, "un clic à côté ne touche rien");
+}
+
+void Application::testLamps(TestReport& report, const std::string& dir) {
+    report.scenario("Lampes");
+    createProject(dir);
+    addLamp();
+    if (!report.check(sceneObjects.size() == 2 && !sceneObjects[1]->light.empty(), "la lampe est ajoutée")) return;
+    sceneObjects[1]->light.color = glm::vec3(0.1f, 0.2f, 0.9f);
+    sceneObjects[1]->light.intensity = 12.0f;
+    sceneObjects[1]->light.range = 25.0f;
+    sceneObjects[1]->light.on = false;
+    const auto same = [&](int i) {      // les réglages faits juste au-dessus
+        const LightSource& l = sceneObjects[i]->light;
+        return l.type == LightSource::Type::Point && isClose(l.color, glm::vec3(0.1f, 0.2f, 0.9f))
+            && isClose(l.intensity, 12.0f) && isClose(l.range, 25.0f) && !l.on;
+    };
+
+    selectObject(1, false, false);
+    duplicateSelection();
+    report.check(sceneObjects.size() == 3 && same(2), "sa copie a les mêmes réglages");
+    undo();
+    report.check(sceneObjects.size() == 2 && same(1), "Annuler enlève la copie et garde la lampe");
+    saveProject();
+    openProject(dir);
+    report.check(sceneObjects.size() == 2 && same(1), "elle est pareille à la réouverture");
+    report.check(sceneObjects[0]->light.empty(), "le cube n'éclaire pas");
 }
 
 void Application::testThemes(TestReport& report, const std::string&) {

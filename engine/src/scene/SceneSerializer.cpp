@@ -89,6 +89,32 @@ namespace {
         s.playOnStart         = num("playOnStart", s.playOnStart ? 1.0f : 0.0f) != 0.0f;
         return s;
     }
+
+    // la lumière si l'obj en a une bien sur, tout comme le son
+    void writeLight(JsonWriter& w, const LightSource& l) {
+        if (l.empty()) return;
+        w.key("light");
+        w.beginObject();
+        w.key("type");          w.value(std::string(LightSource::typeName(l.type)));
+        writeVec3(w, "color", l.color);
+        w.key("intensity");     w.value(static_cast<double>(l.intensity));
+        w.key("range");         w.value(static_cast<double>(l.range));
+        w.key("on");            w.value(l.on ? 1 : 0);
+        w.endObject();
+    }
+
+    LightSource readLight(const JsonValue& o) {
+        LightSource l;
+        if (!o.has("light")) return l;      // la plupart des obj n'éclairent pas
+        const JsonValue& j = o["light"];
+        l.type                  = LightSource::typeFromName(j["type"].asString());
+        l.color                 = readVec3(j["color"]);
+        l.intensity             = static_cast<float>(j["intensity"].asDouble());
+        l.range                 = static_cast<float>(j["range"].asDouble());
+        l.on                    = j["on"].asDouble() != 0.0;
+        return l; 
+    }
+
 }
 
 void SceneSerializer::save(const std::string& path,
@@ -454,6 +480,7 @@ void SceneSerializer::writeObject(JsonWriter& w, const SceneObject& obj,
     w.key("stateMachine");  w.value(obj.stateMachine.asset ? obj.stateMachine.asset->name : std::string(""));
     w.key("prefab");        w.value(obj.prefab);
     writeSound(w, obj.sound);
+    writeLight(w, obj.light);
     w.key("icon");          w.value(obj.iconPath);
     w.endObject();
 }
@@ -484,6 +511,7 @@ SceneObjectData SceneSerializer::readObject(const JsonValue& o) {
     data.stateMachine =     o.has("stateMachine") ? o["stateMachine"].asString() : std::string("");
     data.prefab =           (o.has("prefab") && o["prefab"].isString()) ? o["prefab"].asString() : std::string("");
     data.sound =            readSound(o);
+    data.light =            readLight(o);
     data.iconPath =         (o.has("icon") && o["icon"].isString()) ? o["icon"].asString() : std::string("");
     return data;
 }

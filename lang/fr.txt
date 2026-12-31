@@ -39,6 +39,7 @@ Redo=Rétablir
 Add=Ajouter
 Empty object=Objet vide
 Sound source...=Source sonore...
+Lamp=Lampe
 Imported models=Modèles importés
 Import a model (.obj, .fbx...)...=Importer un modèle (.obj, .fbx...)...
 Stop=Arrêter

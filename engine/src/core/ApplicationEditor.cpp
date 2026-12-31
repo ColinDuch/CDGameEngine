@@ -157,6 +157,14 @@ void Application::addSoundSource(const std::string& soundPath) {
     placeNewObject(o);
 }
 
+void Application::addLamp() {
+    auto o = std::make_shared<SceneObject>(nullptr);
+    o->meshIndex = -1;  // obj vide 
+    o->light.type = LightSource::Type::Point;
+    o->name = std::string(Lang::tr("Lamp")) + " " + std::to_string(sceneObjects.size());
+    placeNewObject(o);
+}
+
 void Application::addObject(int meshIndex) {
     const std::shared_ptr<Mesh> mesh = meshAt(meshIndex);
     if (!mesh) return;      // numéro invalide : rien à poser 
@@ -214,6 +222,7 @@ void Application::duplicateSelection() {
         copy->roughness =               src->roughness;
         copy->boxUvScale =              src->boxUvScale;
         copy->sound =                   src->sound;
+        copy->light =                   src->light;
         copy->iconPath =                src->iconPath;
         copy->missing =                 src->missing;
         copy->scriptPath =              src->scriptPath;
@@ -305,6 +314,7 @@ Application::Snapshot Application::captureState() {
         os.materialIndex =      o->materialIndex;
         os.boxUvScale =         o->boxUvScale;
         os.sound =              o->sound;
+        os.light =              o->light;
         os.iconPath =           o->iconPath;
         os.missing =            o->missing;
         os.animClip =           o->animClip;
@@ -367,6 +377,7 @@ void Application::applySnapshot(const Snapshot& s) {
         varObj->name =                  os.name;
         varObj->boxUvScale =            os.boxUvScale;
         varObj->sound =                 os.sound;
+        varObj->light =                 os.light;
         varObj->iconPath =              os.iconPath;
         varObj->missing =               os.missing;
         varObj->animClip =              os.animClip;

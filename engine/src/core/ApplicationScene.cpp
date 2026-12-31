@@ -934,6 +934,7 @@ std::shared_ptr<SceneObject> Application::createObject(const SceneObjectData& d,
     o->materialIndex =          d.materialIndex;
     o->prefab =                 d.prefab;
     o->sound =                  d.sound;
+    o->light =                  d.light;
     o->iconPath =               d.iconPath;
     if (missing) o->missing = { d.modelPath, d.texturePath, d.yUpToZUp, d.animClipName };
 
