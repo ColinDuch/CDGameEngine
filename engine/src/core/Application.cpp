@@ -408,9 +408,12 @@ void Application::updateUniformBuffer() {
     }
     ubo.shadowStrength = shadowStrength;
 
-    const std::vector<GpuLight> lamps = nearestLamps();
-    ubo.lightCount = static_cast<int>(lamps.size());
-    std::copy(lamps.begin(), lamps.end(), ubo.lights);
+    // en aperçu de matériaux, pas de source de lumières : la boule de matériaux n'est pas dans la scène 
+    if (editorMode != EditorMode::Material) {
+        const std::vector<GpuLight> lamps = nearestLamps();
+        ubo.lightCount = static_cast<int>(lamps.size());
+        std::copy(lamps.begin(), lamps.end(), ubo.lights);
+    }
 
     uniformBuffer->update(ubo);
 }

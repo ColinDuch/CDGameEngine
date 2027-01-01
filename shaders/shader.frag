@@ -1,6 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #include "render_modes.glsl"
+#include "lights.glsl"
 
 layout(binding = 0) uniform UniformBufferObject {
     mat4 view;
@@ -14,6 +15,8 @@ layout(binding = 0) uniform UniformBufferObject {
     float exposure;
     mat4 lightSpace;
     float shadowStrength;
+    int lightCount;
+    GpuLight lights[MAX_LIGHTS];
 } ubo;
 
 layout(push_constant) uniform PushConstants {
@@ -230,41 +233,19 @@ void main() {
     vec3  N = normalize(normal);
     vec3  V = normalize(ubo.cameraPosition - fragWorldPos);
     vec3  L = normalize(-ubo.lightDirection);
-    vec3  H = normalize(V + L);
-
+    
     float metallic  = clamp(mMetallic, 0.0, 1.0);
     float roughness = clamp(mRoughness, 0.04, 1.0);
-    float a  = roughness * roughness;
-    float a2 = a * a;
-
-    float NdotL = max(dot(N, L), 0.0);
     float NdotV = max(dot(N, V), 0.0001);
-    float NdotH = max(dot(N, H), 0.0);
-    float VdotH = max(dot(V, H), 0.0);
+    vec3  F0 = mix(vec3(0.04), baseColor, metallic);     // la couleur des reflets
 
-    // Distribution des microfacettes (GGX / Trowbridge-Reitz)
-    float d = NdotH * NdotH * (a2 - 1.0) + 1.0;
-    float D = a2 / (3.14159265 * d * d);
-
-    // Geometrie (Smith + Schlick-GGX)
-    float k  = (roughness + 1.0) * (roughness + 1.0) / 8.0;
-    float gV = NdotV / (NdotV * (1.0 - k) + k);
-    float gL = NdotL / (NdotL * (1.0 - k) + k);
-    float G  = gV * gL;
-
-    // Fresnel (Schlick) : 0.04 pour les dielectriques, l'albedo pour les metaux
-    vec3 F0 = mix(vec3(0.04), baseColor, metallic);
-    vec3 F  = F0 + (1.0 - F0) * pow(1.0 - VdotH, 5.0);
-
-    vec3 specular = (D * G * F) / (4.0 * NdotV * NdotL + 0.0001);
-
-    // Les metaux n'ont pas de diffus
-    vec3 kD = (vec3(1.0) - F) * (1.0 - metallic);
-    vec3 diffuse = kD * baseColor / 3.14159265;
-
-    vec3 radiance = ubo.lightColor * ubo.lightIntensity;
+    // le soleil
     float shadow = shadowFactor(fragWorldPos, N, L);
-    vec3 result = (diffuse + specular) * radiance * NdotL * shadow;
+    vec3 result = directLight(N, V, L, baseColor, metallic, roughness) * ubo.lightColor * ubo.lightIntensity * shadow;
+
+    // les lampes
+    for (int i = 0; i < ubo.lightCount; ++i)
+        result += lampLight(ubo.lights[i], fragWorldPos, N, V, baseColor, metallic, roughness);
 
     // ---- Environnement : carte equirectangulaire (set 1) ----
     const float PI_ENV = 3.14159265;
