@@ -76,6 +76,7 @@ int Application::runTests() {
     run(&Application::testTerrain,          "terrain");
     run(&Application::testScripts,          "scripts");
     run(&Application::testCharacterBounds,  "redresse");
+    run(&Application::testNearestLamps,     "proches");
     run(&Application::testThemes,           "themes");
     run(&Application::testLamps,            "lampes");
     run(&Application::testRecentProjects,   "recents");
@@ -759,6 +760,35 @@ void Application::testLamps(TestReport& report, const std::string& dir) {
     openProject(dir);
     report.check(sceneObjects.size() == 2 && same(1), "elle est pareille à la réouverture");
     report.check(sceneObjects[0]->light.empty(), "le cube n'éclaire pas");
+}
+
+void Application::testNearestLamps(TestReport& report, const std::string& dir) {
+    report.scenario("Les lampes envoyées à la carte graphique");
+    createProject(dir);
+    const glm::vec3 eye = camera->getPosition();
+    // 40 lampes, de la plus loin (40 m) à la plus proche (1 m)
+    for (int i = 40; i >= 1; --i) {
+        addLamp();
+        sceneObjects.back()->position = eye + glm::vec3(static_cast<float>(i), 0.0f, 0.0f);
+    }
+    updateWorldMatrices();
+    std::vector<GpuLight> lamps = nearestLamps();
+    report.check(lamps.size() == 32, "32 lampes au maximum");
+    const auto away = [&](size_t i) { return lamps[i].positionRange.x - eye.x; };
+    report.check(isClose(away(0), 1.0f) && isClose(away(lamps.size() - 1), 32.0f), "ce sont les plus proches de la caméra");
+
+    sceneObjects.back()->light.on = false;
+    lamps = nearestLamps();
+    report.check(isClose(away(0), 2.0f), "une lampe éteinte n'est pas envoyée");
+
+    // la lampe à 2 m, accrochée au cube : elle le suit
+    SceneObject& lamp = *sceneObjects[39];
+    lamp.parent = 0;
+    lamp.position = glm::vec3(0.0f, 0.0f, 1.0f);
+    sceneObjects[0]->position = eye;
+    updateWorldMatrices();
+    lamps = nearestLamps();
+    report.check(isClose(glm::vec3(lamps[0].positionRange), eye + glm::vec3(0.0f, 0.0f, 1.0f)), "une lampe accrochée suit son objet");
 }
 
 void Application::testThemes(TestReport& report, const std::string&) {

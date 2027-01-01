@@ -106,6 +106,7 @@ private:
     void testScripts(TestReport& report, const std::string& dir);
     void testCharacterBounds(TestReport& report, const std::string& dir);
     void testThemes(TestReport& report, const std::string& dir);
+    void testNearestLamps(TestReport& report, const std::string& dir);
     void testLamps(TestReport& report, const std::string& dir);
     void testRecentProjects(TestReport& report, const std::string& dir);
     void drawFrame();
@@ -129,6 +130,7 @@ private:
     // dans la vue, le libère quand il est relaché 
     void updateFlyGesture();
     void updateUniformBuffer();
+    std::vector<GpuLight> nearestLamps() const;     // sources de light allumé, les plus proches de la cam d'abord 
     void buildUI();
     void handleEditorShortcuts();
     void drawMenuBar();

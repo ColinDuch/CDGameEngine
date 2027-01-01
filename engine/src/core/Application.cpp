@@ -408,8 +408,27 @@ void Application::updateUniformBuffer() {
     }
     ubo.shadowStrength = shadowStrength;
 
-    uniformBuffer->update(ubo);
+    const std::vector<GpuLight> lamps = nearestLamps();
+    ubo.lightCount = static_cast<int>(lamps.size());
+    std::copy(lamps.begin(), lamps.end(), ubo.lights);
 
+    uniformBuffer->update(ubo);
+}
+
+std::vector<GpuLight> Application::nearestLamps() const {
+    std::vector<GpuLight> lamps;
+    for (const auto& o : sceneObjects) {
+        const LightSource& l = o->light;
+        if (l.empty() || !l.on || !o->active) continue;
+        // wolrdMatrix[3] : sa place dans le monde, même si elle est accrochée à un autre obj
+        lamps.push_back({ glm::vec4(glm::vec3(o->getModelMatrix()[3]), l.range), glm::vec4(l.color, l.intensity) });
+    }
+
+    const glm::vec3 eye = camera->getPosition();
+    const auto distance = [&](const GpuLight& l) { return glm::length(glm::vec3(l.positionRange) - eye); };
+    std::sort(lamps.begin(), lamps.end(), [&](const auto& a, const auto& b) { return distance(a) < distance(b); });
+    if (lamps.size() > MAX_LIGHTS) lamps.resize(MAX_LIGHTS);        // les plus loins sont laissé de coté sinon ça boufferais trop de ressources 
+    return lamps;
 }
 
 void Application::regenerateGrid() {
