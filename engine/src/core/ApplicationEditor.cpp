@@ -157,11 +157,11 @@ void Application::addSoundSource(const std::string& soundPath) {
     placeNewObject(o);
 }
 
-void Application::addLamp() {
+void Application::addLamp(LightSource::Type type) {
     auto o = std::make_shared<SceneObject>(nullptr);
     o->meshIndex = -1;  // obj vide 
-    o->light.type = LightSource::Type::Point;
-    o->name = std::string(Lang::tr("Lamp")) + " " + std::to_string(sceneObjects.size());
+    o->light.type = type;
+    o->name = std::string(Lang::tr(type == LightSource::Type::Spot ? "Spotlight" : "Lamp")) + " " + std::to_string(sceneObjects.size());
     placeNewObject(o);
 }
 

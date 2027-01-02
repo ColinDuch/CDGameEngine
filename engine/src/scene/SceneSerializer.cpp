@@ -99,6 +99,7 @@ namespace {
         writeVec3(w, "color", l.color);
         w.key("intensity");     w.value(static_cast<double>(l.intensity));
         w.key("range");         w.value(static_cast<double>(l.range));
+        w.key("angle");         w.value(static_cast<double>(l.angle));
         w.key("on");            w.value(l.on ? 1 : 0);
         w.endObject();
     }
@@ -111,6 +112,7 @@ namespace {
         l.color                 = readVec3(j["color"]);
         l.intensity             = static_cast<float>(j["intensity"].asDouble());
         l.range                 = static_cast<float>(j["range"].asDouble());
+        if (j.has("angle")) l.angle = static_cast<float>(j["angle"].asDouble());    // les sources de lumières en ont une maintenant (valeur d'angle)
         l.on                    = j["on"].asDouble() != 0.0;
         return l; 
     }

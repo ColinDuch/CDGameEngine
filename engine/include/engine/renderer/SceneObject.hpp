@@ -22,17 +22,26 @@ struct SoundSource {
 
 // Lumière d'un obj : elle part de lui et le suit comme le son (exmples phares de voitures)
 struct LightSource {
-    enum class Type { None, Point };        // None = pas de lumière, Point = une ampoule, un torche, ...
+    enum class Type { None, Point, Spot };        // None = pas de lumière, Point = une ampoule, un torche, ...
     Type type = Type::None;
     glm::vec3 color{ 1.0f, 0.85f, 0.6f };   // orangée style ampoule
     float intensity = 5.0f;
     float range = 10.0f;                    // en mètres, plus on est loin moins ça éclaire, puis à « range » distance ça s'arrête
+    float angle = 45.0f;                    // pour le projecteur/spot, l'ouverture du cone en dégrés
     bool on = true;                         // allumée 
     bool empty() const { return type == Type::None; }
 
     // un nom du type dans scene.json
-    static const char* typeName(Type t) { return t == Type::Point ? "point" : "none"; }
-    static Type typeFromName(const std::string& n) { return n == "point" ? Type::Point : Type::None; }
+    static const char* typeName(Type t) {
+        if (t == Type::Point) return "point";
+        if (t == Type::Spot)  return "spot";
+        return "none";
+    }
+    static Type typeFromName(const std::string& n) {
+        if (n == "point") return Type::Point;
+        if (n == "spot")  return Type::Spot;
+        return Type::None;
+    }
 };
 
 // Ce qu'un objet devait charger, quand son modèle est introuvable 

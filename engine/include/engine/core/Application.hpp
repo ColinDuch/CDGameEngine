@@ -324,7 +324,7 @@ private:
     // pose un objet neuf : anulable, au centre de la vue, sélectionneé 
     void placeNewObject(std::shared_ptr<SceneObject> o);
     void addSoundSource(const std::string& soundPath);      // obj vide mais en son
-    void addLamp();     // obj vide mais en lumière 
+    void addLamp(LightSource::Type type = LightSource::Type::Point);     // obj vide mais en lumière 
 
     // --- identifiants stables des objets ---
     uint32_t nextObjectId = 1;

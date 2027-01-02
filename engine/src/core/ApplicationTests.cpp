@@ -760,6 +760,12 @@ void Application::testLamps(TestReport& report, const std::string& dir) {
     openProject(dir);
     report.check(sceneObjects.size() == 2 && same(1), "elle est pareille à la réouverture");
     report.check(sceneObjects[0]->light.empty(), "le cube n'éclaire pas");
+    addLamp(LightSource::Type::Spot);
+    sceneObjects[2]->light.angle = 30.0f;
+    saveProject();
+    openProject(dir);
+    report.check(sceneObjects.size() == 3 && sceneObjects[2]->light.type == LightSource::Type::Spot
+                 && isClose(sceneObjects[2]->light.angle, 30.0f), "un projecteur garde son angle à la réouverture");
 }
 
 void Application::testNearestLamps(TestReport& report, const std::string& dir) {

@@ -410,6 +410,12 @@ void Application::drawInspectorLight(const std::shared_ptr<SceneObject>& selecte
         ImGui::SameLine();
         if (ImGui::Button(Lang::tr("Remove"))) { pushUndo(); light = LightSource{}; }
 
+        // Lampe ou projecteur : on garde la couleur ou l'intensité et la portée en changeant de l'un à l'autre 
+        const  bool spot = light.type == LightSource::Type::Spot;
+        if (ImGui::RadioButton(Lang::tr("Lamp"), !spot) && spot) { pushUndo(); light.type = LightSource::Type::Point; }
+        ImGui::SameLine();
+        if (ImGui::RadioButton(Lang::tr("Spotlight"), spot) && !spot) { pushUndo(); light.type = LightSource::Type::Spot; }
+
         // la couleur change dès le 1er clic : elle passe aussi par une copie 
         glm::vec3 color = light.color;
         const bool changed = ImGui::ColorEdit3(Lang::tr("Color"), &color.x);
@@ -422,6 +428,10 @@ void Application::drawInspectorLight(const std::shared_ptr<SceneObject>& selecte
         ImGui::DragFloat(Lang::tr("Range"), &light.range, 0.1f, 0.1f, 1000.0f, "%.1f m", ImGuiSliderFlags_AlwaysClamp);
         if (ImGui::IsItemActivated()) pushUndo();
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Lang::tr("Beyond this distance, it lights nothing."));
+        if (light.type == LightSource::Type::Spot) {
+            ImGui::DragFloat(Lang::tr("Angle"), &light.angle, 0.5f, 1.0f, 170.0f, "%.0f°",  ImGuiSliderFlags_AlwaysClamp);
+            if (ImGui::IsItemActivated()) pushUndo();
+        }
     }
     ImGui::PopID();
 }
