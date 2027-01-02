@@ -42,8 +42,10 @@ vec3 lampLight(GpuLight lamp, vec3 worldPos, vec3 N, vec3 V, vec3 baseColor, flo
     if (dist >= range || dist < 0.0001) return vec3(0.0);      // trop loin : rien à calculer
 
     // de moins en moins fort avec la distance, et exactement zéro au bout de la portée
-    float edge = 1.0 - pow(dist / range, 4.0);
-    float fade = edge * edge / (dist * dist + 1.0);
+    // x = 0 à côté de la lampe, 1 au bout : une portée deux fois plus grande éclaire deux fois plus loin
+    float x    = dist / range;
+    float edge = 1.0 - x * x;
+    float fade = edge * edge / (1.0 + 25.0 * x * x);
 
     vec3 light = lamp.colorIntensity.rgb * lamp.colorIntensity.w * fade;
     return directLight(N, V, toLamp / dist, baseColor, metallic, roughness) * light;
