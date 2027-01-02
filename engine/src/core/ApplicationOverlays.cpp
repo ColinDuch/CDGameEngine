@@ -36,7 +36,7 @@ donc on voit exactement les boîtes simulées
 
 // la portée des sources sonores des objets sélectionnés : deux sphères en fil de fer (trois grands
 // cercles chacune). Jaune = distance min, plein volume jusque-là ; bleu = distance max, le son ne baisse plus
-void Application::drawSoundRanges() {
+void Application::drawRanges() {
     const ImGuiIO& io = ImGui::GetIO();
     const float width = io.DisplaySize.x, height = io.DisplaySize.y;
     if (width <= 0.0f || height <= 0.0f) return;
@@ -70,10 +70,18 @@ void Application::drawSoundRanges() {
     for (int i : selectedObjects) {
         if (i < 0 || i >= static_cast<int>(sceneObjects.size())) continue;
         const SceneObject& o = *sceneObjects[i];
-        if (o.sound.empty() || !o.active) continue;
-        const glm::vec3 center(o.getModelMatrix()[3]);  // position monde, enfant compris
-        sphere(center, o.sound.options.minDistance, minColor, MIN_THICKNESS);
-        sphere(center, o.sound.options.maxDistance, maxColor, MAX_THICKNESS);
+        if (!o.active) continue;
+        const glm::vec3 center(o.getModelMatrix()[3]);      // position monde, enfant compris
+        if (!o.sound.empty()) {
+            sphere(center, o.sound.options.minDistance, minColor, MIN_THICKNESS);
+            sphere(center, o.sound.options.maxDistance, maxColor, MAX_THICKNESS);
+        }
+        // source de lumière : une sphère de sa couleur, c'est la ou s'arrêtera la lumière
+        if (!o.light.empty()) {
+            const ImU32 color = ImGui::ColorConvertFloat4ToU32(ImVec4(o.light.color.r, o.light.color.g, o.light.color.b, 0.7f));
+            // 0.7 pour rendre les cercles un peu transparents 
+            sphere(center, o.light.range, color, MAX_THICKNESS);
+        }
     }
 }
 

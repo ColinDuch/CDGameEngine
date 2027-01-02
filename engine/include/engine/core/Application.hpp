@@ -217,7 +217,7 @@ private:
     std::vector<std::string> iconChoices;       // les icones proposé dans l'inspecteur
     void refreshIconChoices();                  // relit les dossier d'icones
     void drawColliders();   // formes physiques en fil de fer
-    void drawSoundRanges();  // portée des sources sonores sélectionnées : deux sphères en fil de fer
+    void drawRanges();  // portée des sources sonores et lumineuses sélectionnées : deux sphères en fil de fer
     bool showColliders = true;
     // capsule d'un personnage, déduite de son mesh : partagée par le Play et l'affichage
     void characterCapsule(const SceneObject& o, float& radius, float& height, glm::vec3& feet) const;

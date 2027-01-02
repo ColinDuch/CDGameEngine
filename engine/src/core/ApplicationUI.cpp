@@ -510,7 +510,7 @@ void Application::buildUI() {
         drawEmptyIcons();
         drawGizmo();
         drawColliders();
-        drawSoundRanges();
+        drawRanges();
         updateViewportPick();   // après le gizmo : il a la priorité sur le clic
         drawGameInputPanel();
         drawPrefabsPanel();
